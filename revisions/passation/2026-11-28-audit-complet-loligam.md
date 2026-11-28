@@ -117,3 +117,23 @@ Sévérités sur l'échelle Sunfire (critical/high/medium/low). Chaque finding a
 - **Chantiers ouverts** (PILOTATGE.md) : 4 (audio unité 1 : 1/17 enregistrements), 7 (transposition Racine²), 13 (carte : test iPhone, enquête OPLO), 16 (parcours et scènes, en attente des visuels Canva), 19 (visio : SQL et réglages de Romain), 20 (progression FSRS, unités A1-13…), 22 (Parlar amassa : essai avec le compte de Romain), 30 (diffusion : invitations, dépôt privé), 31 (illustrations et cagnotte), 33 (API lo Congrès, séance 2), 41 (S'imagina), 63 (livre Pastre), 65 (Efièch : premier dessin à publier), 66 (une action par écran, page par page), 67 (Bastir et gabarits d'exercice).
 - **Bloquants avant le lancement** (PILOTATGE.md §1) : dépôt GitHub rendu privé, lever le `noindex`, retirer les pages `/ensag/`, accord écrit du LISN pour les voix, mentions légales (adresse et téléphone), clé Scaleway à renouveler avant le 2027-08-08.
 - **Points de vigilance** : la règle « une copie par chantier » est respectée côté Lo cap (copies `Lo_cap_navigation`, `Lo_cap_cartes`, `Lo_cap_courses_outil` en cours chez Claude — ne pas toucher) ; cette copie `Lo_Ligam_audit` est la mienne pour cet audit.
+
+---
+
+# C. Verdict de Claude (2026-11-28), constat par constat
+
+Chaque ligne citée a été rouverte dans le code de `origin/master` (`bb959635`).
+
+| Constat | Verdict | Suite |
+|---|---|---|
+| A1 GUC `loligam.verificacion` | **Non exploitable, rétrogradé.** La clé anon est un jeton pour l'API, pas un mot de passe de base : elle n'ouvre aucune connexion au pooler (rôles `anon` et `authenticated` sans droit de connexion). Par l'API (PostgREST), un client ne peut poser aucune variable de session libre, et aucune fonction exposée ne fait de SQL dynamique ni de `set_config` réglé par l'appelant. Qui pose ce GUC a déjà le mot de passe de la base. | Rien. Le correctif proposé (`is_admin()` dans le déclencheur) casserait la section 5 de `supabase-perfils.sql` et les essais `verificacion-*.sql`, lancés depuis l'éditeur SQL où `auth.uid()` est vide. |
+| A2 `purgar_ideas` / `purgar_grops` | **Pas une faille.** Elles n'effacent que ce que la page Confidentialité promet d'effacer, et chaque message ou idée les déclenche déjà. Le correctif proposé casserait l'envoi d'une idée (`ideas_abans_mandar` n'est pas `security definer`, il lui faut le droit) et le bouton de `/admin/ideas`. | Rien. |
+| A3 toponymes OSM sans échappement | **Juste**, impact faible (la CSP bloque les scripts). Le fichier n'a aujourd'hui aucun `<`, `>` ni `&` : rien ne change à l'écran. | **Corrigé** : `escapeHtml()` comme les autres rendus du fichier. |
+| A4 empreinte de la clé d'édition dans le dépôt | Sans risque si la clé est longue et aléatoire. Longueur non vérifiée ici (lecture de `app/.env` refusée, à raison). | Ouvert : vérifier la longueur sans l'afficher ; le dépôt passe en privé avant le lancement. |
+| A5 `suprimir_mon_compte` | Décision assumée (droit à l'effacement), déjà commentée dans le SQL. | Rien. |
+| A6 clé lo Congrès dans l'adresse | Protocole imposé par lo Congrès. | Rien. |
+| A7 tampon de compression sans plafond | Les réponses viennent du site lui-même, moins d'un Mo ; un visiteur ne peut pas les grossir. | Rien pour l'instant. |
+| A8 session dans localStorage | Défaut de supabase-js, CSP stricte. | Rien. |
+| A9 adresse de Romain dans un commentaire | **Juste** : le dépôt est encore public. Elle reste dans l'historique jusqu'au passage en privé. | **Corrigé** : `ton-adresse@exemple.fr`. |
+| A10 à A12 | Choix voulus (contenu public, fonctions gardées, la séquence sert aux remarques anonymes). | Rien. |
+| Questions 1 à 8 | Défense en profondeur sur des sources sûres (fichiers du dépôt, tables réservées à l'admin) ; la CSP bloque déjà `javascript:`. Q5 (`redirect: 'error'` dans `verificar-oc.mjs`) écarté : une redirection de lo Congrès casserait la vérification de l'occitan dans tous les projets. | Rien. |

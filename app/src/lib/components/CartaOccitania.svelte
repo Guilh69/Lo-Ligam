@@ -1773,7 +1773,7 @@
 		return L.marker([lat, lng], {
 			icon: L.divIcon({
 				className: `oc-label ${isCity ? 'oc-label-city' : 'oc-label-town'}`,
-				html: feature.properties.name_oc,
+				html: escapeHtml(feature.properties.name_oc ?? ''),
 				iconSize: [140, 18],
 				iconAnchor: [70, 9]
 			}),

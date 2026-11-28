@@ -380,5 +380,5 @@ end $$;
 -- puis exécute ce bloc.
 
 -- insert into public.admins (user_id, nòta)
--- select id, 'Romain — compte principal' from auth.users where email = 'perier.romain@proton.me'
+-- select id, 'Romain — compte principal' from auth.users where email = 'ton-adresse@exemple.fr'
 -- on conflict (user_id) do nothing;
