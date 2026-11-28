@@ -20,6 +20,8 @@ export const TALHIÈRS = [
 			// libellé en français : pas de mot d'occitan nouveau sans vérification
 			{ href: '/admin/revirar', oc: 'Traduire sans aide', fr: 't’entraîner à traduire une phrase du quotidien, mots vérifiés par lo Congrès' },
 			{ href: '/admin/textes', oc: 'Tèxtes', fr: 'tous les textes modifiables du site, rangés par endroit' },
+			// « editar » déjà vérifié (bouton « Editar la pagina », 2026-10-24)
+			{ href: '/admin/editar', oc: 'Editar', fr: 'modifier une page : tous ses textes en liste, un champ chacun, l’aperçu en direct, un seul bouton Publier' },
 			{ href: '/admin/musica', oc: 'Musica', fr: 'trier les artistes de l’espace musique' },
 			{ href: '/admin/designs', oc: 'Designs', fr: 'les designs : ajouter, publier, réordonner' },
 			{ href: '/admin/grops', oc: 'Grops', fr: 'les groupes de designs' },
@@ -61,6 +63,7 @@ export const VERROLHS = { href: '/admin/verrolhs', oc: 'Verrolhs', fr: 'vérifie
 // Les pages qui n'en déclarent pas (les anciennes pages en cartes) gardent leur largeur propre.
 export const LARGEURS = {
 	'/admin': 'normal',
+	'/admin/editar': 'normal',
 	'/admin/valider': 'etroit',
 	'/admin/voix': 'etroit',
 	'/admin/revirar': 'etroit',
