@@ -106,7 +106,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.etincelles b:nth-child(3){left:67%;animation-delay:-7s;animation-duration:17s}.etincelles b:nth-child(4){left:84%;animation-delay:-15s;animation-duration:25s}
 	/* l'encre de la scène : celle de la nuit (crème et or), la même dans les deux thèmes */
 	.calque{position:relative;z-index:1;color:var(--k-encre);
-		--k-encre:#F5EAD8;--k-encre2:rgba(245,234,216,.8);--k-filet:rgba(245,234,216,.38);--k-lim:rgba(245,234,216,.66);--k-or:#F6B73C;--k-or-gros:#F6B73C;--k-etoile:#EEAF34;--k-fill:rgba(246,183,60,.28);--k-halo:#22100A}
+		--k-encre:#F5EAD8;--k-encre2:rgba(245,234,216,.8);--k-filet:rgba(245,234,216,.38);--k-lim:rgba(245,234,216,.66);--k-or:#F6B73C;--k-or-gros:#F6B73C;--k-etoile:#EEAF34;--k-fill:rgba(246,183,60,.28);--k-halo:#22100A;
+		/* la carte du début, comme celle de l'accueil public (thème sombre de lib/acuelh/motor.js) : rivières et leur nom, villes, liseré */
+		--k-riu:#F6B73C;--k-riu-txt:#FFD98A;--k-vila:#FBF1E1;--k-liser:rgba(34,16,10,.9)}
 	.calque :focus-visible{outline-color:var(--k-or)}
 	.corps{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(1.5rem,4vw,4rem);padding:0 var(--marge)}
 	.zone-texte{display:flex;flex-direction:column;min-width:0}
@@ -137,18 +139,28 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.pas-txt{max-width:30rem;font-size:clamp(1.05rem,1.2vw,1.3rem);color:var(--k-encre2)}
 	.zone-carte{position:sticky;top:0;height:100svh;display:grid;align-items:center;min-width:0}
 	.carte-svg{--fs:15px;display:block;width:100%;height:auto;max-height:80svh;overflow:hidden}
-	/* le dessin se fond dans la nuit sur ses bords */
-	.carte-svg .geo{-webkit-mask-image:radial-gradient(ellipse 62% 66% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 62% 66% at 50% 50%,#000 58%,transparent 100%)}
 	.carte-svg .cote{fill:none;stroke:var(--k-filet);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-	.carte-svg .riu{fill:none;stroke:var(--k-etoile);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.3}
-	.carte-svg .riu-bis{opacity:.12}
+	/* la carte du début (fabrica-fons.mjs) : relief doré, rivières dorées et leur halo, noms des rivières en italique, villes */
+	.carte-svg .rius path{fill:none;stroke:var(--k-riu);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+	.carte-svg .riu{opacity:.75}.carte-svg .riu.s{opacity:.25}
+	.carte-svg .riu-halo{opacity:.1}.carte-svg .riu-halo.s{opacity:.035}
+	.carte-svg .rn text{font:italic 400 1em "Cormorant Garamond",Georgia,serif;fill:var(--k-riu-txt);stroke:var(--k-liser);stroke-width:inherit;text-anchor:middle;dominant-baseline:central;opacity:.85}
+	.carte-svg .villes path{fill:none;stroke:var(--k-vila);stroke-linecap:round}
+	.carte-svg .villes text{font-family:"Luciole",sans-serif;font-weight:700;fill:var(--k-vila);stroke:var(--k-liser);opacity:.92}
+	.carte-svg .villes .v:not(.r1) text{opacity:.78}
+	/* des jeux de noms placés comme sur l'accueil public, chacun pour son échelle : à l'ouverture et en vue d'ensemble,
+	   P (ordinateur), T (tablette), M (téléphone : seulement les grandes villes et les lieux nommés, sans nom de
+	   rivière) ; en zoom sur un parler, Z à l'ordinateur, P sur tablette et téléphone (fondu de l'un à l'autre) */
+	.carte-svg :is(.rT,.vT,.vM){display:none}
+	.carte-svg :is(.rZ,.vZ){opacity:0}
+	@media (min-width:561px) and (max-width:1100px){.carte-svg :is(.rZ,.vZ,.vM){display:none}.carte-svg :is(.rT,.vT){display:inline}.carte-svg :is(.rP,.vP){opacity:0}}
+	@media (max-width:560px){.carte-svg :is(.rZ,.vZ,.rT,.vT){display:none}.carte-svg .vM{display:inline}.carte-svg :is(.rP,.vP){opacity:0}}
 	.carte-svg .e1,.carte-svg .e2,.carte-svg .e3{fill:none;stroke:var(--k-etoile);stroke-linecap:round}
 	.carte-svg .e1{stroke-width:7}.carte-svg .e2{stroke-width:5;opacity:.95}.carte-svg .e3{stroke-width:3;opacity:.7}
 	.carte-svg text{font:700 var(--fs) "Luciole",sans-serif;fill:var(--k-encre);paint-order:stroke;stroke:var(--k-halo);stroke-width:4px;stroke-linejoin:round}
 	/* limites entre parlers : au-dessus des rivières (plus claires, plus épaisses) */
 	.carte-svg .lim path{fill:none;stroke:var(--k-lim);stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 	.carte-svg .reg path{fill:var(--k-fill);stroke:var(--k-or);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-	.carte-svg .reg circle{fill:var(--k-encre)}
 	@media (max-width:1100px){
 		.corps{grid-template-columns:minmax(0,1fr)}
 		.hero-titol{font-size:clamp(3.2rem,min(14vw,18svh),7.5rem)}
@@ -156,7 +168,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		/* version fixe : la carte est directement à sa grande taille, comme à la fin de l'agrandissement */
 		.carte-svg{--fs:24px;max-height:42svh;transform:scale(var(--grande))}
 	}
-	@media (max-width:560px){.carte-svg{--fs:34px}.carte-svg .reg text:nth-of-type(n+4){display:none}.carte-svg .noms .sec{display:none}}
+	@media (max-width:560px){.carte-svg{--fs:34px}}
 
 	/* ——— II. Mots d'oc : les mots posés (choix de Romain, 2026-12-04) : sur plusieurs lignes, centrés, la traduction
 	   dessous ; un filet fin entre deux mots d'une même ligne, jamais en début de ligne (le script repère les débuts de
@@ -326,8 +338,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	     molette s'arrête, et repartent de la valeur en cours si l'étape change en route ; en remontant, tout se rejoue
 	     à l'envers ;
 	   - une étape après l'autre, et dans chaque étape un geste après l'autre : le texte et le parler précédents
-	     s'effacent, la caméra glisse et zoome (avec les noms de villes, qui ne se montrent que s'ils tiennent dans
-	     l'écran), puis le parler et son texte s'allument. La caméra est menée par le script (trajectoire douce) :
+	     s'effacent, la caméra glisse et zoome (aux trois quarts du trajet, le parler visé passe seul au premier plan :
+	     relief, rivières et autres villes s'atténuent ; tout revient à l'étape 8), puis le parler et son texte s'allument. La caméra est menée par le script (trajectoire douce) :
 	     si les étapes s'enchaînent vite, elle garde sa vitesse et infléchit sa course ;
 	   - les apparitions (titres, mots du manifeste et des tuiles, dessins, chiffres, citation) : déclenchées une fois à
 	     l'entrée dans l'écran (classe vu), jouées en temps, puis elles restent ; une seule à la fois (file d'attente
@@ -364,7 +376,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.carte-svg .e1{stroke-width:6px}.carte-svg .e2{stroke-width:4.2px}.carte-svg .e3{stroke-width:2.5px}
 		/* temps 0, à la première visite seulement : les trois verbes sortent l'un après l'autre, la carte se montre */
 		html:not([data-acuelh-visita='revient']) & .hero-titol .rev{animation:acn-masque .9s var(--ressort) both;animation-delay:calc(var(--j) * .14s)}
-		html:not([data-acuelh-visita='revient']) & .carte-svg :is(.geo,.noms){animation:acn-apparait 1.6s ease-out .5s both}
+		html:not([data-acuelh-visita='revient']) & .carte-svg :is(.geo,.etiquetas){animation:acn-apparait 1.6s ease-out .5s both}
 
 		/* étape 1 et plus : le haut de page est parti, les limites sont dessinées (un masque balaie la carte d'ouest en est) */
 		&.partit .hero-titol a{transform:translateY(-125%)}
@@ -378,7 +390,16 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.pas{opacity:0;transform:translateY(1.6rem)}
 		.pas[data-e='p']{transform:translateY(-1.6rem)}
 		.pas[data-e='a']{opacity:1;transform:none}
-		.carte-svg .noms text.off{opacity:0}
+		/* le parler allumé seul au premier plan (étapes 2 à 7, data-parlar posé par le script) : le reste s'atténue */
+		&[data-parlar] .carte-svg :is(.relief,.rius,.rn){opacity:.4}
+		&[data-parlar] .carte-svg :is(.rP,.vP){opacity:0}
+		&[data-parlar] .carte-svg :is(.rZ,.vZ){opacity:1}
+		@media (max-width:1100px){
+			&[data-parlar] .carte-svg :is(.rT,.vT,.vM){opacity:0}
+			&[data-parlar] .carte-svg :is(.rP,.vP){opacity:1}
+		}
+		&[data-parlar='0'] .carte-svg .villes .v:not(.d0),&[data-parlar='1'] .carte-svg .villes .v:not(.d1),&[data-parlar='2'] .carte-svg .villes .v:not(.d2),
+		&[data-parlar='3'] .carte-svg .villes .v:not(.d3),&[data-parlar='4'] .carte-svg .villes .v:not(.d4),&[data-parlar='5'] .carte-svg .villes .v:not(.d5){opacity:.35}
 
 		/* les transitions, une fois l'étape de départ posée (classe pret : pas de mouvement au chargement) */
 		&.pret{
@@ -393,9 +414,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 				.msk{transition:transform .8s var(--doux) .95s}
 			}
 			/* la caméra (transform de .carte-svg) est menée par le script : une trajectoire douce qui garde son élan et se pose sans rebondir */
-			.carte-svg .noms text{transition:opacity .3s ease var(--dc)}
-			/* ce qui arrive avec la caméra : le script le pose quand elle arrive (classes on, data-e, noms sans .off) */
-			.carte-svg .noms text:not(.off){transition:opacity .35s ease}
+			/* ce qui arrive avec la caméra : le script le pose quand elle arrive (classes on, data-e, data-parlar) */
+			.carte-svg :is(.relief,.rius,.rn,.rnoms,.villes,.villes .v){transition:opacity .5s ease}
 			.reg{transition:opacity .4s ease}
 			.reg.on{transition:opacity .6s ease .1s}
 			.pas{transition:opacity .4s ease,transform .4s var(--doux)}
@@ -479,15 +499,12 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			&[data-etapa='7'] .carte-svg{--tx:calc(50cqw - 1.9212 * var(--ow));--ty:calc(var(--cy) - 0.7306 * var(--ow));--sc:1}
 			&[data-etapa='8'] .carte-svg{--tx:calc(50cqw - 0.5314 * var(--ow));--ty:calc(var(--cy) - 4cqh - 0.3251 * var(--ow));--sc:.4429}
 			.carte-svg .e1{stroke-width:7px}.carte-svg .e2{stroke-width:5px}.carte-svg .e3{stroke-width:3px}
-			.carte-svg .noms .fl{font-size:calc(var(--fs) * .9)}
 			.zone-texte{align-content:start;padding-top:clamp(.6rem,2svh,1.4rem)}
 			.haut,.pas{justify-content:flex-start}
 			.corps{grid-template-rows:auto minmax(0,1fr);row-gap:.6rem}
 		}
 		@media (max-width:560px){
 			.carte-svg{--fs:24px}
-			.carte-svg .noms .sec{display:inline}
-			.carte-svg .reg text:nth-of-type(n+4){display:inline}
 		}
 
 		/* Qui revient : la même carte de nuit, sans entrée ; pas d'apparitions dans le reste de la page */
@@ -499,5 +516,5 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	}
 	@media (forced-colors:active){.bandeau.filets .bm:not(.debut)::before{background:CanvasText}}
 	/* mode contrasté : la carte garde ses traits (les couleurs des traits SVG ne sont pas forcées) */
-	@media (forced-colors:active){.carte-svg :is(.cote,.lim path){stroke:CanvasText} .carte-svg .riu{stroke:GrayText} .carte-svg .reg path{stroke:Highlight;fill:none} .carte-svg .reg circle{fill:CanvasText}}
+	@media (forced-colors:active){.carte-svg :is(.cote,.lim path){stroke:CanvasText} .carte-svg .rius path{stroke:GrayText} .carte-svg .reg path{stroke:Highlight;fill:none} .carte-svg .villes path{stroke:CanvasText} .carte-svg .relief{display:none}}
 }

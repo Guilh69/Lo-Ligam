@@ -15,7 +15,10 @@
 	import { page } from '$app/state';
 	import MenuVel from '#lib/components/MenuVel.svelte';
 	import { VISIO } from '#lib/data/planSite.js';
-	import carta from './carta.svg?raw';
+	import cartaBruta from './carta.svg?raw';
+	// le relief doré (fabrica-fons.mjs) : une image légère, son adresse versionnée par Vite
+	import relief from './relief-or.webp';
+	const carta = cartaBruta.replace('__RELIEF__', relief);
 	import logo from './logo.svg?raw';
 	import crotz from './crotz.svg?raw';
 	import figParla from './fig-parla.svg?raw';
@@ -109,14 +112,6 @@
 	// mesurées depuis le haut de la piste : à mi-chemin entre les centres des anciennes étapes.
 	const BORNAS = [6, 78, 134, 190, 246, 302, 358, 414];
 	const ISTERESI = 3;
-	// Les noms de villes (dans l'ordre de .noms) : 1 s'il tient entièrement dans l'écran à ce cadrage (vue d'ensemble,
-	// les six parlers, la vue finale), mesuré à 1830 px, 390 px, et en tablette (768 × 1024, 1024 × 768).
-	/** @type {Record<'pc' | 'tel' | 'tab', string[]>} */
-	const NOMS = {
-		pc: ['11001111', '11110001', '10110011', '10110011', '11110001', '11101001', '10010011'],
-		tel: ['10000101', '10100101', '10010011', '10010011', '10100001', '11001001', '10010011'],
-		tab: ['10000101', '10100001', '10010011', '10010011', '10100001', '11001001', '10010011']
-	};
 	// La file des apparitions : une seule à la fois ; durée de chacune (ms), carte comprise
 	const DURADAS = /** @type {const} */ ([
 		['.manifeste', 2800],
@@ -136,20 +131,15 @@
 		if (!r || !piste || !plateau) return () => {};
 		const pas = /** @type {HTMLElement[]} */ ([...r.querySelectorAll('.pas')]);
 		const regs = [...r.querySelectorAll('.carte-svg .reg')];
-		const noms = [...r.querySelectorAll('.carte-svg .noms text')];
-		const mqTel = matchMedia('(max-width: 1100px)');
-		const mqTab = matchMedia('(min-width: 561px) and (max-width: 1100px)');
 		let etapa = -1;
 		let raf = 0;
 		let fin = 0; // fin du geste en cours (file des apparitions)
-		/** @param {'tot' | 'sortida' | 'arribada'} [mena] sortida : seulement éteindre ; arribada : seulement allumer */
-		const posaNoms = (mena = 'tot') => {
-			const t = mqTab.matches ? 'tab' : mqTel.matches ? 'tel' : 'pc';
-			const b = etapa <= 1 ? 0 : etapa - 1;
-			noms.forEach((n, i) => {
-				const off = NOMS[t][i]?.[b] === '0';
-				if (mena === 'tot' || (mena === 'sortida' && off) || (mena === 'arribada' && !off)) n.classList.toggle('off', off);
-			});
+		// Aux étapes des parlers (2 à 7), le parler allumé reste seul au premier plan : relief, rivières et noms des autres
+		// villes s'atténuent (acuelh-nou.css, data-parlar, opacité seulement) ; ses villes restent nettes. Tout revient
+		// à l'étape 8. Posé aux trois quarts du trajet de la caméra, avec les noms du nouveau cadre.
+		const posaParlar = () => {
+			if (etapa >= 2 && etapa <= 7) r.dataset.parlar = String(etapa - 2);
+			else delete r.dataset.parlar;
 		};
 
 		// ——— La caméra : menée image par image sur le seul transform du dessin, par une trajectoire douce (quintique, à
@@ -377,10 +367,9 @@
 			regs.forEach((g, i) => {
 				if (!(k === i + 2 || k === 8)) g.classList.remove('on');
 			});
-			posaNoms('sortida');
-			// ce qui arrive avec la caméra : les noms du nouveau cadre, puis le nouveau parler et son texte
+			// ce qui arrive avec la caméra : le premier plan du nouveau cadre, puis le nouveau parler et son texte
 			cam.noms = () => {
-				if (etapa === k) posaNoms('arribada');
+				if (etapa === k) posaParlar();
 			};
 			cam.arribada = () => {
 				if (etapa !== k) return;
@@ -408,8 +397,6 @@
 			if (!raf) raf = requestAnimationFrame(mesura);
 		};
 		const surTalha = () => {
-			// caméra en route : les noms à éteindre s'éteignent, les autres attendent son arrivée
-			posaNoms(cam.bolega && !cam.nomsArribats ? 'sortida' : 'tot');
 			// en chemin, la caméra vise le cadrage recalculé (unités relatives à l'écran)
 			if (cam.bolega && cam.plan?.id === cam.id) part();
 			surDefil();
@@ -891,7 +878,7 @@
 								<article class="pas" style="--i:{i}" lang="oc"><h2 class="lime">{p.nom}</h2><p class="pas-vilas">{p.vilas}</p><p class="pas-txt">{p.txt}</p></article>
 							{/each}
 						</div>
-						<div class="zone-carte" role="img" aria-label="Carte de l’Occitanie : 304 villes et villages en étoiles, avec les rivières, la côte et le contour des six parlers (gascon, lengadocian, provençal, lemosin, auvernhat, vivaroaupenc). Chaque parler s’éclaire à son tour, décrit dans le texte voisin.">{@html carta}</div>
+						<div class="zone-carte" role="img" aria-label="Carte de l’Occitanie : le relief, les rivières et leur nom, la côte, 304 villes et villages en étoiles dont 36 villes nommées, et le contour des six parlers (gascon, lengadocian, provençal, lemosin, auvernhat, vivaroaupenc). Chaque parler s’éclaire à son tour, décrit dans le texte voisin.">{@html carta}</div>
 					</div>
 				</div>
 			</div>
