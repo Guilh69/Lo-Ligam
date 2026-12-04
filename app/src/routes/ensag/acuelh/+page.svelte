@@ -25,9 +25,13 @@
 	import './acuelh-nou.css';
 
 	const FIGS = { parla: figParla, apren: figApren, amassa: figAmassa };
+	// la fin du dessin de chaque tuile (s) : son dernier départ et sa durée (--d, --u dans le SVG)
+	/** @param {string} svg */
+	const fiDessenh = (svg) => Math.max(0, ...[...svg.matchAll(/--d:([\d.]+)s(?:;--u:([\d.]+)s)?/g)].map((m) => +m[1] + (m[2] ? +m[2] : 0.12)));
+	const FI_FIGS = { parla: 0, apren: fiDessenh(figApren), amassa: fiDessenh(figAmassa) };
 
 	/** @typedef {(typeof RUBRICAS)[number]} Rubrica */
-	/** @typedef {{ oc: string, href?: string, aviat?: boolean, sota?: string }} Pòrta */
+	/** @typedef {{ oc: string, href?: string, aviat?: boolean, sota?: string, desc?: { oc: string, fr: string } }} Pòrta */
 
 	/** @type {HTMLDivElement | null} */
 	let racina = $state(null);
@@ -123,6 +127,8 @@
 		['.crida', 800]
 	]);
 	const DURADA_ETAPA = 2300;
+	// une tuile grandit en bande en BLOC_CREIS secondes (acuelh-nou.css, .bloc-fons), avant son texte et son dessin
+	const BLOC_CREIS = 0.95;
 	function animacions() {
 		const r = racina;
 		const piste = r?.querySelector('.carte-piste');
@@ -378,7 +384,8 @@
 			};
 			cam.arribada = () => {
 				if (etapa !== k) return;
-				if (k >= 1) pas[k - 1].dataset.e = 'a';
+				// (la vue d'ensemble, étape 8, n'a pas de texte à elle)
+				if (k >= 1 && pas[k - 1]) pas[k - 1].dataset.e = 'a';
 				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
 				fin = Math.max(fin, performance.now() + 800);
 			};
@@ -490,6 +497,18 @@
 			);
 			ioBandel.observe(bd);
 		}
+		// une tuile qui sort de l'écran avant la fin de son dessin se pose aussitôt dans son état final (hors de la vue,
+		// sans mouvement) et ne fait plus attendre la suivante : toujours une seule chose qui bouge
+		const ioSortida = new IntersectionObserver((entradas) => {
+			for (const en of entradas) {
+				if (en.isIntersecting) continue;
+				if (encors?.el === en.target) {
+					en.target.classList.add('net');
+					copa(encors);
+				}
+				if (!fila.some((a) => a.el === en.target)) ioSortida.unobserve(en.target);
+			}
+		});
 		const io = new IntersectionObserver(
 			(entradas) => {
 				for (const en of entradas) {
@@ -501,9 +520,13 @@
 					if (sc) {
 						const n = +getComputedStyle(sc).getPropertyValue('--n') || 1;
 						const ks = [...sc.querySelectorAll('[style*="--k"]')].map((e) => +getComputedStyle(e).getPropertyValue('--k') || 0);
-						d = Math.max(d, Math.round((0.8 + (Math.max(0, ...ks) / n) * 1.4 + 0.65) * 1000));
+						// une tuile : d'abord elle grandit en bande (BLOC_CREIS), puis son titre, ses mots et son dessin
+						const t0 = (en.target.matches('.bloc') ? BLOC_CREIS : 0) + 0.8;
+						const fi = +(/** @type {HTMLElement} */ (en.target).dataset.fi ?? 0);
+						d = Math.max(d, Math.round((t0 + Math.max((Math.max(0, ...ks) / n) * 1.4 + 0.65, fi + 0.1)) * 1000));
 					}
 					planifica(en.target, d);
+					if (en.target.matches('.bloc')) ioSortida.observe(en.target);
 				}
 			},
 			{ rootMargin: '0px 0px -15% 0px' }
@@ -518,6 +541,7 @@
 			clearTimeout(cam.minuta);
 			clearTimeout(minuta);
 			io.disconnect();
+			ioSortida.disconnect();
 			ioBandel?.disconnect();
 			ban?.plega();
 		};
@@ -758,8 +782,6 @@
 	let dobèrta = $state(null);
 	/** @type {HTMLDivElement | null} */
 	let rubEl = $state(null);
-	/** @type {HTMLDivElement | null} la tête de la page de rubrique */
-	let teste = $state(null);
 	function calme() {
 		return (
 			reduit ||
@@ -796,9 +818,9 @@
 				dobèrta = r;
 				document.documentElement.classList.add('acn-rub');
 			},
-			() => teste && (teste.style.viewTransitionName = 'rub')
+			() => rubEl && (rubEl.style.viewTransitionName = 'rub')
 		).then(() => {
-			if (teste) teste.style.viewTransitionName = '';
+			if (rubEl) rubEl.style.viewTransitionName = '';
 			rubEl?.focus({ preventScroll: true });
 		});
 	}
@@ -806,7 +828,7 @@
 		const r = dobèrta;
 		if (!r || !racina) return;
 		const tuile = /** @type {HTMLElement} */ (racina.querySelector('#' + r.id));
-		if (teste && !calme()) teste.style.viewTransitionName = 'rub';
+		if (rubEl && !calme()) rubEl.style.viewTransitionName = 'rub';
 		bascula(
 			() => {
 				dobèrta = null;
@@ -906,8 +928,9 @@
 		<!-- V. Les trois rubriques : tuiles numérotées ; la tuile touchée s'agrandit et devient la page de sa rubrique -->
 		<div data-id="blocs">
 			{#each RUBRICAS as r (r.id)}
-				<section class="bloc scene {r.c}" id={r.id} style="--n:{r.sota.length}" aria-labelledby="t-{r.id}" lang="oc">
-					<div>
+				<section class="bloc scene {r.c}" id={r.id} style="--n:{r.sota.length}" data-fi={FI_FIGS[/** @type {keyof typeof FI_FIGS} */ (r.id)]} aria-labelledby="t-{r.id}" lang="oc">
+					<div class="bloc-fons" aria-hidden="true"></div>
+					<div class="bloc-txt">
 						<p class="bloc-num">{r.num}</p>
 						<h2 id="t-{r.id}" class="lime"><span class="cache"><span class="rev">{r.titol}</span></span></h2>
 						<p class="bloc-sota">{#each r.sota as m, k (k)}{#if k}{' '}{/if}<span class="w" style="--k:{k}">{m}</span>{/each}</p>
@@ -939,23 +962,27 @@
 		</section>
 	</main>
 
-	<!-- La page d'une rubrique, ouverte depuis sa tuile -->
-	<div class="rub" bind:this={rubEl} hidden={!dobèrta} role="dialog" aria-modal="true" aria-labelledby="rub-t" tabindex="-1" lang="oc">
+	<!-- La page d'une rubrique, ouverte depuis sa tuile : toute dans sa couleur ; les entrées numérotées avec leur ligne,
+	     le grand dessin de la rubrique à droite (au téléphone : sous le titre) -->
+	<div class="rub {dobèrta?.c ?? ''}" bind:this={rubEl} hidden={!dobèrta} role="dialog" aria-modal="true" aria-labelledby="rub-t" tabindex="-1" lang="oc">
 		{#if dobèrta}
-			<div class="rub-tete {dobèrta.c}" bind:this={teste}>
-				<button type="button" class="lk rub-retour" onclick={tampar}>Tornar a l’acuèlh</button>
+			<button type="button" class="lk rub-retour" onclick={tampar}>Tornar a l’acuèlh</button>
+			<div class="rub-tete">
 				<p class="bloc-num">{dobèrta.num}</p>
 				<h2 id="rub-t" class="lime">{dobèrta.titol}</h2>
 				<p class="bloc-sota">{dobèrta.sota.join(' ')}</p>
 			</div>
-			<div class="rub-corps">
-				<ul class="portes rub-portes">
-					{#each pòrtas(dobèrta) as po (po.oc)}
-						<li>{#if po.aviat}<span class="bientot">{po.oc}</span><small>aviat</small>{:else}<a href={po.href}>{po.oc}</a>{#if po.sota}<small>{po.sota}</small>{/if}{/if}</li>
-					{/each}
-				</ul>
-				<a class="lk" href={dobèrta.href}>{dobèrta.tota}</a>
-			</div>
+			<div class="rub-fig">{@html fig(dobèrta.id)}</div>
+			<ol class="rub-lista">
+				{#each pòrtas(dobèrta) as po, i (po.oc)}
+					<li>
+						<span class="rub-n lime" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+						<p class="rub-nom">{#if po.aviat}<span class="bientot">{po.oc}</span>{:else}<a href={po.href}>{po.oc}</a>{/if}{#if po.sota}{' '}<small>{po.sota}</small>{/if}</p>
+						{#if po.desc}<p class="rub-desc">{po.desc.oc}</p>{/if}
+					</li>
+				{/each}
+			</ol>
+			<a class="lk rub-tota" href={dobèrta.href}>{dobèrta.tota}</a>
 		{/if}
 	</div>
 </div>

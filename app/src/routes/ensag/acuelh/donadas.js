@@ -75,39 +75,41 @@ export const XIFRAS = [
 	}
 ];
 
-// Les rubriques : tuiles numérotées ; leurs portes viennent du plan du site (lib/data/planSite.js)
+// Les rubriques : tuiles numérotées ; leurs portes viennent du plan du site (lib/data/planSite.js). desc : la ligne
+// de la page Dintrar (occitan écrit par Aran, mots vérifiés par l’API de lo Congrès, 2026-12-04 ; l’essai
+// n’affiche que l’occitan, le français est gardé pour le site multilingue)
 export const RUBRICAS = [
 	{
 		id: 'parla', num: '01', titol: 'Se parla', c: 'b1', href: '/parla', tota: 'Tota la rubrica',
 		sota: ['Descobrís', 'la', 'geografia', 'occitana', 'e', 'las', 'produccions', 'en', 'lenga', 'nòstra.'],
 		portes: [
-			{ oc: 'La carta', href: '/carta' },
-			{ oc: 'Cultura', href: '/cultura' },
-			{ oc: 'Òbras', href: '/obras' },
-			{ oc: 'Articles', aviat: true },
-			{ oc: 'Mèdias', href: '/medias' }
+			{ oc: 'La carta', href: '/carta', desc: { oc: 'La carta occitana, jaça per jaça, amb recèrca de luòc.', fr: 'La carte occitane, couche par couche, avec recherche de lieu.' } },
+			{ oc: 'Cultura', href: '/cultura', desc: { oc: 'Fichas cortas sus la lenga, lo país e sos poètas.', fr: 'Des fiches courtes sur la langue, le pays et ses poètes.' } },
+			{ oc: 'Òbras', href: '/obras', desc: { oc: 'Las òbras en occitan, art per art.', fr: 'Les œuvres en occitan, art par art.' } },
+			{ oc: 'Articles', aviat: true, desc: { oc: 'Aviat.', fr: 'Bientôt.' } },
+			{ oc: 'Mèdias', href: '/medias', desc: { oc: 'Las ràdios, las televisions e la premsa en occitan.', fr: 'Radios, télévisions et presse en occitan.' } }
 		]
 	},
 	{
 		id: 'apren', num: '02', titol: 'S’apren', c: 'b2', href: '/apren', tota: 'Tota la rubrica',
 		sota: ['Descobrís,', 'apren', 'e', 'practica', 'la', 'lenga', 'a', 'ton', 'biais.'],
 		portes: [
-			{ oc: 'Lo parcors', href: '/aprene' },
-			{ oc: 'Anem !', href: '/anem', sota: 'per los pichons' },
-			{ oc: 'Jòcs', href: '/apren/jocs' },
-			{ oc: 'Mots en imatges', href: '/mots' },
-			{ oc: 'Remira', href: '/apren/remira' },
-			{ oc: 'Gramatica', href: '/apren/gramatica' },
-			{ oc: 'Corses en visio', href: VISIO },
-			{ oc: 'Ma progression', href: '/compte' }
+			{ oc: 'Lo parcors', href: '/aprene', desc: { oc: 'Los nivèls, leiçon per leiçon.', fr: 'Les niveaux, leçon par leçon.' } },
+			{ oc: 'Anem !', href: '/anem', sota: 'per los pichons', desc: { oc: 'Se tòca una bèstia, s’ausís son nom.', fr: 'On touche une bête, on entend son nom.' } },
+			{ oc: 'Jòcs', href: '/apren/jocs', desc: { oc: 'Jòcs d’adreça, de mots, de memòria e per escotar.', fr: 'Jeux d’adresse, de mots, de mémoire et d’écoute.' } },
+			{ oc: 'Mots en imatges', href: '/mots', desc: { oc: 'Un tèma, sos mots, lor prononciacion e lor traduccion.', fr: 'Un thème, ses mots, leur prononciation et leur traduction.' } },
+			{ oc: 'Remira', href: '/apren/remira', desc: { oc: 'Un moment de calma ont los mots se dessenhan en polsa d’aur.', fr: 'Un moment de calme où les mots se dessinent en poussière d’or.' } },
+			{ oc: 'Gramatica', href: '/apren/gramatica', desc: { oc: 'La gramatica, nocion per nocion.', fr: 'La grammaire, notion par notion.' } },
+			{ oc: 'Corses en visio', href: VISIO, desc: { oc: 'Corses sol a sol amb Romain ; lo primièr es ofèrt.', fr: 'Cours en tête-à-tête avec Romain ; le premier est offert.' } },
+			{ oc: 'Ma progression', href: '/compte', desc: { oc: 'Un compte gratuit que garda ta progression.', fr: 'Un compte gratuit qui garde ta progression.' } }
 		]
 	},
 	{
 		id: 'amassa', num: '03', titol: 'Amassa', c: 'b3', href: '/amassa', tota: 'Tota la rubrica',
 		sota: ['Crèa', 'ligam', 'amb', 'lo', 'mond', 'occitan.'],
 		portes: [
-			{ oc: 'Grops', href: '/grops' },
-			{ oc: 'Boita d’idèas', href: '/ideas' }
+			{ oc: 'Grops', href: '/grops', desc: { oc: 'Grops per parlar occitan amassa, prèp de tu o en linha.', fr: 'Des groupes pour parler occitan ensemble, près de chez toi ou en ligne.' } },
+			{ oc: 'Boita d’idèas', href: '/ideas', desc: { oc: 'Una idèa per melhorar Lo Ligam.', fr: 'Une idée pour améliorer Lo Ligam.' } }
 		]
 	}
 ];
