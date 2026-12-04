@@ -134,24 +134,218 @@
 		const mqTel = matchMedia('(max-width: 1100px)');
 		const mqTab = matchMedia('(min-width: 561px) and (max-width: 1100px)');
 		let etapa = -1;
-		let darrier = 0;
 		let raf = 0;
 		let fin = 0; // fin du geste en cours (file des apparitions)
-		const posaNoms = () => {
+		/** @param {'tot' | 'sortida' | 'arribada'} [mena] sortida : seulement éteindre ; arribada : seulement allumer */
+		const posaNoms = (mena = 'tot') => {
 			const t = mqTab.matches ? 'tab' : mqTel.matches ? 'tel' : 'pc';
 			const b = etapa <= 1 ? 0 : etapa - 1;
-			noms.forEach((n, i) => n.classList.toggle('off', NOMS[t][i]?.[b] === '0'));
+			noms.forEach((n, i) => {
+				const off = NOMS[t][i]?.[b] === '0';
+				if (mena === 'tot' || (mena === 'sortida' && off) || (mena === 'arribada' && !off)) n.classList.toggle('off', off);
+			});
 		};
+
+		// ——— La caméra : menée image par image sur le seul transform du dessin, par une trajectoire douce (quintique, à
+		// secousse minimale) qui finit en DURADA_CAM au cadrage de l'étape, à vitesse nulle, sans dépasser ni rebondir.
+		// Quand l'étape change en chemin, une nouvelle trajectoire part de la position, de la vitesse et de l'accélération
+		// du moment : la caméra garde son élan et infléchit sa course au lieu de repartir de zéro. Si elle est déjà en
+		// train de se poser (dernier cinquième du trajet), elle se pose, marque un temps, puis repart : jamais de freinage
+		// presque à l'arrêt suivi d'une relance. Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
+		// retiré. will-change reste permanent (CSS) : promouvoir la carte à chaque départ coûtait une image de 0,1 s, et
+		// Chrome la retrame nette à l'arrêt (comparée au même cadrage sans transform : même netteté). Les noms, le parler et son texte arrivent
+		// avec elle : les noms aux trois quarts du trajet, le parler et son texte
+		// quand elle est posée (une seule chose bouge à la fois). Essayé d'abord : un ressort amorti critique, dont la traîne
+		// trop longue le faisait repartir avant de s'être posé.
+		const svg = /** @type {SVGSVGElement | null} */ (r.querySelector('.carte-svg'));
+		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
+		const DURADA_CAM = 1.7;
+		const PAUSA = 450; // ms : le temps marqué entre une course qui se pose et la suivante
+		/** @typedef {[number, number, number]} Cadratge échelle, décalage x, décalage y (px) */
+		/** @typedef {[number, number, number, number, number, number]} Coef */
+		/** @typedef {{ t0: number, c: Coef[], id: number, fi: Cadratge }} Plan */
+		const cam = {
+			/** @type {Cadratge} */ x: [1, 0, 0],
+			/** @type {Cadratge} */ v: [0, 0, 0],
+			/** @type {Cadratge} */ a: [0, 0, 0],
+			/** @type {Plan | null} */ plan: null,
+			id: 0, // numéro de l'étape visée : seule la trajectoire qui y mène fait arriver le parler
+			bolega: false,
+			arribat: true,
+			raf: 0,
+			minuta: 0,
+			posada: 0, // instant où elle s'est posée pour la dernière fois
+			nomsArribats: true,
+			/** @type {(() => void) | null} les noms du nouveau cadre, aux trois quarts du trajet */
+			noms: null,
+			/** @type {(() => void) | null} le parler et son texte, quand la caméra est posée */
+			arribada: null
+		};
+		/** position, vitesse, accélération (par unité de u) @param {Coef} c @param {number} u */
+		const val = (c, u) => [
+			c[0] + u * (c[1] + u * (c[2] + u * (c[3] + u * (c[4] + u * c[5])))),
+			c[1] + u * (2 * c[2] + u * (3 * c[3] + u * (4 * c[4] + u * 5 * c[5]))),
+			2 * c[2] + u * (6 * c[3] + u * (12 * c[4] + u * 20 * c[5]))
+		];
+		/** une trajectoire sur un axe, de x0 (vitesse v0, accélération a0) à x1, posée à vitesse nulle ; tol : dépassement
+		 * toléré (invisible). Un élan qui ferait dépasser la cible davantage est réduit juste ce qu'il faut (jamais de rebond,
+		 * jamais de vitesse coupée d'un coup).
+		 * @param {number} x0 @param {number} v0 @param {number} a0 @param {number} x1 @param {number} tol @returns {Coef} */
+		const coef = (x0, v0, a0, x1, tol) => {
+			const D = DURADA_CAM;
+			const d = x1 - x0;
+			/** @type {Coef} */
+			let c = [x0, 0, 0, 10 * d, -15 * d, 6 * d];
+			for (const f of [1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.1, 0]) {
+				const V = v0 * D * f;
+				const A = a0 * D * D * f;
+				c = [x0, V, A / 2, 10 * d - 6 * V - 1.5 * A, -15 * d + 8 * V + 1.5 * A, 6 * d - 3 * V - 0.5 * A];
+				let depassa = false;
+				for (let i = 1; i <= 24 && !depassa; i++) depassa = (val(c, i / 24)[0] - x1) * Math.sign(d || 1) > tol;
+				if (!depassa) break;
+			}
+			return c;
+		};
+		/** @returns {Cadratge} */
+		const legís = () => {
+			const m = svg ? getComputedStyle(svg).transform : 'none';
+			if (!m || m === 'none') return [1, 0, 0];
+			const n = m.slice(m.indexOf('(') + 1, -1).split(',').map(Number);
+			return [n[0], n[4], n[5]];
+		};
+		/** @param {Cadratge} x */
+		const pausa = (x) => {
+			if (svg) svg.style.transform = `matrix(${x[0]},0,0,${x[0]},${x[1]},${x[2]})`;
+		};
+		/** le cadrage que le CSS donne à l'étape en cours @returns {Cadratge} */
+		const cadratge = () => {
+			if (!svg) return [1, 0, 0];
+			const ara = svg.style.transform;
+			svg.style.transform = '';
+			const c = legís();
+			svg.style.transform = ara;
+			return c;
+		};
+		/** distance (sans unité) entre deux cadrages @param {Cadratge} a @param {Cadratge} b */
+		const distància = (a, b) => (Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / (innerWidth || 1) + Math.abs(a[0] - b[0]) / (b[0] || 1);
+		const arribanNoms = () => {
+			cam.nomsArribats = true;
+			const f = cam.noms;
+			cam.noms = null;
+			f?.();
+		};
+		const arriba = () => {
+			arribanNoms();
+			cam.arribat = true;
+			const f = cam.arribada;
+			cam.arribada = null;
+			f?.();
+		};
+		/** l'état de la caméra à l'instant ara ; rend l'avancement u (0 à 1) de la trajectoire @param {number} ara */
+		const estat = (ara) => {
+			const p = cam.plan;
+			if (!p) return 1;
+			const D = DURADA_CAM;
+			const u = Math.min(1, Math.max(0, (ara - p.t0) / 1000 / D));
+			for (let i = 0; i < 3; i++) {
+				const [x, v, a] = val(p.c[i], u);
+				cam.x[i] = x;
+				cam.v[i] = u < 1 ? v / D : 0;
+				cam.a[i] = u < 1 ? a / (D * D) : 0;
+			}
+			return u;
+		};
+		/** fin d'une trajectoire : posée au cadrage de l'étape (style retiré), ou en attente de son prochain départ */
+		const arrèsta = () => {
+			cancelAnimationFrame(cam.raf);
+			cam.raf = 0;
+			cam.bolega = false;
+			cam.posada = performance.now();
+			const p = cam.plan;
+			cam.plan = null;
+			cam.v = [0, 0, 0];
+			cam.a = [0, 0, 0];
+			if (p && p.id !== cam.id) {
+				cam.x = [...p.fi];
+				pausa(cam.x);
+				return;
+			}
+			if (svg) svg.style.transform = '';
+			cam.x = legís();
+			if (!cam.arribat) arriba();
+		};
+		/** @param {number} ara */
+		const imatge = (ara) => {
+			const id = cam.plan?.id;
+			const u = estat(ara);
+			pausa(cam.x);
+			if (id === cam.id && !cam.nomsArribats && u >= 0.75) arribanNoms();
+			if (u >= 1) arrèsta();
+			else cam.raf = requestAnimationFrame(imatge);
+		};
+		/** une trajectoire vers le cadrage de l'étape, depuis l'état du moment */
+		const part = () => {
+			cam.minuta = 0;
+			if (!svg) return;
+			const ara = performance.now();
+			estat(ara);
+			const fi = cadratge();
+			cam.plan = { t0: ara, id: cam.id, fi, c: [0, 1, 2].map((i) => coef(cam.x[i], cam.v[i], cam.a[i], fi[i], i ? innerWidth * 0.006 : fi[0] * 0.006)) };
+			cam.bolega = true;
+			if (!cam.raf) cam.raf = requestAnimationFrame(imatge);
+		};
+		/** avant de changer d'étape : la caméra garde sa place (immobile, elle est posée là où le CSS la tenait) */
+		const tèn = () => {
+			if (cam.bolega || cam.minuta || !svg || svg.style.transform) return;
+			cam.x = legís();
+			cam.v = [0, 0, 0];
+			cam.a = [0, 0, 0];
+			pausa(cam.x);
+		};
+		/** après le changement d'étape : vers le nouveau cadrage @param {number} dc attente au départ (s) @param {boolean} sensMoviment */
+		const vira = (dc, sensMoviment) => {
+			cam.id++;
+			cam.arribat = false;
+			cam.nomsArribats = false;
+			clearTimeout(cam.minuta);
+			cam.minuta = 0;
+			const ara = performance.now();
+			if (sensMoviment) {
+				cancelAnimationFrame(cam.raf);
+				cam.raf = 0;
+				cam.bolega = false;
+				cam.plan = null;
+				arrèsta();
+				return;
+			}
+			const p = cam.plan;
+			if (cam.bolega && p) {
+				// déjà en route vers ce cadrage (aller-retour d'étape) : elle garde sa course
+				if (distància(p.fi, cadratge()) < 0.006) p.id = cam.id;
+				// en route : elle infléchit sa course ; en train de se poser : elle se pose, puis repart
+				else if ((ara - p.t0) / 1000 / DURADA_CAM < 0.8) part();
+				else cam.minuta = window.setTimeout(part, Math.max(p.t0 + DURADA_CAM * 1000 + PAUSA, ara + dc * 1000) - ara);
+				return;
+			}
+			if (distància(cam.x, cadratge()) < 4e-4) {
+				arrèsta();
+				return;
+			}
+			const attente = Math.max(dc * 1000, cam.posada + PAUSA - ara);
+			if (attente > 0) cam.minuta = window.setTimeout(part, attente);
+			else part();
+		};
+
 		let finHaut = 0; // fin du départ (ou du retour) du haut de page et des limites
 		/** @param {number} k */
 		const posa = (k) => {
 			const ara = performance.now();
 			const ancian = etapa;
-			// --dc : quand la caméra part. Elle attend que le texte précédent se soit effacé (0,45 s), sauf si les étapes
-			// s'enchaînent vite (elle est déjà en route : elle repart tout de suite), et toujours que le haut de page et
-			// les limites aient fini leur geste. --dh : au retour en haut, quand les limites se replient (le haut de page
-			// suit), après la caméra si elle revient de loin.
-			let dc = ancian >= 0 && ara - darrier < DURADA_ETAPA - 700 ? 0 : 0.45;
+			// --dc : quand la caméra part. Elle attend que le texte précédent se soit effacé (0,45 s), sauf si elle est
+			// déjà en route (elle infléchit sa course tout de suite), et toujours que
+			// le haut de page et les limites aient fini leur geste. --dh : au retour en haut, quand les limites se replient
+			// (le haut de page suit), après la caméra si elle revient de loin.
+			let dc = cam.bolega ? 0 : 0.45;
 			let dh = 0.4;
 			if (ancian === 0 && k >= 1) finHaut = ara + 1750;
 			if (k >= 2) dc = Math.max(dc, (finHaut - ara) / 1000);
@@ -159,23 +353,38 @@
 			if (k === 0 && ancian >= 1) finHaut = ara + (dh + 1.6) * 1000;
 			r.style.setProperty('--dc', dc.toFixed(2) + 's');
 			r.style.setProperty('--dh', dh.toFixed(2) + 's');
-			darrier = ara;
+			tèn();
 			etapa = k;
 			r.dataset.etapa = String(k);
 			r.classList.toggle('partit', k >= 1);
+			// ce qui part, tout de suite : l'ancien texte, l'ancien parler, les noms qui sortent du cadre
 			pas.forEach((p, i) => {
 				const e = i === k - 1 ? 'a' : i < k - 1 ? 'p' : 'f';
+				if (e === 'a') return;
 				// un texte resté invisible (d'avant en après, ou l'inverse) change de place sans mouvement
-				if (p.dataset.e && p.dataset.e !== 'a' && e !== 'a' && p.dataset.e !== e) {
+				if (p.dataset.e && p.dataset.e !== 'a' && p.dataset.e !== e) {
 					p.classList.add('net');
 					requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('net')));
 				}
 				p.dataset.e = e;
 			});
-			regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
-			posaNoms();
-			// le geste finit quand le texte de l'étape est entré (--din + 0,6 s), plus tard si la caméra attend
-			fin = Math.max(fin, ara + Math.max(DURADA_ETAPA, (dc + 1.85) * 1000));
+			regs.forEach((g, i) => {
+				if (!(k === i + 2 || k === 8)) g.classList.remove('on');
+			});
+			posaNoms('sortida');
+			// ce qui arrive avec la caméra : les noms du nouveau cadre, puis le nouveau parler et son texte
+			cam.noms = () => {
+				if (etapa === k) posaNoms('arribada');
+			};
+			cam.arribada = () => {
+				if (etapa !== k) return;
+				if (k >= 1) pas[k - 1].dataset.e = 'a';
+				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
+				fin = Math.max(fin, performance.now() + 800);
+			};
+			vira(dc, !r.classList.contains('pret'));
+			// le geste finit quand le texte de l'étape est entré ; l'arrivée de la caméra peut le prolonger
+			fin = Math.max(fin, ara + Math.max(DURADA_ETAPA, (dc + DURADA_CAM + 0.75) * 1000));
 		};
 		const mesura = () => {
 			raf = 0;
@@ -192,7 +401,10 @@
 			if (!raf) raf = requestAnimationFrame(mesura);
 		};
 		const surTalha = () => {
-			posaNoms();
+			// caméra en route : les noms à éteindre s'éteignent, les autres attendent son arrivée
+			posaNoms(cam.bolega && !cam.nomsArribats ? 'sortida' : 'tot');
+			// en chemin, la caméra vise le cadrage recalculé (unités relatives à l'écran)
+			if (cam.bolega && cam.plan?.id === cam.id) part();
 			surDefil();
 		};
 		mesura();
@@ -302,6 +514,8 @@
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
 			cancelAnimationFrame(raf);
+			cancelAnimationFrame(cam.raf);
+			clearTimeout(cam.minuta);
 			clearTimeout(minuta);
 			io.disconnect();
 			ioBandel?.disconnect();
