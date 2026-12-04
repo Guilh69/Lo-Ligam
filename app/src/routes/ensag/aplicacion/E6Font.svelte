@@ -10,28 +10,22 @@
 
 	let { version = 'A', etat = $bindable(0) } = $props();
 
-	// texte : morceaux alternés, français puis occitan (rendu avec lang="oc")
+	// texte : morceaux alternés, français puis occitan (rendu avec lang="oc").
+	// Romain (05-12) : pas de source pour le vocabulaire de base (adieu…) ; un
+	// appel de note seulement après ce qui ne l'est pas (ici, un jugement de livre).
 	const FRASAS = [
+		{ id: 1, texte: ['', 'Adieu', ' sert à dire bonjour et au revoir, à quelqu’un que tu tutoies.'] },
+		{ id: 2, texte: ['À quelqu’un que tu vouvoies, ou à un groupe : ', 'Adieu-siatz', '.'] },
+		{ id: 3, nota: 1, texte: ['C’est le mot occitan « par excellence ».'], fonts: [[LIBRES.insolit, 'page 22']] },
 		{
-			id: 1,
-			texte: ['', 'Adieu', ' sert à dire bonjour et au revoir, à quelqu’un que tu tutoies.'],
-			fonts: [[LIBRES.insolit, 'page 22'], [LIBRES.ocben, 'page 159 (lexique)']]
-		},
-		{
-			id: 2,
-			texte: ['À quelqu’un que tu vouvoies, ou à un groupe : ', 'Adieu-siatz', '.'],
-			fonts: [[LIBRES.ocben, 'page 17 (unité 2)'], [LIBRES.insolit, 'page 22']]
-		},
-		{
-			id: 3,
-			texte: ['Attention au faux ami : en français standard, adieu se dit quand on ne se reverra plus. En occitan, c’est le salut de tous les jours.'],
-			fonts: [],
-			nota: 'Remarque de Lo Ligam, tirée du sens donné par les deux livres.'
+			id: 4,
+			texte: ['Attention au faux ami : en français standard, adieu se dit quand on ne se reverra plus. En occitan, c’est le salut de tous les jours.']
 		}
 	];
-	// B : la phrase dont on lit la source, et le chiffre qui a ouvert la feuille
+	// B : la note qu'on lit (0 : un signalement sur tout le texte), et ce qui a ouvert la feuille
 	let nota = $state(1);
-	const frasaNota = $derived(FRASAS[nota - 1]);
+	const notaVista = $derived(etat === 1 && !nota ? 1 : nota);
+	const frasaNota = $derived(FRASAS.find((f) => f.nota && f.nota === notaVista));
 	let dorbidor = null;
 
 	/** À l'ouverture de la feuille, le focus y entre (sans faire défiler la page). */
@@ -52,7 +46,7 @@
 
 {#snippet signalar(cibla)}
 	<form class="signal" onsubmit={(e) => e.preventDefault()}>
-		<label for="signal-{version}">Qu’est-ce qui ne va pas{cibla ? ` dans la phrase ${cibla}` : ''} ?</label>
+		<label for="signal-{version}">Qu’est-ce qui ne va pas{cibla ? ' dans cette phrase' : ''} ?</label>
 		<textarea id="signal-{version}" rows="3"></textarea>
 		<p class="ap-petit">Romain relit chaque signalement. Dans cet essai, rien n’est envoyé.</p>
 		<button type="submit" class="pc">Envoyer</button>
@@ -87,30 +81,29 @@
 			{#each FRASAS as f (f.id)}
 				<p class="texte">
 					{@render bocins(f.texte)}
-					<button type="button" class="apel" aria-label="D’où ça vient ? Source de la phrase {f.id}" onclick={(e) => ((dorbidor = e.currentTarget), (nota = f.id), (etat = 1))}>{f.id}</button>
+					{#if f.nota}<button type="button" class="apel" aria-label="D’où ça vient ? Note {f.nota}" onclick={(e) => ((dorbidor = e.currentTarget), (nota = f.nota), (etat = 1))}>{f.nota}</button>{/if}
 				</p>
 			{/each}
-			<p class="ap-petit">Touche un chiffre : d’où ça vient, et signaler une erreur sur cette phrase.</p>
+			<p class="ap-petit">Touche le chiffre pour voir d’où ça vient.</p>
+			<button type="button" class="ap-lien signal-lien" onclick={(e) => ((dorbidor = e.currentTarget), (nota = 0), (etat = 2))}><Icona nom="senhal" size="1.1rem" /> Signaler une erreur</button>
 		</div>
 		{#if etat > 0}
 			<div class="vel" aria-hidden="true"></div>
-			<div class="fuelha" role="dialog" aria-modal="true" aria-label="D’où ça vient ?" tabindex="-1" use:focalizar>
+			<div class="fuelha" role="dialog" aria-modal="true" aria-label={frasaNota ? 'D’où ça vient ?' : 'Signaler une erreur'} tabindex="-1" use:focalizar>
 				<span class="poncha" aria-hidden="true"></span>
 				<div class="f-cap">
-					<h3 class="d-titol">D’où ça vient ? <span class="ap-petit">phrase {nota}</span></h3>
+					<h3 class="d-titol">{#if frasaNota}D’où ça vient ? <span class="ap-petit">note {notaVista}</span>{:else}Signaler une erreur{/if}</h3>
 					<button type="button" class="ap-nu" aria-label="Fermer" onclick={tampar}><Icona nom="fermer" size="1.3rem" /></button>
 				</div>
-				{#if frasaNota.fonts.length}
+				{#if frasaNota}
 					<ul class="fonts">
 						{#each frasaNota.fonts as s (s[0])}<li><i>{s[0]}</i>, {s[1]}</li>{/each}
 					</ul>
-				{:else}
-					<p>{frasaNota.nota}</p>
 				{/if}
-				{#if etat === 1}
+				{#if etat === 1 && frasaNota}
 					<button type="button" class="pc pc-2" onclick={() => (etat = 2)}><Icona nom="senhal" size="1.1rem" /> Signaler une erreur dans cette phrase</button>
 				{:else}
-					{@render signalar(nota)}
+					{@render signalar(frasaNota ? notaVista : null)}
 				{/if}
 			</div>
 		{/if}

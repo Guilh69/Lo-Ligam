@@ -50,7 +50,7 @@
 		<header class="cap">
 			<h1>L’appli de leçons</h1>
 			<p class="frasa">
-				Six écrans, deux versions chacun. <b>Choisis une version par écran</b> (1A ou 1B, 2A ou 2B…) et dis-le dans la discussion : la page n’enregistre rien.
+				Six écrans, deux versions chacun. <b>Romain a choisi le 5 décembre</b> : la version marquée « Retenue » de chaque écran, avec deux réglages (le bilan avant le défi ; pas de source pour le vocabulaire de base).
 			</p>
 			<p class="frasa petita">
 				Les boutons au-dessus d’un téléphone montrent ses étapes ; tout ce qui est dans l’écran se touche, mais rien n’est branché (pas de son, pas de compte).
@@ -68,7 +68,7 @@
 				<Telefon code="1A" titol="La liste" etats={ACUELH} bind:etat={etats['1A']} linha="Cinq réponses en liste sur le fond du site ; l’accueil choisi s’ouvre sur l’écran suivant.">
 					<E1Acuelh version="A" bind:etat={etats['1A']} />
 				</Telefon>
-				<Telefon code="1B" titol="Les tuiles" etats={ACUELH} bind:etat={etats['1B']} linha="Cinq tuiles de couleur, comme l’accueil du site ; la tuile touchée grandit et devient son accueil.">
+				<Telefon code="1B" retenu titol="Les tuiles" etats={ACUELH} bind:etat={etats['1B']} linha="Cinq tuiles de couleur, comme l’accueil du site ; la tuile touchée grandit et devient son accueil.">
 					<E1Acuelh version="B" bind:etat={etats['1B']} />
 				</Telefon>
 			</div>
@@ -80,7 +80,7 @@
 				<Telefon code="2A" titol="Le chemin" linha="La reprise en tête, puis les douze scènes en chemin qu’on fait défiler, du fait vers l’à faire.">
 					<E2Camin version="A" />
 				</Telefon>
-				<Telefon code="2B" titol="La grille" linha="« Tu en étais là » en grand, à la couleur de l’unité ; les douze scènes tiennent en une grille qu’on touche.">
+				<Telefon code="2B" retenu titol="La grille" linha="« Tu en étais là » en grand, à la couleur de l’unité ; les douze scènes tiennent en une grille qu’on touche.">
 					<E2Camin version="B" />
 				</Telefon>
 			</div>
@@ -92,7 +92,7 @@
 				<Telefon code="3A" titol="Écran plein" etats={LEIÇON} bind:etat={etats['3A']} linha="Tout sur le fond du site, la barre fine seule en haut ; la carte entre deux phrases prend tout l’écran.">
 					<E3Leicon version="A" bind:etat={etats['3A']} />
 				</Telefon>
-				<Telefon code="3B" titol="Tête en couleur" etats={LEIÇON} bind:etat={etats['3B']} linha="Tête à la couleur de l’unité ; la carte monte du bas, par-dessus la phrase, puis s’écarte.">
+				<Telefon code="3B" retenu titol="Tête en couleur" etats={LEIÇON} bind:etat={etats['3B']} linha="Tête à la couleur de l’unité ; la carte monte du bas, par-dessus la phrase, puis s’écarte.">
 					<E3Leicon version="B" bind:etat={etats['3B']} />
 				</Telefon>
 			</div>
@@ -104,7 +104,7 @@
 				<Telefon code="4A" titol="Une fiche à la fois" etats={['Fiche', 'Retournée']} bind:etat={etats['4A']} linha="Une phrase à la fois sur une pile de fiches : écouter, dire, retourner, puis dire si on l’avait.">
 					<E4Revision version="A" bind:etat={etats['4A']} />
 				</Telefon>
-				<Telefon code="4B" titol="Le carnet du jour" linha="Les six phrases du jour en liste ; on les prend dans l’ordre qu’on veut, chacune dit quand elle reviendra.">
+				<Telefon code="4B" retenu titol="Le carnet du jour" linha="Les six phrases du jour en liste ; on les prend dans l’ordre qu’on veut, chacune dit quand elle reviendra.">
 					<E4Revision version="B" />
 				</Telefon>
 			</div>
@@ -116,7 +116,7 @@
 				<Telefon code="5A" titol="Le bilan d’abord" etats={['Fin d’unité', 'Défi passé']} bind:etat={etats['5A']} linha="Ce que tu sais dire en tête, puis un défi proposé ; « Je le tente » et « Pas cette fois » à égalité.">
 					<E5Bilanc version="A" bind:etat={etats['5A']} />
 				</Telefon>
-				<Telefon code="5B" titol="L’échelle d’audace" etats={['Le défi', 'Défi passé']} bind:etat={etats['5B']} linha="Écran entier à la couleur de l’unité, le défi en grand ; on choisit soi-même entre un petit mot et une expression.">
+				<Telefon code="5B" retenu titol="L’échelle d’audace" etats={['Le bilan', 'Le défi', 'Défi passé']} bind:etat={etats['5B']} linha="Écran entier à la couleur de l’unité : d’abord ce que tu sais dire, puis le défi en grand ; on choisit soi-même entre un petit mot et une expression.">
 					<E5Bilanc version="B" bind:etat={etats['5B']} />
 				</Telefon>
 			</div>
@@ -128,7 +128,7 @@
 				<Telefon code="6A" titol="Sources en pied" etats={['Explication', 'Signaler']} bind:etat={etats['6A']} linha="Les livres et les pages toujours visibles sous l’explication ; le signalement s’ouvre en dessous.">
 					<E6Font version="A" bind:etat={etats['6A']} />
 				</Telefon>
-				<Telefon code="6B" titol="Appels de note" etats={['Explication', 'Source', 'Signaler']} bind:etat={etats['6B']} linha="Un chiffre après chaque phrase ; sa source monte du bas, et le signalement vise cette phrase-là.">
+				<Telefon code="6B" retenu titol="Appels de note" etats={['Explication', 'Source', 'Signaler']} bind:etat={etats['6B']} linha="Un chiffre seulement après ce qui n’est pas de base ; sa source monte du bas, et le signalement vise cette phrase-là.">
 					<E6Font version="B" bind:etat={etats['6B']} />
 				</Telefon>
 			</div>

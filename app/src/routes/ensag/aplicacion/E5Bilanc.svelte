@@ -3,8 +3,8 @@
 	// adaptatif : placer dans la vie un mot ou une expression de l'unité. On peut
 	// le passer sans rien perdre ; pas de récompense, pas de score.
 	// A : le bilan d'abord (ce que tu sais dire), le défi proposé en dessous.
-	// B : l'écran entier à la couleur de l'unité, le défi en grand et une échelle
-	//     d'audace à régler soi-même ; le bilan se déplie à la demande.
+	// B : l'écran entier à la couleur de l'unité ; le bilan d'abord (Romain, 05-12),
+	//     puis le défi en grand et l'échelle d'audace à régler soi-même.
 	import { colorUnitat, tintaPer } from '#lib/parcors/colors.js';
 	import Scena from './Scena.svelte';
 	import SonFals from './SonFals.svelte';
@@ -72,15 +72,15 @@
 				<Scena n={u.n} size="3.4rem" label="Dessin de la scène : {u.fr}" />
 				<p><span class="ap-gros b-num">{u.n}</span> <b>{u.fr}</b>, unité finie<br /><span class="ap-glosa" lang="oc">{u.oc}</span></p>
 			</div>
-			<details class="b-sabut">
-				<summary>Tu sais dire quatre phrases de plus</summary>
-				<ul>
+			<!-- retenu par Romain (05-12) : l'ambiance de B, mais le bilan d'abord, puis le défi -->
+			{#if etat === 0}
+				<h2 class="b-titol">Tu sais dire maintenant</h2>
+				<ul class="sabut">
 					{#each SABUT as s (s.oc)}
-						<li><span class="ap-oc" lang="oc">{s.oc}</span> <span class="ap-glosa">({s.fr})</span></li>
+						<li><SonFals label="Écouter {s.oc}" /><span><span class="ap-oc" lang="oc">{s.oc}</span> <span class="ap-glosa">({s.fr})</span></span></li>
 					{/each}
 				</ul>
-			</details>
-			{#if etat === 0}
+			{:else if etat === 1}
 				<div class="carta">
 					<p class="ap-petit c-tipe">Ton défi dans la vie, si tu veux</p>
 					{#key nivèl}<p class="c-defi">{@render textDefi(defi.texte)}</p>{/key}
@@ -107,8 +107,12 @@
 			{/if}
 		</div>
 		<div class="ap-pe">
-			<button type="button" class="pc pc-2">Unité suivante</button>
-			{#if etat === 0}<button type="button" class="ap-lien" onclick={() => (etat = 1)}>Passer le défi</button>{/if}
+			{#if etat === 0}
+				<button type="button" class="pc pc-2" onclick={() => (etat = 1)}>Continuer</button>
+			{:else}
+				<button type="button" class="pc pc-2">Unité suivante</button>
+				{#if etat === 1}<button type="button" class="ap-lien" onclick={() => (etat = 2)}>Passer le défi</button>{/if}
+			{/if}
 		</div>
 	</div>
 {/if}
@@ -170,23 +174,10 @@
 	.b-num {
 		font-size: 2rem;
 	}
-	.b-sabut summary {
-		min-height: 44px;
-		display: flex;
-		align-items: center;
-		text-decoration: underline;
-		text-underline-offset: 0.22em;
-		cursor: pointer;
-	}
-	.b-sabut summary:focus-visible {
-		outline: 3px solid currentColor;
-		outline-offset: 2px;
-	}
-	.b-sabut ul {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
-		padding-bottom: 0.4rem;
+	.b-titol {
+		margin: 0.4rem 0 0;
+		font-size: 1.2rem;
+		color: inherit;
 	}
 	.carta {
 		display: flex;
