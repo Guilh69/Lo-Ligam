@@ -183,7 +183,7 @@ const COUPES = [
 	{ nom: 'encoche du Carladès (lengadocian/auvernhat)', x0: 483, x1: 500, y0: 269, y1: 293 },
 	{ nom: 'langue de Lomagne (gascon/lengadocian)', x0: 257, x1: 276, y0: 375, y1: 389 },
 	{ nom: 'escalier entre Rhône et Durance (vivaroaupenc/provençal)', x0: 687, x1: 740, y0: 312, y1: 347 },
-	{ nom: 'coin à angle droit près de Montluçon (lemosin/auvernhat)', x0: 404, x1: 440, y0: 60, y1: 86 }
+	{ nom: 'coin à angle droit et trait à la règle de la Combraille (lemosin/auvernhat)', x0: 404, x1: 470, y0: 60, y1: 160 }
 ];
 
 const enUnites = (v) => [X0 + (v % VW) / R, Y0 + Math.floor(v / VW) / R];
