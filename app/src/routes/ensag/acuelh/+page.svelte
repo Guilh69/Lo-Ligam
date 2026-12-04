@@ -4,9 +4,11 @@
 	// Lo_cap\Per_Romain\DA_et_socle\Maquettes_accueil_Lo_Ligam\accueil.html, qui fait foi). Page d'essai, pas
 	// indexée : l'accueil public (routes/+page.svelte) et la palette du site ne changent pas avant l'accord de Romain.
 	//
-	// Tout le texte est dans la page ; le mouvement est en CSS seul (acuelh-nou.css), lié au défilement, avec une page
-	// fixe et complète en mouvement réduit et dans Firefox. Le seul script : le thème forcé et la visite par l'adresse
-	// (pour les captures), « qui revient », et la tuile qui s'agrandit en page de sa rubrique.
+	// Tout le texte est dans la page ; le mouvement est fait de transitions CSS (acuelh-nou.css) : le défilement
+	// déclenche, le temps joue (retouches de Romain du 2026-12-04 : une animation enclenchée va au bout, doucement).
+	// Le script choisit l'étape de la carte et déclenche les apparitions ; mouvement réduit ou sans script : page fixe
+	// et complète. Aussi : le thème forcé et la visite par l'adresse (pour les captures), « qui revient », les filets
+	// du bandeau, et la tuile qui s'agrandit en page de sa rubrique.
 	// Adresse : ?t=clair ou ?t=brun force le thème ; ?v=revient ou ?v=premiere force la visite ; ?reduit=1 montre
 	// la page fixe.
 	import { onMount, flushSync } from 'svelte';
@@ -65,14 +67,196 @@
 		}
 		visita = mode === 'revient' ? 'revient' : 'premiere';
 		html.dataset.acuelhVisita = visita;
+		const plegaFilets = filets();
+		// les animations : seulement si le CSS les joue (même condition que sa « Version animée »)
+		const plegaAnim = reduit || !matchMedia('(prefers-reduced-motion: no-preference)').matches ? () => {} : animacions();
 		return () => {
+			plegaFilets();
+			plegaAnim();
 			html.classList.remove('acn-rub', 'acn-vt');
 			delete html.dataset.acuelhVisita;
 		};
 	});
 
+	// ——— Le bandeau : un filet entre deux mots d'une même ligne, jamais en début de ligne ———
+	function filets() {
+		const b = racina?.querySelector('.bandeau');
+		if (!b) return () => {};
+		const mots = /** @type {HTMLElement[]} */ ([...b.querySelectorAll('.bm')]);
+		const mesura = () => {
+			/** @type {number | null} */
+			let linha = null;
+			for (const m of mots) {
+				m.classList.toggle('debut', m.offsetTop !== linha);
+				linha = m.offsetTop;
+			}
+			b.classList.add('filets');
+		};
+		// la bande et chaque mot : un mot qui change de largeur (police chargée, apparition) peut changer les lignes
+		const ro = new ResizeObserver(mesura);
+		ro.observe(b);
+		mots.forEach((m) => ro.observe(m));
+		return () => ro.disconnect();
+	}
+
+	// ——— Le défilement déclenche, le temps joue (acuelh-nou.css, « Version animée ») ———
+	// La carte : la position dans la piste choisit l'étape (0 haut de page, 1 introduction, 2 à 7 les parlers, 8 vue
+	// d'ensemble) ; une marge (ISTERESI) évite le clignotement au seuil. Bornes en centièmes de la hauteur de l'écran,
+	// mesurées depuis le haut de la piste : à mi-chemin entre les centres des anciennes étapes.
+	const BORNAS = [6, 78, 134, 190, 246, 302, 358, 414];
+	const ISTERESI = 3;
+	// Les noms de villes (dans l'ordre de .noms) : 1 s'il tient entièrement dans l'écran à ce cadrage (vue d'ensemble,
+	// les six parlers, la vue finale), mesuré à 1830 px, 390 px, et en tablette (768 × 1024, 1024 × 768).
+	/** @type {Record<'pc' | 'tel' | 'tab', string[]>} */
+	const NOMS = {
+		pc: ['11001111', '11110001', '10110011', '10110011', '11110001', '11101001', '10010011'],
+		tel: ['10000101', '10100101', '10010011', '10010011', '10100001', '11001001', '10010011'],
+		tab: ['10000101', '10100001', '10010011', '10010011', '10100001', '11001001', '10010011']
+	};
+	// La file des apparitions : une seule à la fois ; durée de chacune (ms), carte comprise
+	const DURADAS = /** @type {const} */ ([
+		['.manifeste', 2800],
+		['.chiffre', 1100],
+		['.bloc', 2500],
+		['.cit-photo', 900],
+		['.citation blockquote', 1250],
+		['.crida', 800]
+	]);
+	const DURADA_ETAPA = 2300;
+	function animacions() {
+		const r = racina;
+		const piste = r?.querySelector('.carte-piste');
+		const plateau = r?.querySelector('.plateau');
+		if (!r || !piste || !plateau) return () => {};
+		const pas = /** @type {HTMLElement[]} */ ([...r.querySelectorAll('.pas')]);
+		const regs = [...r.querySelectorAll('.carte-svg .reg')];
+		const noms = [...r.querySelectorAll('.carte-svg .noms text')];
+		const mqTel = matchMedia('(max-width: 1100px)');
+		const mqTab = matchMedia('(min-width: 561px) and (max-width: 1100px)');
+		let etapa = -1;
+		let darrier = 0;
+		let raf = 0;
+		let fin = 0; // fin du geste en cours (file des apparitions)
+		const posaNoms = () => {
+			const t = mqTab.matches ? 'tab' : mqTel.matches ? 'tel' : 'pc';
+			const b = etapa <= 1 ? 0 : etapa - 1;
+			noms.forEach((n, i) => n.classList.toggle('off', NOMS[t][i]?.[b] === '0'));
+		};
+		let finHaut = 0; // fin du départ (ou du retour) du haut de page et des limites
+		/** @param {number} k */
+		const posa = (k) => {
+			const ara = performance.now();
+			const ancian = etapa;
+			// --dc : quand la caméra part. Elle attend que le texte précédent se soit effacé (0,45 s), sauf si les étapes
+			// s'enchaînent vite (elle est déjà en route : elle repart tout de suite), et toujours que le haut de page et
+			// les limites aient fini leur geste. --dh : au retour en haut, quand les limites se replient (le haut de page
+			// suit), après la caméra si elle revient de loin.
+			let dc = ancian >= 0 && ara - darrier < DURADA_ETAPA - 700 ? 0 : 0.45;
+			let dh = 0.4;
+			if (ancian === 0 && k >= 1) finHaut = ara + 1750;
+			if (k >= 2) dc = Math.max(dc, (finHaut - ara) / 1000);
+			if (k === 0 && ancian >= 2) dh = dc + 1.15;
+			if (k === 0 && ancian >= 1) finHaut = ara + (dh + 1.6) * 1000;
+			r.style.setProperty('--dc', dc.toFixed(2) + 's');
+			r.style.setProperty('--dh', dh.toFixed(2) + 's');
+			darrier = ara;
+			etapa = k;
+			r.dataset.etapa = String(k);
+			r.classList.toggle('partit', k >= 1);
+			pas.forEach((p, i) => {
+				const e = i === k - 1 ? 'a' : i < k - 1 ? 'p' : 'f';
+				// un texte resté invisible (d'avant en après, ou l'inverse) change de place sans mouvement
+				if (p.dataset.e && p.dataset.e !== 'a' && e !== 'a' && p.dataset.e !== e) {
+					p.classList.add('net');
+					requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('net')));
+				}
+				p.dataset.e = e;
+			});
+			regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
+			posaNoms();
+			fin = Math.max(fin, ara + DURADA_ETAPA);
+		};
+		const mesura = () => {
+			raf = 0;
+			const s = (-piste.getBoundingClientRect().top / (plateau.clientHeight || innerHeight)) * 100;
+			let k = etapa;
+			if (k < 0) k = BORNAS.filter((b) => s >= b).length;
+			else {
+				while (k < 8 && s > BORNAS[k] + ISTERESI) k++;
+				while (k > 0 && s < BORNAS[k - 1] - ISTERESI) k--;
+			}
+			if (k !== etapa) posa(k);
+		};
+		const surDefil = () => {
+			if (!raf) raf = requestAnimationFrame(mesura);
+		};
+		const surTalha = () => {
+			posaNoms();
+			surDefil();
+		};
+		mesura();
+		fin = 0;
+		// l'étape de départ est posée sans mouvement ; les transitions ensuite
+		requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('pret')));
+		addEventListener('scroll', surDefil, { passive: true });
+		addEventListener('resize', surTalha);
+		// au clavier, un lien du haut de page reçoit le focus alors qu'il est parti : on remonte
+		const haut = r.querySelector('.haut');
+		const surFocus = () => {
+			if (etapa > 0) scrollTo({ top: scrollY + piste.getBoundingClientRect().top, behavior: 'instant' });
+		};
+		haut?.addEventListener('focusin', surFocus);
+
+		// les apparitions : à l'entrée dans l'écran, chacune à son tour
+		/** @type {number[]} */
+		const minutas = [];
+		/** @param {Element} el @param {number} d */
+		const planifica = (el, d) => {
+			const ara = performance.now();
+			const t = Math.max(ara, fin);
+			fin = t + d;
+			minutas.push(
+				window.setTimeout(() => {
+					const b = el.getBoundingClientRect();
+					// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres
+					if (b.bottom < 0 || b.top > innerHeight) {
+						el.classList.add('net', 'vu');
+						fin -= d;
+					} else el.classList.add('vu');
+				}, t - ara)
+			);
+		};
+		const io = new IntersectionObserver(
+			(entradas) => {
+				for (const en of entradas) {
+					if (!en.isIntersecting) continue;
+					io.unobserve(en.target);
+					let d = DURADAS.find(([sel]) => en.target.matches(sel))?.[1] ?? 900;
+					// une scène dure jusqu'à son dernier mot ou trait : titre 0,8 s, puis la lecture sur 1,4 s, puis 0,6 s
+					const sc = en.target.matches('.scene') ? en.target : en.target.querySelector('.scene');
+					if (sc) {
+						const n = +getComputedStyle(sc).getPropertyValue('--n') || 1;
+						const ks = [...sc.querySelectorAll('[style*="--k"]')].map((e) => +getComputedStyle(e).getPropertyValue('--k') || 0);
+						d = Math.max(d, Math.round((0.8 + (Math.max(0, ...ks) / n) * 1.4 + 0.65) * 1000));
+					}
+					planifica(en.target, d);
+				}
+			},
+			{ rootMargin: '0px 0px -15% 0px' }
+		);
+		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => io.observe(el));
+		return () => {
+			removeEventListener('scroll', surDefil);
+			removeEventListener('resize', surTalha);
+			haut?.removeEventListener('focusin', surFocus);
+			cancelAnimationFrame(raf);
+			minutas.forEach(clearTimeout);
+			io.disconnect();
+		};
+	}
+
 	// ——— La tuile touchée s'agrandit et devient la page de sa rubrique (View Transition du même document) ———
-	// Sans la fonction, en mouvement réduit ou sans animation liée au défilement : changement instantané.
+	// Sans la fonction ou en mouvement réduit : changement instantané.
 	/** @type {Rubrica | null} la rubrique ouverte */
 	let dobèrta = $state(null);
 	/** @type {HTMLDivElement | null} */
@@ -83,8 +267,7 @@
 		return (
 			reduit ||
 			matchMedia('(prefers-reduced-motion: reduce)').matches ||
-			!document.startViewTransition ||
-			!(window.CSS && CSS.supports('animation-timeline', 'view()'))
+			!document.startViewTransition
 		);
 	}
 	/**
@@ -191,7 +374,7 @@
 			</div>
 		</section>
 
-		<!-- II. Mots d'oc : le bandeau suit le défilement -->
+		<!-- II. Mots d'oc : les mots posés, la traduction dessous -->
 		<section class="bandeau" data-id="bandeau" aria-label={BANDEL.titol} lang="oc">
 			<ul class="bandeau-rail">
 				{#each BANDEL.mots as [oc, fr] (oc)}

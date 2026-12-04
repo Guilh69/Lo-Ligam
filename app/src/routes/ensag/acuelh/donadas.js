@@ -18,24 +18,25 @@ export const PARLARS = [
 	{ nom: 'Vivaroaupenc', vilas: 'Valença, Gap, Dinha, Privàs', txt: 'De la Droma e de l’Ardecha als Aups e a las valadas occitanas d’Itàlia.' }
 ];
 
-// Mots pleins, traduction française dessous (le mot français d'usage entre parenthèses)
+// Mots pleins : le mot, sa traduction française (le mot français d'usage entre parenthèses), et la forme française
+// d'usage d'où part l'apparition du bandeau (« le mot français devient occitan », +page.svelte)
 export const BANDEL = {
 	titol: 'Qualques mots',
 	mots: [
-		['lo cabanon', 'le cabanon'],
-		['escagassar', 'esquinter (escagasser)'],
-		['lo pichon', 'le petit (pitchoun)'],
-		['pecaire', 'hélas ! (peuchère)'],
-		['degun', 'personne (dégun)'],
-		['la galejada', 'la galéjade'],
-		['la fogassa', 'la fougasse'],
-		['lo pastís', 'le pastis'],
-		['lo caçolet', 'le cassoulet'],
-		['la garriga', 'la garrigue'],
-		['lo mistral', 'le mistral'],
-		['la cigala', 'la cigale'],
-		['la calanca', 'la calanque'],
-		['la petanca', 'la pétanque']
+		['lo cabanon', 'le cabanon', 'cabanon'],
+		['escagassar', 'esquinter (escagasser)', 'escagasser'],
+		['lo pichon', 'le petit (pitchoun)', 'pitchoun'],
+		['pecaire', 'hélas ! (peuchère)', 'peuchère'],
+		['degun', 'personne (dégun)', 'dégun'],
+		['la galejada', 'la galéjade', 'galéjade'],
+		['la fogassa', 'la fougasse', 'fougasse'],
+		['lo pastís', 'le pastis', 'pastis'],
+		['lo caçolet', 'le cassoulet', 'cassoulet'],
+		['la garriga', 'la garrigue', 'garrigue'],
+		['lo mistral', 'le mistral', 'mistral'],
+		['la cigala', 'la cigale', 'cigale'],
+		['la calanca', 'la calanque', 'calanque'],
+		['la petanca', 'la pétanque', 'pétanque']
 	]
 };
 
