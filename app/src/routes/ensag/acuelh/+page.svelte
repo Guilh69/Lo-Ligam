@@ -848,6 +848,10 @@
 </svelte:head>
 
 <!-- Les trois verbes : chaque lettre prend l'or au survol (la lettre d'or sort de derrière un cache) -->
+<!-- Un titre qui monte : chaque mot dans son cache (un cadre qui rogne, à la hauteur de sa ligne) : le texte ne se voit
+     jamais hors de sa ligne avant d'arriver, sur une ligne comme sur plusieurs -->
+{#snippet monta(t)}{#each t.split(' ') as m, i (i)}{#if i}{' '}{/if}<span class="cache"><span class="rev">{m}</span></span>{/each}{/snippet}
+
 {#snippet braisa(t)}<span aria-hidden="true">{#each [...t] as c, i (i)}{#if c === ' '}{' '}{:else}<span class="lt">{c}<span class="or"><span>{c}</span></span></span>{/if}{/each}</span>{/snippet}
 
 <svelte:window onkeydown={(e) => dobèrta && e.key === 'Escape' && tampar()} />
@@ -904,7 +908,7 @@
 
 		<!-- III. Qui : le manifeste ; les mots s'allument à la vitesse de la lecture, la croix se construit avec les trois idées -->
 		<section class="manifeste" data-id="manifeste" aria-labelledby="t-manif" lang="oc">
-			<h2 id="t-manif" class="lime"><span class="cache"><span class="rev">Qu’es aquò, Lo Ligam ?</span></span></h2>
+			<h2 id="t-manif" class="lime monta">{@render monta('Qu’es aquò, Lo Ligam ?')}</h2>
 			<div class="manifeste-cors scene" style="--n:{MANIFEST.length}">
 				<p class="m-texte">{#each MANIFEST as [m, cle], k (k)}{#if k}{' '}{/if}{#if cle}<span class="cle"><span class="w" style="--k:{k}">{m}</span></span>{:else}<span class="w" style="--k:{k}">{m}</span>{/if}{/each}</p>
 				<div lang="fr" style="display:contents">{@html crotz}</div>
@@ -932,7 +936,7 @@
 					<div class="bloc-fons" aria-hidden="true"></div>
 					<div class="bloc-txt">
 						<p class="bloc-num">{r.num}</p>
-						<h2 id="t-{r.id}" class="lime"><span class="cache"><span class="rev">{r.titol}</span></span></h2>
+						<h2 id="t-{r.id}" class="lime monta">{@render monta(r.titol)}</h2>
 						<p class="bloc-sota">{#each r.sota as m, k (k)}{#if k}{' '}{/if}<span class="w" style="--k:{k}">{m}</span>{/each}</p>
 						<ul class="portes">
 							{#each pòrtas(r) as po (po.oc)}
@@ -956,7 +960,7 @@
 		<section class="crida" data-id="fin" id="crida" aria-labelledby="t-crida" lang="oc">
 			<figure><img src="/acuelh/romain.webp" alt="Romain, ton professeur, souriant devant une arche de pierre et un pic rocheux" lang="fr" width="480" height="600" loading="lazy" decoding="async" /><figcaption>ton professor</figcaption></figure>
 			<div>
-				<h2 id="t-crida" class="lime"><span class="cache"><span class="rev">Prèst·a per començar&nbsp;?</span></span></h2>
+				<h2 id="t-crida" class="lime monta">{@render monta('Prèst·a per començar ?')}</h2>
 				<div class="crida-acts"><a class="bt" href={VISIO}>Reservar un primièr cors</a><a class="lk" href="/aprene">Començar sol·a</a></div>
 			</div>
 		</section>

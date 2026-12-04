@@ -17,7 +17,9 @@
 //    limites en dégradés doux) et sur la page La carta du site, sont retirés (COUPES : les sommets de la zone sont
 //    enlevés, l'arc la traverse) : l'encoche lengadocian/auvernhat du Carladès, la langue gascon/lengadocian de
 //    Lomagne, l'escalier vivaroaupenc/provençal entre Rhône et Durance, le coin à angle droit lemosin/auvernhat près de
-//    Montluçon. Gardés (dans la source ou sur La carta) : l'enclave de la Gavacherie, le morceau provençal de la Roya.
+//    Montluçon. Gardé (dans la source) : le morceau provençal de la Roya. L'enclave de la Gavacherie (autour de
+//    Monségur : une zone qu'aucun parler ne couvre dans le calque) est fondue dans le gascon (FONDRE ; Romain,
+//    2026-12-04 : « c'est juste une info historique »).
 // 4. Lissage des limites entre parlers et de la limite du domaine à l'intérieur des terres : rééchantillonnage tous
 //    les 0,5 unité, moyenne gaussienne (σ 3 unités, extrémités fixes), puis Visvalingam (aire 0,6 unité²). Le long de
 //    la côte et des frontières d'États (moins de 3 unités du trait .cote) : seulement Douglas-Peucker 0,35 unité,
@@ -116,6 +118,29 @@ for (let passe = 0; passe < 2; passe++) {
 		}
 		nc++;
 	}
+}
+
+// ——— les enclaves fondues dans un parler voisin (Romain, 2026-12-04) : une zone qu'aucun parler ne couvre dans le
+// calque, entourée de parlers, est rendue au parler indiqué. Seulement si elle est bien fermée (elle ne touche pas le
+// bord de la grille), sinon le script s'arrête.
+const FONDRE = [
+	// la Gavacherie (autour de Monségur, entre Garonne et Dordogne) : « c'est juste une info historique »
+	{ nom: 'enclave de la Gavacherie', lon: 0.06, lat: 44.66, dins: 'gascon' }
+];
+for (const f of FONDRE) {
+	const [x, y] = proj(f.lon, f.lat);
+	const s = Math.floor((y - Y0) * R) * W + Math.floor((x - X0) * R);
+	if (lab[s] !== 0) throw new Error(`${f.nom} : le point n'est pas dans une zone vide`);
+	const vu = new Uint8Array(W * H), q = [s];
+	vu[s] = 1;
+	for (let a = 0; a < q.length; a++) {
+		const k = q[a], i = k % W, j = (k - i) / W;
+		if (i === 0 || j === 0 || i === W - 1 || j === H - 1) throw new Error(`${f.nom} : la zone n'est pas fermée`);
+		for (const v of [k - 1, k + 1, k - W, k + W]) if (!vu[v] && lab[v] === 0) { vu[v] = 1; q.push(v); }
+	}
+	const n = ORDRE.indexOf(f.dins) + 1;
+	for (const k of q) lab[k] = n;
+	console.log(`${f.nom} : ${(q.length / R / R).toFixed(0)} unités² rendues au ${f.dins}`);
 }
 
 // ——— la côte et les frontières d'États (trait .cote), pour reconnaître les arcs qui la suivent ———
