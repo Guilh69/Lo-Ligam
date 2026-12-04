@@ -54,3 +54,38 @@ Bilan : 9 principes tiennent (dont 8 sans nouvelle source ni contradiction), 3 s
 6. État du cours gallois de Duolingo en 2026.
 7. Les méta-analyses générales de gamification (d = 1,12 ; g = 0,822) : auteurs et mesure d'effet.
 8. Une étude spécifique à l'occitan (néolocuteurs, héritage) : aucune trouvée.
+
+## Les 17 règles du 1er novembre
+
+Base : `revisions/2026-11-01-recerca-pedagogica.md`. Méthode : confrontation à la revérification ci-dessus, plus trois recherches ciblées le 4 décembre. **Limite : ces trois recherches n'ont donné que des résumés de moteur de recherche, je n'ai pas ouvert les pages complètes.** Je n'ai pas rouvert les études d'origine des règles. « Tient » veut dire : aucune contradiction trouvée, pas : preuve nouvelle. Les chiffres d'effet viennent d'études sur des étudiants dans d'autres langues, jamais de l'occitan. Principes de Lo Ligam : (1) son d'abord ; (2) écrit après le son ; (3) phrases entières avant la grammaire ; (4) droit de laisser de côté et de mélanger avec le français ; (5) échelle d'audace ; (6) nommer la honte et l'illégitimité ; (7) lire tôt de vrais textes ; (8) se tester, espacer, expliquer chaque erreur.
+
+| n° | Règle | Verdict | Raison et source | Principe |
+|---|---|---|---|---|
+| 1 | Peu de neuf (5 par bloc), à des moments éloignés | Tient | Principe 1 du 4/12 (espacement) tient, Kim et Webb 2022 reste la référence ; rien de 2024-2026 trouvé. Le seuil de 5 vient de Cowan, par analogie (non revérifié). | 8 |
+| 2 | Personne n'est jugée | Tient | Rien de nouveau ; aucune source récente trouvée qui la contredise. Reste fondée sur des études basque et irlandaise, pas occitane. | 6 |
+| 3 | Produire avant de voir | Tient | Principe 2 (rappel actif) tient. Nuance de Koval (résumé seul, à vérifier) : l'effort ne profite que si la récupération réussit, donc des items réussis en s'efforçant. | 8 |
+| 4 | Deux cartes par chose apprise (reconnaître, produire) | À nuancer | La règle suppose FSRS « acquis ». Le banc d'essai public (350 millions de révisions Anki, vocabulaire d'adultes) place FSRS-6 devant FSRS v4 et la moyenne simple, mais aucun essai contrôlé en langue seconde n'existe. Le choix de la bibliothèque reste à faire avec Romain. | 8 |
+| 5 | Une question globale avant le texte | Tient | Rien de nouveau trouvé (écoute guidée). | 1 |
+| 6 | Expressions entières vues dans une scène | Tient | Principe 5 du 4/12 tient. L'étude citée est petite (32 étudiants) : règle de conception, pas chiffre à afficher. | 3 |
+| 7 | Une ligne d'explication, un indice quand c'est faux | À nuancer | Principe 9 du 4/12 : les effets de Van der Kleij (0,49 contre 0,05) viennent de l'enseignement en général sur ordinateur, pas des langues ; « les indices battent la réponse » vient de l'oral en classe. | 8 |
+| 8 | Mauvais choix qui existent, trois au plus | Tient | L'effet de suggestion négative des faux choix est confirmé par la littérature (résumé de recherche : il croît avec le nombre de faux choix, disparaît presque avec un retour immédiat). La règle (peu de choix, `explain` toujours) est cohérente. Pas de méta-analyse trouvée (une thèse de 2020 existe, non lue). | 8 |
+| 9 | Le jeu est le travail, pas son habillage | À nuancer | Principe 12 du 4/12 : rien de spécifique aux langues ; Habgood et Ainsworth portent sur des enfants. Garder le test (« réussit-on sans comprendre ? »), sans citer « sept fois plus longtemps ». | 8 |
+| 10 | Parler de soi (la moitié des consignes) | Tient | Rien de nouveau ; Symons et Johnson relève de la psychologie générale (par analogie, non revérifié). | 5, 6 |
+| 11 | Une tâche nette, redite à voix haute | Tient | Principe 8 du 4/12 (tâche répétée) tient. Le g = 0,61 de Xuan et al. n'a pas été rouvert. | 5 |
+| 12 | Un destinataire et une raison | À nuancer | Idée cohérente avec les langues minorisées, mais les r = 0,61 et 0,20 (Al-Hoorie) et les entretiens bretons n'ont pas été revérifiés ; ne pas les afficher comme preuve. | 5, 6 |
+| 13 | Savoir rester en occitan (l'autre passe au français) | Tient | Rien de nouveau ; fondée sur du qualitatif (gallois, breton, irlandais). Déjà dans « à tester » (visio). | 5, 4 |
+| 14 | L'écrit toujours avec son « ça sonne comme » | Tient | Rien de nouveau trouvé. | 2 |
+| 15 | Un seul son par module | À nuancer | Phan et al. 2025 : la détection automatique d'erreurs de prononciation sur une langue peu dotée a une précision de 29,8 % (environ sept alertes sur dix fausses). Cela renforce « on ne note jamais l'accent » : aucun retour automatique. Les d = 0,8 à 0,9 (Lee, Saito et Plonsky) non rouverts ; Saito 2025 sur l'espacement non lu (à vérifier). | 1 |
+| 16 | Le bilan dit ce qu'on sait faire, sans note | Tient | Résumé de Sailer et Homner 2020 : effet de la ludification g = 0,49 sur le cognitif, plus faible et moins stable sur la motivation et le comportement ; cela ne contredit pas l'absence de points. Deci 1999 non rouvert. | 5, 8 |
+| 17 | Le défi de la semaine (si... alors) | À nuancer | Gollwitzer et Sheeran : d = 0,65 sur 94 tests confirmé (résumé de recherche), mais hors langues ; une méta-analyse de 2025 (conduites écologiques, d = 0,78) est un autre domaine. Euskaraldia : réponses déclarées de volontaires. Garder le défi facultatif, sans chiffre promis. | 5 |
+
+**Bilan : 11 règles tiennent (1, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16), 6 sont à nuancer (4, 7, 9, 12, 15, 17), 0 est à corriger.** Aucune règle n'est renversée ; les nuances portent sur des chiffres d'effet trop forts pour être affichés ou sur la dépendance à FSRS.
+
+### Règles à réécrire
+
+- **4.** « Chaque `id` de « À retenir » est testé une fois en reconnaissance et une fois en production, avec `choses` rempli. Le planificateur de révision (FSRS ou autre) est choisi avec Romain avant tout code ; la règle ne dépend pas de lui. »
+- **7.** « Chaque item a une ligne d'explication (forme et raison, même quand c'est juste) ; quand c'est faux, l'indice met sur la piste sans donner la réponse. » Retirer de la justification « 0,49 contre 0,05 » ; écrire : « sur ordinateur, hors langues, expliquer paraît plus utile que juste ou faux ; pas encore mesuré pour l'occitan ».
+- **9.** Garder le test de la règle ; remplacer la justification par : « un jeu qui porte le contenu est une règle de conception ; aucune étude sur les langues ne mesure son avantage ».
+- **12.** Garder la règle ; supprimer les r de la justification : « en langue minorisée, le manque d'usage est souvent un manque de sens (entretiens bretons) ; se donner un destinataire précis donne un sens à la tâche ».
+- **15.** Ajouter : « Aucun retour automatique sur la prononciation (trop de fausses alertes sur une langue peu dotée) : l'élève s'écoute, se compare à plusieurs voix, et Romain corrige en visio. » Justification : remplacer « d = 0,8 à 0,9 » par « la prononciation s'enseigne, surtout sur un trait précis et longtemps ; effets non revérifiés ».
+- **17.** Garder le défi ; justification : « décider d'avance « si... alors » aide à passer à l'acte dans de nombreux domaines (d = 0,65, hors langues) ; au Pays basque, un défi collectif a été suivi de hausses déclarées par des volontaires ». Ne promettre aucun résultat à l'élève.
