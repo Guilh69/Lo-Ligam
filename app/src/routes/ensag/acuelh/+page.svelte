@@ -136,7 +136,8 @@
 		let fin = 0; // fin du geste en cours (file des apparitions)
 		// Aux étapes des parlers (2 à 7), le parler allumé reste seul au premier plan : relief, rivières et noms des autres
 		// villes s'atténuent (acuelh-nou.css, data-parlar, opacité seulement) ; ses villes restent nettes. Tout revient
-		// à l'étape 8. Posé aux trois quarts du trajet de la caméra, avec les noms du nouveau cadre.
+		// à l'étape 8. Posé à l'arrivée de la caméra, jamais en vol : la bascule repeint toute la carte, et en plein
+		// trajet elle faisait perdre des images à la caméra (mesuré à la molette, 2026-12-05).
 		const posaParlar = () => {
 			if (etapa >= 2 && etapa <= 7) r.dataset.parlar = String(etapa - 2);
 			else delete r.dataset.parlar;
@@ -149,9 +150,9 @@
 		// train de se poser (dernier cinquième du trajet), elle se pose, marque un temps, puis repart : jamais de freinage
 		// presque à l'arrêt suivi d'une relance. Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
 		// retiré. will-change reste permanent (CSS) : promouvoir la carte à chaque départ coûtait une image de 0,1 s, et
-		// Chrome la retrame nette à l'arrêt (comparée au même cadrage sans transform : même netteté). Les noms, le parler et son texte arrivent
-		// avec elle : les noms aux trois quarts du trajet, le parler et son texte
-		// quand elle est posée (une seule chose bouge à la fois). Essayé d'abord : un ressort amorti critique, dont la traîne
+		// Chrome la retrame nette à l'arrêt (comparée au même cadrage sans transform : même netteté). Le premier plan, le parler et son texte
+		// arrivent quand elle est posée : une seule chose bouge à la fois (le crochet cam.noms, aux trois quarts du
+		// trajet, reste libre). Essayé d'abord : un ressort amorti critique, dont la traîne
 		// trop longue le faisait repartir avant de s'être posé.
 		const svg = /** @type {SVGSVGElement | null} */ (r.querySelector('.carte-svg'));
 		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
@@ -367,12 +368,10 @@
 			regs.forEach((g, i) => {
 				if (!(k === i + 2 || k === 8)) g.classList.remove('on');
 			});
-			// ce qui arrive avec la caméra : le premier plan du nouveau cadre, puis le nouveau parler et son texte
-			cam.noms = () => {
-				if (etapa === k) posaParlar();
-			};
+			// ce qui arrive avec la caméra : le premier plan du nouveau cadre, le nouveau parler et son texte
 			cam.arribada = () => {
 				if (etapa !== k) return;
+				posaParlar();
 				// (la vue d'ensemble, étape 8, n'a pas de texte à elle)
 				if (k >= 1 && pas[k - 1]) pas[k - 1].dataset.e = 'a';
 				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
