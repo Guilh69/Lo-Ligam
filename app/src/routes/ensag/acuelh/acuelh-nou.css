@@ -153,6 +153,15 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.bandeau-rail{--gb:clamp(1.8rem,4vw,4.5rem);display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:clamp(1.6rem,3.2vw,2.8rem) var(--gb);max-width:84rem;margin:0 auto;padding:0 var(--marge);list-style:none}
 	.bm{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font-family:"Limelight",serif;font-size:clamp(1.9rem,3.6vw,4.2rem);line-height:1.05;color:var(--encre)}
 	.bm small{font-family:"Luciole",sans-serif;font-size:clamp(.85rem,.9vw,1rem);line-height:1.35;color:var(--encre2);font-style:italic;margin-top:.35rem}
+	/* l'apparition des mots (+page.svelte, bandel) : couches de lettres posées sur le mot, placées par le script ;
+	   .prep cache le mot et sa traduction jusqu'à leur tour (posé par le script seulement : sans lui, tout est là) */
+	.bm-mot{position:relative;display:block}
+	.bm-l,.bm-lf{position:absolute;inset:0;pointer-events:none}
+	.bm-l span{position:absolute;top:0;white-space:pre}
+	.bm-l .bm-mesura{visibility:hidden;left:0}
+	.bm-lf .f{opacity:.55}
+	.bm-l .g{color:var(--mot)}
+	.bandeau.prep :is(.bm-o,.bm small,.bm-l .o,.bm-l .g,.bm-lf){opacity:0}
 	.bandeau.filets .bm:not(.debut)::before{content:"";position:absolute;left:calc(var(--gb) / -2);top:.12em;width:1px;height:.85em;background:var(--filet-fort)}
 
 	/* ——— III. Qui : le manifeste ——— */

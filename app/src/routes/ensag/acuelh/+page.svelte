@@ -174,7 +174,8 @@
 			});
 			regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
 			posaNoms();
-			fin = Math.max(fin, ara + DURADA_ETAPA);
+			// le geste finit quand le texte de l'étape est entré (--din + 0,6 s), plus tard si la caméra attend
+			fin = Math.max(fin, ara + Math.max(DURADA_ETAPA, (dc + 1.85) * 1000));
 		};
 		const mesura = () => {
 			raf = 0;
@@ -207,25 +208,76 @@
 		};
 		haut?.addEventListener('focusin', surFocus);
 
-		// les apparitions : à l'entrée dans l'écran, chacune à son tour
-		/** @type {number[]} */
-		const minutas = [];
+		// les apparitions : à l'entrée dans l'écran, chacune à son tour (une file : la suivante attend la fin de celle
+		// qui joue et du geste de la carte en cours)
+		/** @typedef {{ el: Element, d: number, joga: () => void, net: () => void }} Aparicion */
+		/** @type {Aparicion[]} */
+		const fila = [];
+		/** @type {Aparicion | null} */
+		let encors = null;
+		let minuta = 0;
+		const seguenta = () => {
+			if (encors) return;
+			clearTimeout(minuta);
+			const ara = performance.now();
+			if (ara < fin) {
+				minuta = window.setTimeout(seguenta, fin - ara);
+				return;
+			}
+			const a = fila.shift();
+			if (!a) return;
+			const b = a.el.getBoundingClientRect();
+			// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres
+			if (b.bottom < 0 || b.top > innerHeight) {
+				a.net();
+				seguenta();
+				return;
+			}
+			encors = a;
+			fin = ara + a.d;
+			minuta = window.setTimeout(() => {
+				encors = null;
+				seguenta();
+			}, a.d);
+			a.joga(); // en dernier : elle peut s'arrêter tout de suite (copa)
+		};
+		/** une apparition arrêtée avant sa fin (sortie de l'écran) libère la file @param {Aparicion} a */
+		const copa = (a) => {
+			if (encors !== a) return;
+			clearTimeout(minuta);
+			encors = null;
+			fin = performance.now();
+			seguenta();
+		};
 		/** @param {Element} el @param {number} d */
 		const planifica = (el, d) => {
-			const ara = performance.now();
-			const t = Math.max(ara, fin);
-			fin = t + d;
-			minutas.push(
-				window.setTimeout(() => {
-					const b = el.getBoundingClientRect();
-					// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres
-					if (b.bottom < 0 || b.top > innerHeight) {
-						el.classList.add('net', 'vu');
-						fin -= d;
-					} else el.classList.add('vu');
-				}, t - ara)
-			);
+			fila.push({ el, d, joga: () => el.classList.add('vu'), net: () => el.classList.add('net', 'vu') });
+			seguenta();
 		};
+		// le bandeau : le mot français devient occitan (pas pour qui revient : les mots sont déjà posés)
+		const bd = r.querySelector('.bandeau');
+		/** @type {Aparicion | null} */
+		let aBandel = null;
+		const ban =
+			bd instanceof HTMLElement && document.documentElement.dataset.acuelhVisita !== 'revient'
+				? bandel(bd, () => aBandel && copa(aBandel))
+				: null;
+		/** @type {IntersectionObserver | null} */
+		let ioBandel = null;
+		if (ban && bd) {
+			const a = (aBandel = { el: bd, d: ban.d, joga: ban.joga, net: ban.acaba });
+			ioBandel = new IntersectionObserver(
+				([e]) => {
+					// visible au tiers, ou sur la moitié de l'écran si la bande est plus haute que trois écrans
+					if (!e.isIntersecting || (e.intersectionRatio < 0.3 && e.intersectionRect.height < innerHeight / 2)) return;
+					ioBandel?.disconnect();
+					fila.push(a);
+					seguenta();
+				},
+				{ threshold: [0, 0.1, 0.2, 0.3] }
+			);
+			ioBandel.observe(bd);
+		}
 		const io = new IntersectionObserver(
 			(entradas) => {
 				for (const en of entradas) {
@@ -250,8 +302,239 @@
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
 			cancelAnimationFrame(raf);
-			minutas.forEach(clearTimeout);
+			clearTimeout(minuta);
 			io.disconnect();
+			ioBandel?.disconnect();
+			ban?.plega();
+		};
+	}
+
+	// ——— Le bandeau : le mot français devient occitan (démonstration validée par Romain le 2026-12-04) ———
+	// Une fois, à son tour dans la file des apparitions, quand la bande est visible au tiers : les quatorze formes
+	// françaises d'usage apparaissent ensemble, pâles ; puis une vague dans l'ordre de lecture, un mot toutes les 380 ms :
+	// les lettres qui diffèrent tombent, les lettres communes (plus longue sous-suite commune, article lo/la exclu)
+	// glissent à leur place occitane et passent du pâle au plein, les lettres nouvelles montent en or (une copie dorée
+	// qui s'efface : seulement transform et opacity), la traduction apparaît dessous. Les couches de lettres sont
+	// aria-hidden : le lecteur d'écran lit le texte du mot et sa traduction.
+	// Mesures seulement une fois Limelight chargée (sinon les mots se chevauchent), refaites au redimensionnement et
+	// à l'arrivée de la police ; chaque mot prend la largeur de sa forme la plus longue, pour que rien ne bouge autour.
+	// Chaque lettre est posée à la position exacte de son caractère dans le texte (Range) : à la fin, le texte reprend
+	// sa place sans saut.
+	const ONDA = 380;
+	/** @param {string[]} a @param {string[]} b @returns {[number, number][]} paires d'indices (a, b) des lettres communes */
+	function sotaSuita(a, b) {
+		const n = a.length;
+		const m = b.length;
+		const d = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+		for (let i = n - 1; i >= 0; i--)
+			for (let j = m - 1; j >= 0; j--) d[i][j] = a[i] === b[j] ? d[i + 1][j + 1] + 1 : Math.max(d[i + 1][j], d[i][j + 1]);
+		/** @type {[number, number][]} */
+		const p = [];
+		let i = 0;
+		let j = 0;
+		while (i < n && j < m) {
+			if (a[i] === b[j]) {
+				p.push([i, j]);
+				i++;
+				j++;
+			} else if (d[i + 1][j] >= d[i][j + 1]) i++;
+			else j++;
+		}
+		return p;
+	}
+	/** abscisse (px, bord gauche de la page) de chaque caractère du texte de el @param {Element} el @param {string[]} cs */
+	function abscissas(el, cs) {
+		const tn = el.firstChild;
+		const rg = document.createRange();
+		let o = 0;
+		return cs.map((c) => {
+			if (!tn) return 0;
+			rg.setStart(tn, o);
+			rg.setEnd(tn, o + c.length);
+			o += c.length;
+			return rg.getBoundingClientRect().left;
+		});
+	}
+	/** @param {HTMLElement} b la section .bandeau @param {() => void} surCopa sortie de l'écran pendant la vague */
+	function bandel(b, surCopa) {
+		const mots = [...b.querySelectorAll('.bm')].map((li, k) => {
+			const [oc, , us] = BANDEL.mots[k];
+			const art = oc.length - oc.replace(/^(lo|la) /, '').length;
+			const o = [...oc];
+			const f = [...us];
+			const p = sotaSuita(f, o.slice(art)).map(([i, j]) => [i, j + art]);
+			return {
+				mot: /** @type {HTMLElement} */ (li.querySelector('.bm-mot')),
+				txt: /** @type {HTMLElement} */ (li.querySelector('.bm-o')),
+				l: /** @type {HTMLElement} */ (li.querySelector('.bm-l')),
+				tr: /** @type {HTMLElement} */ (li.querySelector('small')),
+				o,
+				f,
+				cf: new Set(p.map((x) => x[0])),
+				co: new Set(p.map((x) => x[1])),
+				/** @type {Map<number, number>} lettre française → lettre occitane */
+				vers: new Map(p.map(([i, j]) => [i, j])),
+				/** @type {number[]} */ xo: [],
+				/** @type {number[]} */ xf: []
+			};
+		});
+		/** @type {'espèra' | 'jòga' | 'fin'} */
+		let estat = 'espèra';
+		let pret = false;
+		let mort = false;
+		let minuta = 0;
+		let w0 = 0;
+		/** @type {Animation[]} */
+		let anims = [];
+		const d = 900 + (mots.length - 1) * ONDA + 480 + 1700;
+		const mesura = () => {
+			for (const m of mots) {
+				m.mot.style.width = '';
+				const fr = document.createElement('span');
+				fr.className = 'bm-mesura';
+				fr.textContent = m.f.join('');
+				m.l.replaceChildren(fr);
+				const wo = m.txt.getBoundingClientRect().width;
+				const rf = fr.getBoundingClientRect();
+				const w = Math.ceil(Math.max(wo, rf.width));
+				m.mot.style.width = w + 'px';
+				const x0 = m.mot.getBoundingClientRect().left;
+				const x1 = fr.getBoundingClientRect().left;
+				m.xo = abscissas(m.txt, m.o).map((x) => x - x0);
+				m.xf = abscissas(fr, m.f).map((x) => x - x1 + (w - rf.width) / 2);
+				m.l.replaceChildren();
+			}
+		};
+		/** @param {string} c @param {number} x @param {string} cl */
+		const letra = (c, x, cl) => {
+			const s = document.createElement('span');
+			s.className = cl;
+			s.textContent = c;
+			s.style.left = x.toFixed(2) + 'px';
+			return s;
+		};
+		const bastís = () => {
+			for (const m of mots) {
+				const lf = document.createElement('span');
+				lf.className = 'bm-lf';
+				lf.append(...m.f.map((c, i) => letra(c, m.xf[i], 'f')));
+				const so = m.o.map((c, j) => letra(c, m.xo[j], 'o'));
+				const sg = m.o.flatMap((c, j) => (m.co.has(j) ? [] : [letra(c, m.xo[j], 'g')]));
+				m.l.replaceChildren(lf, ...so, ...sg);
+			}
+		};
+		const acaba = () => {
+			clearTimeout(minuta);
+			estat = 'fin';
+			anims.forEach((a) => a.cancel());
+			anims = [];
+			for (const m of mots) m.l.replaceChildren();
+			b.classList.remove('prep');
+		};
+		/** @param {Element} el @param {Keyframe[]} k @param {KeyframeAnimationOptions} o */
+		const A = (el, k, o) => anims.push(el.animate(k, { fill: 'both', ...o }));
+		const joga = () => {
+			if (estat !== 'espèra') return;
+			// police pas encore là à son tour : les mots se posent sans mouvement et la file passe à la suite
+			if (!pret) {
+				acaba();
+				surCopa();
+				return;
+			}
+			estat = 'jòga';
+			mots.forEach((m, k) => {
+				const t = 900 + k * ONDA;
+				const [lf, ...so] = /** @type {HTMLElement[]} */ ([...m.l.children]);
+				const sf = [...lf.children];
+				const sg = so.splice(m.o.length);
+				A(lf, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: k * 30, easing: 'ease-out' });
+				sf.forEach((s, i) => {
+					const j = m.vers.get(i);
+					if (j === undefined) {
+						A(s, [{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: 'translateY(.5em)' }], { duration: 380, delay: t, easing: 'cubic-bezier(.55,0,.8,.3)' });
+						return;
+					}
+					A(s, [{ transform: 'none' }, { transform: `translateX(${(m.xo[j] - m.xf[i]).toFixed(2)}px)` }], { duration: 650, delay: t + 130, easing: 'cubic-bezier(.65,0,.35,1)' });
+					A(s, [{ opacity: 0.55 }, { opacity: 0 }], { duration: 260, delay: t + 720 });
+					A(so[j], [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: t + 720 });
+				});
+				let g = 0;
+				so.forEach((s, j) => {
+					if (m.co.has(j)) return;
+					const monta = { duration: 460, delay: t + 480, easing: 'cubic-bezier(.2,.75,.1,1)' };
+					A(s, [{ opacity: 0, transform: 'translateY(-.5em)' }, { opacity: 1, transform: 'none' }], monta);
+					A(sg[g++], [
+						{ offset: 0, opacity: 0, transform: 'translateY(-.5em)', easing: monta.easing },
+						{ offset: 0.27, opacity: 1, transform: 'none' },
+						{ offset: 0.45, opacity: 1, transform: 'none' },
+						{ offset: 1, opacity: 0, transform: 'none' }
+					], { duration: 1700, delay: t + 480 });
+				});
+				A(m.tr, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: t + 1050, easing: 'cubic-bezier(.2,.7,.2,1)' });
+			});
+			minuta = window.setTimeout(acaba, d);
+		};
+		const refai = () => {
+			if (!pret || mort) return;
+			if (estat === 'jòga') {
+				acaba();
+				surCopa();
+			}
+			try {
+				mesura();
+				if (estat === 'espèra') bastís();
+			} catch {
+				acaba();
+			}
+		};
+		b.classList.add('prep');
+		const ro = new ResizeObserver(() => {
+			const w = b.getBoundingClientRect().width;
+			if (w === w0 || w === 0) return;
+			w0 = w;
+			refai();
+		});
+		/** @param {Event} e */
+		const surPolissa = (e) => {
+			const fs = /** @type {FontFaceSetLoadEvent} */ (e).fontfaces || [];
+			if (fs.some((f) => /Limelight/i.test(f.family))) refai();
+		};
+		const io = new IntersectionObserver(([e]) => {
+			if (!e.isIntersecting && estat === 'jòga') {
+				acaba();
+				surCopa();
+			}
+		});
+		const talha = getComputedStyle(mots[0]?.txt ?? b).fontSize;
+		Promise.race([document.fonts.load(`${talha} Limelight`), new Promise((r) => setTimeout(r, 3000))])
+			.catch(() => {})
+			.then(() => {
+				if (mort || estat === 'fin') return;
+				try {
+					w0 = b.getBoundingClientRect().width;
+					mesura();
+					bastís();
+				} catch {
+					acaba(); // une mesure qui échoue : les mots restent posés, sans apparition
+					return;
+				}
+				pret = true;
+				ro.observe(b);
+				io.observe(b);
+				document.fonts.addEventListener('loadingdone', surPolissa);
+			});
+		return {
+			d,
+			joga,
+			acaba,
+			plega: () => {
+				mort = true;
+				clearTimeout(minuta);
+				anims.forEach((a) => a.cancel());
+				ro.disconnect();
+				io.disconnect();
+				document.fonts.removeEventListener('loadingdone', surPolissa);
+			}
 		};
 	}
 
@@ -374,11 +657,11 @@
 			</div>
 		</section>
 
-		<!-- II. Mots d'oc : les mots posés, la traduction dessous -->
+		<!-- II. Mots d'oc : les mots posés, la traduction dessous ; le mot français d'usage devient le mot occitan (bandel) -->
 		<section class="bandeau" data-id="bandeau" aria-label={BANDEL.titol} lang="oc">
 			<ul class="bandeau-rail">
 				{#each BANDEL.mots as [oc, fr] (oc)}
-					<li class="bm">{oc}<small lang="fr">{fr}</small></li>
+					<li class="bm"><span class="bm-mot"><span class="bm-o">{oc}</span><span class="bm-l" aria-hidden="true"></span></span><small lang="fr">{fr}</small></li>
 				{/each}
 			</ul>
 		</section>
