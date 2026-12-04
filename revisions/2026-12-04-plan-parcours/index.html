@@ -35,6 +35,7 @@ p{margin:0 0 12px}
 .camin li{position:relative;padding:52px 16px 0 0}
 .m{position:absolute;top:0;left:0;width:36px;height:36px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--trail);font:700 15px Luciole,system-ui,sans-serif;color:var(--ink)}
 .ici .m{background:var(--num);border-color:var(--num)}
+.m:empty{background:var(--trail)}.m:empty::after{content:"✓";color:var(--bg)}
 .camin b{display:block;font:400 clamp(19px,1.9vw,24px)/1.1 Limelight,Georgia,serif;margin-bottom:6px}
 .camin span:not(.m){display:block;color:var(--ink2);font-size:15px;line-height:1.4}
 .camin i{display:block;font-style:normal;font-weight:700;font-size:14px;color:var(--acc);margin-top:6px}
@@ -92,11 +93,11 @@ footer{font-size:14px;color:var(--ink2)}
 <li><span class="m" aria-hidden="true"></span><b>Cadrage</b><span>fait le 4 décembre</span></li>
 <li><span class="m" aria-hidden="true"></span><b>Comprendre la langue</b><span>fait le 4 décembre</span></li>
 <li><span class="m" aria-hidden="true"></span><b>Poser le cadre</b><span>fait le 4 décembre</span></li>
-<li class="ici"><span class="m" aria-hidden="true">3</span><b>Choisir sur maquettes</b><span>prochaine : téléphone, tablette, ordinateur</span><i>toi</i></li>
+<li class="ici"><span class="m" aria-hidden="true">3</span><b>Choisir sur maquettes</b><span>en cours : le téléphone d'abord</span><i>toi</i></li>
 <li><span class="m" aria-hidden="true">4</span><b>Fabriquer l'appli</b><span>chemin, sauvegarde, reprise</span><i>Claude</i></li>
 <li><span class="m" aria-hidden="true">5</span><b>Écrire et essayer</b><span>module par module</span><i>Claude, puis toi</i></li>
 </ol>
-<p class="now"><strong>Étapes 1 et 2 faites :</strong> la langue est comprise et ses formes sont tranchées. Le cadre est posé : cinq accueils, un seul modèle de leçon (une scène en petites leçons : écouter, répéter, voir écrit, jouer), douze scènes pour l'A1, des défis optionnels (placer une expression ou un petit mot), l'unité 1 écrite en premier. <strong>Ensuite :</strong> l'étape 3, les maquettes, quand tu le dis.</p>
+<p class="now"><strong>Étapes 1 et 2 faites :</strong> la langue est comprise et ses formes sont tranchées. Le cadre est posé : cinq accueils, un seul modèle de leçon (une scène en petites leçons : écouter, répéter, voir écrit, jouer), douze scènes pour l'A1, des défis optionnels (placer une expression ou un petit mot), l'unité 1 écrite en premier. <strong>En cours :</strong> l'étape 3. Six écrans pour le téléphone, chacun en deux versions ; tu choisiras sur une page d'essai du site.</p>
 </div></section>
 
 <section class="band" id="vision"><div class="wrap">
