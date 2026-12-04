@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan du parcours</title>
+<style>
+/* VOICE plan de travail pour une personne, calme, charte de Lo Ligam
+   IDEA un topo-guide de randonnée : des étapes posées sur un sentier, « tu es ici » au départ
+   PICTURE le sentier des cinq étapes en grand sur toute la largeur, vertical au téléphone
+   COLOUR plâtre #f7f7f7, encre #2a1a10, brique #b53d17 pour le sentier, ocre #c28100 ; nuit brun-rouge #22100a, #fbf1e1, or #f6b73c
+   TYPE Limelight pour les titres, Luciole pour le texte
+   LAYOUT ordinateur : titre puis sentier pleine largeur, sections à filets en deux colonnes ; téléphone : une colonne, sentier vertical */
+@font-face{font-family:Limelight;src:url(fonts/limelight.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Luciole;src:url(fonts/luciole-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Luciole;src:url(fonts/luciole-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f7,#22100a);--bg2:light-dark(#eeeeee,#2f170e);--ink:light-dark(#2a1a10,#fbf1e1);--ink2:light-dark(#5b4a3e,#e3d6c4);--line:light-dark(#d9d2cb,#4a2f22);--trail:light-dark(#b53d17,#c8481c);--acc:light-dark(#b53d17,#f6b73c);--num:light-dark(#c28100,#f6b73c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Luciole,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.2vw,52px)}
+h2{font-size:clamp(26px,3vw,32px);margin-bottom:20px}
+h3{font-size:20px;margin-bottom:8px}
+p{margin:0 0 12px}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:60ch;color:var(--ink2);margin-top:16px}
+.top{padding-bottom:12px}
+/* le sentier */
+.camin{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,.75fr) repeat(5,minmax(0,1fr));position:relative}
+.camin::before{content:"";position:absolute;left:17px;right:0;top:17px;border-top:2px solid var(--trail)}
+.camin li{position:relative;padding:52px 16px 0 0}
+.m{position:absolute;top:0;left:0;width:36px;height:36px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--trail);font:700 15px Luciole,system-ui,sans-serif;color:var(--ink)}
+.ici .m{background:var(--num);border-color:var(--num)}
+.camin b{display:block;font:400 clamp(19px,1.9vw,24px)/1.1 Limelight,Georgia,serif;margin-bottom:6px}
+.camin span:not(.m){display:block;color:var(--ink2);font-size:15px;line-height:1.4}
+.camin i{display:block;font-style:normal;font-weight:700;font-size:14px;color:var(--acc);margin-top:6px}
+.ici b{color:var(--num)}
+.now{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:17px;max-width:75ch}
+.now strong{color:var(--acc)}
+/* sections */
+section+section{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+.grp h3{color:var(--acc)}
+ul.l{margin:0 0 20px;padding:0;list-style:none}
+ul.l li{padding:7px 0 7px 18px;position:relative;border-bottom:1px solid var(--line)}
+ul.l li::before{content:"";position:absolute;left:0;top:17px;width:7px;height:7px;background:var(--trail)}
+.ask{font-size:17px;margin-top:8px}
+.ask strong{color:var(--acc)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{text-align:left;font-weight:700;padding:10px 12px 10px 0;border-bottom:2px solid var(--ink)}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:var(--ink2)}
+.todo{color:var(--acc);font-weight:700}
+.note{font-size:15px;color:var(--ink2);margin-top:12px;max-width:80ch}
+/* étapes en détail */
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:8px 40px;padding:22px 0;border-bottom:1px solid var(--line)}
+.step:first-of-type{border-top:2px solid var(--ink)}
+.step h3{display:flex;gap:12px;align-items:baseline;font-size:22px}
+.step h3 em{font:700 15px Luciole,system-ui,sans-serif;font-style:normal;color:var(--num);flex:none}
+.give{font-size:17px;margin-bottom:12px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 32px;margin:0}
+.who div{font-size:15px;line-height:1.5}
+.who dt{font-weight:700}
+.who dd{margin:0 0 6px;color:var(--ink2)}
+/* coince / propose */
+.risk li::before{background:var(--acc)}
+.prop li::before{background:var(--num)}
+ol.dec{margin:0;padding:0;list-style:none;counter-reset:d}
+ol.dec li{counter-increment:d;display:grid;grid-template-columns:2.2em minmax(0,1fr);padding:9px 0;border-bottom:1px solid var(--line)}
+ol.dec li::before{content:counter(d);font-weight:700;color:var(--num)}
+ol.dec li.first{font-weight:700}
+ol.dec li.first span{color:var(--acc)}
+footer{font-size:14px;color:var(--ink2)}
+@media(max-width:900px){.camin{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:32px}.camin::before{display:none}.camin li{padding-left:52px;padding-top:4px}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.camin{grid-template-columns:minmax(0,1fr);row-gap:22px}.camin::before{display:block;left:17px;right:auto;top:18px;bottom:18px;border-top:0;border-left:2px solid var(--trail)}.step{grid-template-columns:minmax(0,1fr)}.who{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:700;text-align:left;flex:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Le parcours, repris de zéro</h1>
+<p class="lead">Cinq étapes : comprendre la langue à partir de tes six livres et de la recherche, poser le cadre avec toi, te faire choisir sur maquettes, puis fabriquer l'appli et écrire les modules. Rien ne démarre sans ton accord.</p>
+</div></header>
+
+<section class="band" aria-label="Les cinq étapes"><div class="wrap">
+<ol class="camin">
+<li><span class="m" aria-hidden="true"></span><b>Cadrage</b><span>fait le 4 décembre</span></li>
+<li class="ici"><span class="m" aria-hidden="true">1</span><b>Comprendre la langue</b><span>en cours : six livres et la recherche</span><i>Claude</i></li>
+<li><span class="m" aria-hidden="true">2</span><b>Poser le cadre</b><span>tes choix, un à la fois</span><i>toi</i></li>
+<li><span class="m" aria-hidden="true">3</span><b>Choisir sur maquettes</b><span>téléphone, tablette, ordinateur</span><i>toi</i></li>
+<li><span class="m" aria-hidden="true">4</span><b>Fabriquer l'appli</b><span>chemin, sauvegarde, reprise</span><i>Claude</i></li>
+<li><span class="m" aria-hidden="true">5</span><b>Écrire et essayer</b><span>module par module</span><i>Claude, puis toi</i></li>
+</ol>
+<p class="now"><strong>En cours :</strong> le texte des deux livres déposés aujourd'hui s'extrait sur ton PC ; la Gramatica se lit avec la grille commune ; la recherche se revérifie. Un point d'étape après chaque livre. Rien à faire de ton côté pour l'instant.</p>
+</div></section>
+
+<section class="band" id="vision"><div class="wrap">
+<h2>Ta vision, telle que je l'ai comprise</h2>
+<div class="cols">
+<div>
+<div class="grp"><h3>Qui apprend</h3><ul class="l">
+<li>On part de qui apprend : je parle déjà, ma famille le parlait, je viens d'arriver dans la région, je viens d'un autre pays, je suis curieux sans lien.</li>
+<li>Tout le monde repart des bases ; ce sont l'accueil et le dosage qui changent.</li>
+</ul></div>
+<div class="grp"><h3>Avant la langue, découvrir le monde occitan</h3><ul class="l">
+<li>Une langue issue du latin : dates, premières traces écrites, aire d'hier et d'aujourd'hui.</li>
+<li>Son statut au fil de l'histoire : administration, littérature, puis langue minorisée ; transmission familiale coupée après-guerre, diglossie.</li>
+<li>Les langues de France : Villers-Cotterêts, l'abbé Grégoire, la centralisation ; factuel, sans caricature, en posant la question de l'identité nationale.</li>
+<li>Une langue vivante : estimations basse et haute des locuteurs, et qui la parle (plutôt rural, masculin, âgé).</li>
+<li>Ce qu'on connaît déjà sans le savoir : l'accent du Midi, les mots passés en français, les expressions, les noms de lieux et de familles.</li>
+<li>Où l'apprendre : écoles Calandreta, collèges, lycée, librairies, associations.</li>
+</ul></div>
+</div>
+<div>
+<div class="grp"><h3>La langue</h3><ul class="l">
+<li>Du languedocien accessible, qui donne envie de parler, avec de petits défis ; s'inspirer des Catalans, des Basques, des Bretons, des Irlandais.</li>
+<li>Tout ce qu'on enseigne est sourcé : le livre et la page.</li>
+<li>Des ouvertures : les autres dialectes, les autres langues de France, les langues minorisées du monde (amazigh, langues autochtones).</li>
+</ul></div>
+<div class="grp"><h3>L'appli</h3><ul class="l">
+<li>Autonome, comme Busuu ou Duolingo : exercices variés, rappels, image, son, lecture.</li>
+<li>Une action par écran, pensée pour le téléphone, la tablette et l'ordinateur.</li>
+<li>On sauvegarde, on part, on reprend là où on en était, on débloque, on voit le chemin.</li>
+<li>Plus tard, le même parcours sert de support à tes cours en visio.</li>
+</ul></div>
+<p class="ask"><strong>Ta part :</strong> un point faux ou manquant ? Dis-le dans la discussion, je corrige avant de lancer quoi que ce soit.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="livres"><div class="wrap">
+<h2>Tes six livres et leur rôle</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Livre</th><th>Son rôle dans le parcours</th><th>Pages</th><th>Texte</th></tr></thead>
+<tbody>
+<tr><td data-l="Livre">Gramatica de l'occitan estandard</td><td data-l="Rôle">La référence : elle fait foi</td><td class="n" data-l="Pages">97</td><td class="ok" data-l="Texte">extrait le 2 nov.</td></tr>
+<tr><td data-l="Livre">Grammaire languedocienne (Montpellier)</td><td data-l="Rôle">Historique : usages anciens, à confronter</td><td class="n" data-l="Pages">128</td><td class="todo" data-l="Texte">à extraire</td></tr>
+<tr><td data-l="Livre">Louis Pastre (Clermont-l'Hérault, 1913)</td><td data-l="Rôle">Historique : usages locaux, à confronter</td><td class="n" data-l="Pages">162</td><td class="ok" data-l="Texte">extrait le 29 oct.</td></tr>
+<tr><td data-l="Livre">Lire et écrire l'occitan</td><td data-l="Rôle">Prononciation et graphie</td><td class="n" data-l="Pages">92</td><td class="ok" data-l="Texte">extrait le 4 nov.</td></tr>
+<tr><td data-l="Livre">L'occitan et des Occitans</td><td data-l="Rôle">Expressions, images, langue familière</td><td class="n" data-l="Pages">61</td><td class="ok" data-l="Texte">extrait le 4 nov.</td></tr>
+<tr><td data-l="Livre">Òc-ben !</td><td data-l="Rôle">Exemple de circuit de cours : s'en inspirer, sans le recopier</td><td class="n" data-l="Pages">171</td><td class="todo" data-l="Texte">à extraire</td></tr>
+</tbody></table></div>
+<p class="note">Les six livres sont des pages scannées : 711 en tout. Pour les lire, le PC transforme l'image de chaque page en texte (reconnaissance de caractères). Quatre livres sont déjà faits ; restent les deux déposés aujourd'hui, 299 pages.</p>
+</div></section>
+
+<section class="band" id="etapes"><div class="wrap">
+<h2>Les cinq étapes, en détail</h2>
+<div class="step"><h3><em>1</em>Comprendre la langue</h3><div>
+<p class="give">« La base » : une fiche par notion (sons, articles, verbes…), chaque règle avec ses livres et ses pages, les désaccords repérés. Et la recherche remise à jour : ce qui tient, ce qui change.</p>
+<dl class="who"><div><dt>Claude</dt><dd>extrait le texte des deux livres manquants, lit les six un par un, les confronte, vérifie chaque mot avec lo Congrès ; revérifie l'état de l'art du 3 septembre et les 17 règles du 1er novembre.</dd></div><div><dt>Toi</dt><dd>aucune relecture mot à mot ; seulement les vrais choix (deux formes correctes, un usage local), en questions à boutons.</dd></div><div><dt>Modèles</dt><dd>Haiku pour le texte et l'index, Sonnet pour la lecture livre par livre, Opus pour la confrontation, Fable une seule fois pour contre-vérifier la base.</dd></div><div><dt>Où tu le vois</dt><dd>une page de synthèse, lien dans la discussion.</dd></div></dl>
+</div></div>
+<div class="step"><h3><em>2</em>Poser le cadre</h3><div>
+<p class="give">Le plan du parcours : les portes d'entrée, le module découverte, la forme d'une unité, la place des ouvertures, le premier lot à écrire.</p>
+<dl class="who"><div><dt>Claude</dt><dd>prépare chaque décision avec deux ou trois options et ce qu'elles changent.</dd></div><div><dt>Toi</dt><dd>tu tranches, une décision à la fois.</dd></div><div><dt>Modèles</dt><dd>Opus.</dd></div><div><dt>Où tu le vois</dt><dd>dans la discussion, en questions à boutons.</dd></div></dl>
+</div></div>
+<div class="step"><h3><em>3</em>Choisir sur maquettes</h3><div>
+<p class="give">Les écrans retenus : le chemin, l'exercice, la reprise (« tu en étais là »), la révision du jour, le bilan et le défi, la façon de montrer la source.</p>
+<dl class="who"><div><dt>Claude</dt><dd>deux ou trois versions par écran, en trois tailles, avec la charte et les règles du 3 décembre contre l'allure « faite par une IA » ; relues par Joan avant de te les montrer.</dd></div><div><dt>Toi</dt><dd>tu choisis d'un clic, sur une seule page.</dd></div><div><dt>Modèles</dt><dd>Opus pour dessiner, Sonnet pour décliner.</dd></div><div><dt>Où tu le vois</dt><dd>sur le site, en page d'essai.</dd></div></dl>
+</div></div>
+<div class="step"><h3><em>4</em>Fabriquer l'appli</h3><div>
+<p class="give">L'appli de leçons : chemin, déblocage, sauvegarde et reprise sur le compte, révision espacée, rappels, son.</p>
+<dl class="who"><div><dt>Claude</dt><dd>repart de ce qui marche déjà (13 écrans d'exercice, carnet de révision, studio de voix, atelier Bastir) ; range l'ancien contenu aux archives (Yasmine et les 38 modules), sans rien supprimer.</dd></div><div><dt>Toi</dt><dd>tu essaies sur ton téléphone.</dd></div><div><dt>Modèles</dt><dd>Opus pour les données des comptes et la sécurité (relu par Rodrigo), Sonnet pour les écrans.</dd></div><div><dt>Où tu le vois</dt><dd>sur le site.</dd></div></dl>
+</div></div>
+<div class="step"><h3><em>5</em>Écrire et essayer</h3><div>
+<p class="give">Le module découverte, puis l'unité 1 ; ensuite le reste de l'A1, unité par unité.</p>
+<dl class="who"><div><dt>Claude</dt><dd>écrit chaque module depuis la base et la recherche ; chaque explication garde sa source ; l'occitan passe par lo Congrès.</dd></div><div><dt>Toi</dt><dd>tu enregistres ta voix (le studio est prêt), tu essaies, tu dis ce qui ne va pas.</dd></div><div><dt>Modèles</dt><dd>Opus pour la pédagogie, Haiku pour les vérifications en lot.</dd></div><div><dt>Où tu le vois</dt><dd>sur le site.</dd></div></dl>
+</div></div>
+</div></section>
+
+<section class="band" id="points"><div class="wrap cols">
+<div><h2>Ce qui coince</h2><ul class="l risk">
+<li>Tes livres ne suffisent pas au module découverte : chiffres des locuteurs, lois, écoles, autres langues. Je propose d'ajouter des sources officielles citées (enquêtes de l'OPLO, Légifrance, BnF, travaux universitaires). À trancher à l'étape 2.</li>
+<li>Sans ta voix, pas de « son d'abord » : le studio est prêt, mais l'unité 1 n'a qu'un enregistrement en ligne. Je propose que tu enregistres chaque module juste après l'avoir validé.</li>
+<li>Le dépôt GitHub est encore public (vérifié aujourd'hui) : le texte des livres n'y entre jamais, la base reformule et cite la page. Le passer en privé reste sur ta liste.</li>
+<li>Les deux livres anciens suivent peut-être une graphie ou des usages d'avant la norme : ils servent l'histoire et l'usage local, jamais la norme sans contrôle. Règle du 2 novembre : la Gramatica fait foi, sauf si toutes les sources languedociennes disent autrement.</li>
+<li>Òc-ben ! est un ouvrage protégé : on reprend la logique de son circuit, pas ses textes ni ses exercices.</li>
+</ul></div>
+<div><h2>En plus, je propose</h2><ul class="l prop">
+<li>Sous chaque explication, « d'où ça vient ? » : le livre et la page, avec un bouton pour signaler une erreur.</li>
+<li>Une seule base pour les leçons et la grammaire du site : on corrige à un endroit, tout suit.</li>
+<li>Un court test de départ pour qui parle déjà : il saute ce qu'il sait.</li>
+<li>Pour l'entrée des leçons, l'ouverture en lettres (le grand ò), mise de côté ce matin pour l'accueil.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="decisions"><div class="wrap cols">
+<div><h2>Les décisions, une à la fois</h2><ol class="dec">
+<li><div>Le feu vert pour l'étape 1 : donné le 4 décembre.</div></li>
+<li><div>Les portes d'entrée : tes cinq profils ou les trois portes du 13 novembre, et ce qui change pour chacun.</div></li>
+<li><div>Les sources du module découverte.</div></li>
+<li><div>La forme du module découverte : un module d'entrée, une fenêtre dans chaque unité, ou les deux.</div></li>
+<li><div>La place des ouvertures : dialectes, langues de France, langues du monde.</div></li>
+<li><div>Le circuit d'une unité, d'après Òc-ben ! et la recherche.</div></li>
+<li><div>Les maquettes, écran par écran.</div></li>
+</ol></div>
+<div><h2>Le prix de l'étape 1</h2><ul class="l">
+<li>L'extraction du texte des deux livres tourne sur ton PC : gratuit, environ une heure de machine.</li>
+<li>La lecture des 711 pages est le gros poste : six lots, un livre à la fois, pour ne pas vider ton forfait d'un coup ; deux à trois séances.</li>
+<li>Fable ne sert qu'une fois, et je te préviens avant : il coûte deux fois Opus.</li>
+</ul>
+<h3>Ce que tu fais seul, maintenant</h3><p>Relire ta vision, corriger, donner le feu vert.</p>
+<h3>Plus tard, avec moi</h3><p>Choisir sur maquettes, enregistrer ta voix, essayer les modules.</p>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">Plan du 4 décembre 2026. Rien n'est lancé sans ton accord.</div></footer>
+<script>
+{
+  // espaces insécables de la typographie française devant : ; ? ! » et après «
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    n.nodeValue = n.nodeValue.replace(/ ([;?!»])/g, ' $1').replace(/ :/g, ' :').replace(/« /g, '« ');
+  }
+}
+</script>
+</body>
+</html>
