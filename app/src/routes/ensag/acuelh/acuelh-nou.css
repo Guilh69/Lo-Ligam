@@ -1,0 +1,436 @@
+/* Essai du nouvel accueil (2026-12-04), porté de la maquette validée par Romain
+   (Lo_cap\Per_Romain\DA_et_socle\Maquettes_accueil_Lo_Ligam\accueil.html).
+   Tout est rangé sous .acn : rien ne déborde sur le reste du site, même quand cette feuille reste chargée après
+   une navigation. Les animations sont nommées acn-… pour la même raison. Règles : seulement transform et opacity
+   bougent ; animation liée au défilement avec repli fixe ; mouvement réduit = page fixe et complète ; Firefox reçoit
+   la page fixe (pas d'animation-timeline). Couleurs : celles de la maquette, sur l'essai seulement (la palette du
+   site ne change pas avant le passage en public, avec l'accord de Romain). */
+
+/* ═════════ Animations (au premier niveau : elles ne peuvent pas se ranger sous .acn) ═════════ */
+@keyframes acn-brasa-a{to{transform:translate(28vw,-14vh) scale(1.15)}}
+@keyframes acn-brasa-b{to{transform:translate(-20vw,22vh) scale(.88)}}
+@keyframes acn-beluga{0%{transform:translate(0,0);opacity:0}12%{opacity:.85}70%{opacity:.4}100%{transform:translate(5vw,-62vh);opacity:0}}
+@keyframes acn-lire{from{opacity:.3}to{opacity:1}}
+@keyframes acn-monte{from{opacity:0;transform:translateY(2.2rem)}to{opacity:1;transform:none}}
+@keyframes acn-trait{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+@keyframes acn-masque{from{transform:translateY(125%)}to{transform:none}}
+@keyframes acn-sort-titre{to{transform:translateY(-125%)}}
+@keyframes acn-sort-haut{to{opacity:0;transform:translateY(-1.6rem)}}
+@keyframes acn-sort-op{to{opacity:0}}
+@keyframes acn-balaie{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes acn-pas{0%{opacity:0;transform:translateY(1.6rem)}22%,89%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-1.6rem)}}
+@keyframes acn-allume{0%{opacity:0}22%,89%{opacity:1}100%{opacity:0}}
+@keyframes acn-allume-fin{0%{opacity:0}22%,100%{opacity:1}}
+@keyframes acn-retour{from{opacity:0}to{opacity:1}}
+@keyframes acn-fond-in{from{opacity:0}to{opacity:1}}
+@keyframes acn-glisse{from{transform:translateX(0)}to{transform:translateX(calc(100vw - 100% - 2 * var(--marge)))}}
+@keyframes acn-sort{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+@keyframes acn-grandit{from{opacity:0;transform:scale(.01)}to{opacity:1;transform:none}}
+@keyframes acn-apparait{from{opacity:0}to{opacity:1}}
+@keyframes acn-leve{from{opacity:.12;transform:scaleY(.05)}to{opacity:1;transform:none}}
+
+/* la caméra de la carte, ordinateur : vue d'ensemble (colonne de droite), puis chaque parler cadré au centre-droit, puis recul */
+@keyframes acn-camera-pc{0%{transform:translate(var(--ox), var(--oy)) scale(0.4545);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	4%{transform:translate(calc(56cqw - 0.2605 * var(--ow)), calc(52cqh - 0.57 * var(--ow))) scale(0.6883)}
+	16%{transform:translate(calc(56cqw - 0.2605 * var(--ow)), calc(52cqh - 0.57 * var(--ow))) scale(0.6883);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	20%{transform:translate(calc(56cqw - 0.7763 * var(--ow)), calc(52cqh - 0.7411 * var(--ow))) scale(0.8152)}
+	32%{transform:translate(calc(56cqw - 0.7763 * var(--ow)), calc(52cqh - 0.7411 * var(--ow))) scale(0.8152);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	36%{transform:translate(calc(56cqw - 1.7632 * var(--ow)), calc(52cqh - 0.9372 * var(--ow))) scale(1)}
+	48%{transform:translate(calc(56cqw - 1.7632 * var(--ow)), calc(52cqh - 0.9372 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	52%{transform:translate(calc(56cqw - 0.7678 * var(--ow)), calc(52cqh - 0.2912 * var(--ow))) scale(1)}
+	64%{transform:translate(calc(56cqw - 0.7678 * var(--ow)), calc(52cqh - 0.2912 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	68%{transform:translate(calc(56cqw - 1.1431 * var(--ow)), calc(52cqh - 0.3947 * var(--ow))) scale(1)}
+	80%{transform:translate(calc(56cqw - 1.1431 * var(--ow)), calc(52cqh - 0.3947 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	84%{transform:translate(calc(56cqw - 1.7611 * var(--ow)), calc(52cqh - 0.6697 * var(--ow))) scale(1)}
+	96%{transform:translate(calc(56cqw - 1.7611 * var(--ow)), calc(52cqh - 0.6697 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	100%{transform:translate(calc(54cqw - 0.5947 * var(--ow)), calc(49cqh - 0.3638 * var(--ow))) scale(0.5406)}}
+/* téléphone et tablette : vue d'ensemble en bas de l'écran, chaque parler au milieu de l'espace libre sous le texte */
+@keyframes acn-camera-tel{0%{transform:translate(var(--ox), var(--oy)) scale(0.4167);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	4%{transform:translate(calc(50cqw - 0.4129 * var(--ow)), calc(var(--cy) - 0.9035 * var(--ow))) scale(1)}
+	16%{transform:translate(calc(50cqw - 0.4129 * var(--ow)), calc(var(--cy) - 0.9035 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	20%{transform:translate(calc(50cqw - 0.8013 * var(--ow)), calc(var(--cy) - 0.765 * var(--ow))) scale(0.7714)}
+	32%{transform:translate(calc(50cqw - 0.8013 * var(--ow)), calc(var(--cy) - 0.765 * var(--ow))) scale(0.7714);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	36%{transform:translate(calc(50cqw - 1.9235 * var(--ow)), calc(var(--cy) - 1.0224 * var(--ow))) scale(1)}
+	48%{transform:translate(calc(50cqw - 1.9235 * var(--ow)), calc(var(--cy) - 1.0224 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	52%{transform:translate(calc(50cqw - 0.8376 * var(--ow)), calc(var(--cy) - 0.3176 * var(--ow))) scale(1)}
+	64%{transform:translate(calc(50cqw - 0.8376 * var(--ow)), calc(var(--cy) - 0.3176 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	68%{transform:translate(calc(50cqw - 1.2471 * var(--ow)), calc(var(--cy) - 0.4306 * var(--ow))) scale(1)}
+	80%{transform:translate(calc(50cqw - 1.2471 * var(--ow)), calc(var(--cy) - 0.4306 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	84%{transform:translate(calc(50cqw - 1.9212 * var(--ow)), calc(var(--cy) - 0.7306 * var(--ow))) scale(1)}
+	96%{transform:translate(calc(50cqw - 1.9212 * var(--ow)), calc(var(--cy) - 0.7306 * var(--ow))) scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}
+	100%{transform:translate(calc(50cqw - 0.5314 * var(--ow)), calc(var(--cy) - 4cqh - 0.3251 * var(--ow))) scale(0.4429)}}
+/* Les noms de villes : chacun n'est montré que s'il tient entièrement dans l'écran, à chaque cadrage (calculé sur la maquette à 1830 px et 390 px) */
+@keyframes acn-nm-pc-11001111{0%{opacity:1}16%{opacity:1}17.4286%{opacity:0}50.5714%{opacity:0}52%{opacity:1}100%{opacity:1}}
+@keyframes acn-nm-pc-11110001{0%{opacity:1}48%{opacity:1}49.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+@keyframes acn-nm-pc-10110011{0%{opacity:1}1.4286%{opacity:0}18.5714%{opacity:0}20%{opacity:1}48%{opacity:1}49.4286%{opacity:0}82.5714%{opacity:0}84%{opacity:1}100%{opacity:1}}
+@keyframes acn-nm-pc-11101001{0%{opacity:1}32%{opacity:1}33.4286%{opacity:0}50.5714%{opacity:0}52%{opacity:1}64%{opacity:1}65.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+@keyframes acn-nm-pc-10010011{0%{opacity:1}1.4286%{opacity:0}34.5714%{opacity:0}36%{opacity:1}48%{opacity:1}49.4286%{opacity:0}82.5714%{opacity:0}84%{opacity:1}100%{opacity:1}}
+@keyframes acn-nm-tel-10000101{0%{opacity:1}1.4286%{opacity:0}66.5714%{opacity:0}68%{opacity:1}80%{opacity:1}81.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+@keyframes acn-nm-tel-10100101{0%{opacity:1}1.4286%{opacity:0}18.5714%{opacity:0}20%{opacity:1}32%{opacity:1}33.4286%{opacity:0}66.5714%{opacity:0}68%{opacity:1}80%{opacity:1}81.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+@keyframes acn-nm-tel-10010011{0%{opacity:1}1.4286%{opacity:0}34.5714%{opacity:0}36%{opacity:1}48%{opacity:1}49.4286%{opacity:0}82.5714%{opacity:0}84%{opacity:1}100%{opacity:1}}
+@keyframes acn-nm-tel-10100001{0%{opacity:1}1.4286%{opacity:0}18.5714%{opacity:0}20%{opacity:1}32%{opacity:1}33.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+@keyframes acn-nm-tel-11001001{0%{opacity:1}16%{opacity:1}17.4286%{opacity:0}50.5714%{opacity:0}52%{opacity:1}64%{opacity:1}65.4286%{opacity:0}98.5714%{opacity:0}100%{opacity:1}}
+
+/* la page d'une rubrique ouverte : le fond ne défile plus */
+html.acn-rub{overflow:hidden}
+/* la tuile qui grandit (View Transition) : un ressort qui se pose, sans rebond ; seulement pendant ce geste (classe acn-vt) */
+html.acn-vt::view-transition-group(rub){animation-duration:.8s;animation-timing-function:linear(0, 0.0446, 0.1443, 0.2642, 0.3849, 0.4963, 0.594, 0.6768, 0.7452, 0.8009, 0.8454, 0.8807, 0.9084, 0.93, 0.9467, 0.9596, 0.9694, 0.9769, 0.9826, 0.987, 0.9902, 0.9927, 0.9946, 0.9959, 1)}
+html.acn-vt::view-transition-old(rub),html.acn-vt::view-transition-new(rub){mix-blend-mode:normal}
+html.acn-vt::view-transition-old(root){animation:none}
+html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
+
+/* ═════════ La page ═════════ */
+.acn{
+	/* clair : le plâtre de la charte */
+	--fons:#F7F3EE;--fons2:#EDE6DC;--encre:#2A1A10;
+	--mot:#9C5611;--mot-gros:#B36C12;
+	--logo-trait:#B53D17;--logo-pt:#EEAF34;--logo-moyeu:#B53D17;
+	--encre2:color-mix(in srgb,var(--encre) 76%,transparent);
+	--filet:color-mix(in srgb,var(--encre) 18%,transparent);
+	--filet-fort:color-mix(in srgb,var(--encre) 42%,transparent);
+	/* boutons d'action en brique, sur l'essai seulement */
+	--action:#B53D17;--action-t:#fff;
+	/* une couleur par rubrique, en grand bloc et nulle part ailleurs */
+	--c1:#2B6496;--c2:#1F5F63;--c3:#4F6A2F;
+	--marge:clamp(1.25rem,3.2vw,3.75rem);
+	color-scheme:light;
+	background:var(--fons);color:var(--encre);
+	font-family:"Luciole",system-ui,sans-serif;font-size:clamp(1rem,.3vw + .93rem,1.2rem);line-height:1.55;
+	overflow-x:clip;
+
+	/* brun : le sombre de Lo Ligam (gardé le 2026-12-04) ; ?t=clair ou ?t=brun force l'un ou l'autre */
+	html[data-tema='sorne'] &:not([data-t='clair']),&[data-t='brun']{
+		--fons:#22100A;--fons2:#2F170E;--encre:#FBF1E1;
+		--mot:#F6B73C;--mot-gros:#F6B73C;
+		--logo-trait:#fff;--logo-pt:#FFD47F;--logo-moyeu:#EEAF34;
+		color-scheme:dark;
+	}
+
+	*,*::before,*::after{box-sizing:border-box}
+	a{color:inherit}
+	:focus-visible{outline:3px solid var(--mot-gros);outline-offset:3px}
+	.bloc :focus-visible,.rub-tete :focus-visible{outline-color:currentColor}
+	.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+	.lime{font-family:"Limelight",Georgia,serif;font-weight:400;line-height:1;margin:0}
+	h1,h2,p,ul,figure,blockquote{margin:0}
+	h1,h2{color:inherit;letter-spacing:normal}
+
+	/* boutons : aplat brique, angles presque droits, aucune flèche ; cibles d'au moins 44 px */
+	.bt{display:inline-flex;align-items:center;min-height:3rem;padding:.7rem 1.6rem;background:var(--action);color:var(--action-t);font-weight:700;border-radius:4px;text-decoration:none;transition:transform .25s}
+	.bt:hover{transform:translateY(-2px)}
+	.lk{position:relative;display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none;padding-bottom:4px}
+	.lk::after{content:"";position:absolute;left:0;right:0;bottom:.35rem;height:2px;background:var(--action);transform-origin:left;transition:transform .35s}
+	.lk:hover::after{transform:scaleX(.55)}
+	button.lk{background:none;border:0;padding-inline:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+
+	/* ——— En-tête ——— */
+	.bar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem var(--marge)}
+	.marque{display:flex;align-items:center;gap:.7rem;min-height:44px;text-decoration:none;font-family:"Limelight",serif;font-size:1.4rem}
+	.marque svg{width:2.1rem;height:2.1rem;border-radius:6px;background:var(--action);padding:.3rem}
+	.bar-d{display:flex;align-items:center;gap:1.6rem;font-weight:700}
+	.bar-d .bt{min-height:2.75rem;padding:.45rem 1.2rem;font-size:.95rem}
+	@media (max-width:560px){
+		.bar-d{gap:.9rem}.bar-d .bt{padding:.4rem .8rem;font-size:.85rem;white-space:nowrap}
+		.marque{font-size:1.05rem;white-space:nowrap;gap:.5rem}.marque svg{width:1.8rem;height:1.8rem}
+		.bar{padding-inline:1rem}
+	}
+
+	/* ——— I. La carte de nuit, puis les six parlers : une seule scène ———
+	   Version fixe (par défaut, mouvement réduit, Firefox) : le haut de page de nuit, puis les six textes en liste,
+	   la carte restant collée à droite avec ses six parlers éclairés. Rien ne bouge, tout est là. */
+	.plateau{position:relative;isolation:isolate;background:var(--fons);--grande:1.06}
+	.fond-nuit{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(to top,#38190E,#22100A 72%)}
+	.fond-nuit::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 55% 48%,transparent 45%,rgba(0,0,0,.5))}
+	.fond-nuit i{position:absolute;border-radius:50%}
+	.fond-nuit i:nth-child(1){width:95vmax;height:95vmax;left:-35vmax;top:5vh;background:radial-gradient(closest-side,rgba(200,72,28,.34),transparent)}
+	.fond-nuit i:nth-child(2){width:65vmax;height:65vmax;right:-22vmax;top:-28vmax;background:radial-gradient(closest-side,rgba(246,183,60,.16),transparent)}
+	.etincelles b{position:absolute;bottom:-1vh;width:3px;height:3px;border-radius:50%;opacity:0;background:#FFD98A;box-shadow:0 0 6px #F6B73C}
+	.etincelles b:nth-child(1){left:18%}.etincelles b:nth-child(2){left:41%;animation-delay:-11s;animation-duration:23s}
+	.etincelles b:nth-child(3){left:67%;animation-delay:-7s;animation-duration:17s}.etincelles b:nth-child(4){left:84%;animation-delay:-15s;animation-duration:25s}
+	/* l'encre de la scène : celle de la nuit (crème et or), la même dans les deux thèmes */
+	.calque{position:relative;z-index:1;color:var(--k-encre);
+		--k-encre:#F5EAD8;--k-encre2:rgba(245,234,216,.8);--k-filet:rgba(245,234,216,.38);--k-or:#F6B73C;--k-or-gros:#F6B73C;--k-etoile:#EEAF34;--k-fill:rgba(246,183,60,.28);--k-halo:#22100A}
+	.calque :focus-visible{outline-color:var(--k-or)}
+	.corps{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(1.5rem,4vw,4rem);padding:0 var(--marge)}
+	.zone-texte{display:flex;flex-direction:column;min-width:0}
+	.haut{min-height:calc(100svh - 5.2rem);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:clamp(1.5rem,4vh,3rem)}
+	.hero-titol{font-size:clamp(3.2rem,min(7.4vw,22svh),9rem);line-height:1.04;letter-spacing:-.01em}
+	.hero-titol .cache{display:block;width:max-content;max-width:100%}
+	.hero-titol .cache:nth-child(2){margin-left:.9em}
+	.hero-titol a{display:block;text-decoration:none;width:max-content;max-width:100%;transition:translate .5s cubic-bezier(.22,1,.36,1)}
+	.hero-titol a:hover{translate:.12em 0}
+	.rev{display:block}
+	/* une lettre prend l'or de bas en haut au survol, comme une braise qu'on attise : la lettre d'or sort de derrière
+	   un cache (deux translations opposées), seule la position bouge */
+	.lt{position:relative;display:inline-block;color:var(--k-encre)}
+	.lt .or{position:absolute;inset:0;overflow:hidden;transform:translateY(100%);transition:transform 1.8s cubic-bezier(.19,1,.22,1)}
+	.lt .or>span{display:block;color:var(--k-or-gros);transform:translateY(-100%);transition:transform 1.8s cubic-bezier(.19,1,.22,1)}
+	.lt:hover .or,.lt:hover .or>span{transform:none;transition-duration:.5s}
+	.hero-titol .cache:nth-child(3) .lt{color:var(--k-or-gros)}
+	.hero-titol .cache:nth-child(3) .lt .or>span{color:var(--k-encre)}
+	.pe-nou,.pe-revient{display:grid;gap:1.4rem;margin-top:clamp(1.2rem,3.4vh,2.4rem);max-width:34rem}
+	.hero-sub{font-size:clamp(1.05rem,1.1vw + .7rem,1.4rem);line-height:1.5;color:var(--k-encre2);text-wrap:balance}
+	.hero-acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem}
+	.pe-revient{display:none}
+	.bt-gros{min-height:3.6rem;padding:1rem 2.6rem;font-size:1.2rem}
+	.pas{min-height:70svh;display:flex;flex-direction:column;justify-content:center;gap:.9rem}
+	.pas-intro{min-height:40svh}
+	.pas h2{font-size:clamp(2.4rem,5.2vw,5.4rem);line-height:1.02}
+	.pas-vilas{font-weight:700;font-size:clamp(1.05rem,1.25vw,1.3rem);padding-top:.7rem;border-top:1px solid var(--k-or);max-width:30rem}
+	.pas-txt{max-width:30rem;font-size:clamp(1.05rem,1.2vw,1.3rem);color:var(--k-encre2)}
+	.zone-carte{position:sticky;top:0;height:100svh;display:grid;align-items:center;min-width:0}
+	.carte-svg{--fs:15px;display:block;width:100%;height:auto;max-height:80svh;overflow:hidden}
+	/* le dessin se fond dans la nuit sur ses bords */
+	.carte-svg .geo{-webkit-mask-image:radial-gradient(ellipse 62% 66% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 62% 66% at 50% 50%,#000 58%,transparent 100%)}
+	.carte-svg .cote{fill:none;stroke:var(--k-filet);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+	.carte-svg .riu{fill:none;stroke:var(--k-etoile);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.5}
+	.carte-svg .riu-bis{opacity:.2}
+	.carte-svg .e1,.carte-svg .e2,.carte-svg .e3{fill:none;stroke:var(--k-etoile);stroke-linecap:round}
+	.carte-svg .e1{stroke-width:7}.carte-svg .e2{stroke-width:5;opacity:.95}.carte-svg .e3{stroke-width:3;opacity:.7}
+	.carte-svg text{font:700 var(--fs) "Luciole",sans-serif;fill:var(--k-encre);paint-order:stroke;stroke:var(--k-halo);stroke-width:4px;stroke-linejoin:round}
+	.carte-svg .lim path{fill:none;stroke:var(--k-filet);stroke-width:1.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+	.carte-svg .reg path{fill:var(--k-fill);stroke:var(--k-or);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+	.carte-svg .reg circle{fill:var(--k-encre)}
+	@media (max-width:1100px){
+		.corps{grid-template-columns:minmax(0,1fr)}
+		.hero-titol{font-size:clamp(3.2rem,min(14vw,18svh),7.5rem)}
+		.zone-carte{order:-1;height:46svh;z-index:2;background:#2A130B;margin-inline:calc(-1 * var(--marge));padding-inline:var(--marge)}
+		/* version fixe : la carte est directement à sa grande taille, comme à la fin de l'agrandissement */
+		.carte-svg{--fs:24px;max-height:42svh;transform:scale(var(--grande))}
+	}
+	@media (max-width:560px){.carte-svg{--fs:34px}.carte-svg .reg text:nth-of-type(n+4){display:none}.carte-svg .noms .sec{display:none}}
+
+	/* ——— II. Mots d'oc : mots pleins, traduction dessous ; le bandeau suit le défilement, sans étoile ——— */
+	.bandeau{border-block:1px solid var(--filet);padding:clamp(1.5rem,4vw,3rem) 0}
+	.bandeau-rail{--gb:clamp(2.5rem,6vw,6rem);display:flex;flex-wrap:wrap;justify-content:center;gap:1rem var(--gb);padding:0 var(--marge);margin:0;list-style:none}
+	.bm{position:relative;display:flex;flex-direction:column;align-items:flex-start;font-family:"Limelight",serif;font-size:clamp(2.2rem,6.5vw,6.5rem);line-height:1.05;color:var(--encre)}
+	.bm small{font-family:"Luciole",sans-serif;font-size:clamp(.85rem,1vw,1.05rem);color:var(--encre2);font-style:italic;margin-top:.15rem}
+
+	/* ——— III. Qui : le manifeste ——— */
+	.manifeste{padding:clamp(4rem,10vw,9rem) var(--marge)}
+	.manifeste h2{font-size:clamp(1.3rem,2vw,1.9rem);padding-top:1.2rem;border-top:1px solid var(--filet-fort);margin-bottom:clamp(2rem,5vw,4.5rem)}
+	.manifeste-cors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.46fr);gap:clamp(2rem,6vw,7rem);align-items:center}
+	.m-texte{font-family:"Limelight",serif;font-size:clamp(1.9rem,4.5vw,4.9rem);line-height:1.12;text-wrap:pretty}
+	.m-texte .cle{color:var(--mot-gros)}
+	.croix{width:100%;max-width:26rem;justify-self:center;aspect-ratio:1;overflow:visible}
+	.croix *{vector-effect:non-scaling-stroke}
+	.croix .ray{stroke:var(--logo-trait);stroke-width:3px;stroke-linecap:round;fill:none;transform-origin:0 0}
+	.croix .arc{stroke:var(--logo-trait);stroke-width:3px;stroke-linecap:round;fill:none}
+	.croix .pt{fill:var(--logo-pt);transform-box:fill-box;transform-origin:center}
+	.croix .hub{fill:var(--logo-moyeu);transform-box:fill-box;transform-origin:center}
+	@media (max-width:820px){.manifeste-cors{grid-template-columns:1fr}.croix{order:-1;max-width:min(62vw,17rem);justify-self:start}}
+
+	/* ——— IV. Chiffres : chacun avec sa phrase et sa source ——— */
+	.chiffres{padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
+	.chiffres-grille{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,4vw,4rem)}
+	.chiffre{position:relative;padding-top:1.1rem;display:flex;flex-direction:column;gap:.55rem}
+	.chiffre::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:var(--filet-fort);transform-origin:left}
+	.ch-num{font-family:"Limelight",serif;font-size:clamp(3.4rem,7.2vw,8rem);line-height:.95;color:var(--mot-gros);white-space:nowrap}
+	.ch-num .appr{font-size:.5em;vertical-align:.35em;margin-right:.15em}
+	.ch-lib{font-weight:700;font-size:clamp(1.1rem,1.5vw,1.5rem);line-height:1.3}
+	.ch-note{color:var(--encre2);font-size:.95rem;line-height:1.4}
+	.ch-font{color:var(--encre2);font-size:.85rem;line-height:1.4;font-style:italic;margin-top:auto;padding-top:.6rem}
+	.ch-font a{text-underline-offset:3px}
+	@media (max-width:820px){.chiffres-grille{grid-template-columns:1fr}.ch-num{font-size:clamp(3.2rem,15vw,5.5rem)}.chiffres{padding-bottom:6rem}}
+
+	/* ——— V. Les trois rubriques : tuiles numérotées, une couleur chacune, texte blanc ——— */
+	.bloc{--s0:34%;--sl:22%;--g0:32%;--gl:22%;position:relative;min-height:88svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,6vw,7rem);align-items:center;padding:clamp(4rem,9vw,8rem) var(--marge);color:#fff}
+	.b1{background:var(--c1)}.b2{background:var(--c2)}.b3{background:var(--c3)}
+	.bloc-num{font-family:"Limelight",serif;font-size:clamp(1.2rem,1.6vw,1.6rem);opacity:.85}
+	.bloc h2,.rub-tete h2{font-size:clamp(3rem,7.6vw,8rem);line-height:.98;text-transform:uppercase;margin:.4rem 0 1.2rem}
+	.bloc-sota{font-size:clamp(1.15rem,1.6vw,1.65rem);line-height:1.4;max-width:30rem;font-weight:700}
+	.portes{list-style:none;margin:2rem 0 1.6rem;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem;max-width:36rem}
+	.portes li{border-top:1px solid color-mix(in srgb,currentColor 38%,transparent);display:flex;justify-content:space-between;align-items:center;gap:.8rem;min-height:44px;font-weight:700}
+	.portes a{display:flex;align-items:center;min-height:44px;flex:1;text-decoration:none}
+	.portes a:hover{text-decoration:underline;text-underline-offset:4px}
+	.portes .bientot{font-weight:400;font-style:italic;padding:.55rem 0}
+	.portes small{font-weight:400}
+	.bloc .lk::after,.rub-tete .lk::after{background:currentColor}
+	.bloc-fig{width:100%;max-width:34rem;justify-self:center;overflow:visible}
+	.bloc-fig *{vector-effect:non-scaling-stroke}
+	.bloc-fig .bar-v{fill:currentColor;transform-box:fill-box;transform-origin:center}
+	.bloc-fig .seg{stroke:currentColor;stroke-width:3px;stroke-linecap:round;fill:none}
+	.bloc-fig .st{fill:none;stroke:currentColor;stroke-width:3px;transform-box:fill-box;transform-origin:center}
+	.bloc-fig .stp{fill:currentColor;transform-box:fill-box;transform-origin:center}
+	.bloc-fig .nd{fill:currentColor;transform-box:fill-box;transform-origin:center}
+	.bloc-fig .base-l{stroke:currentColor;stroke-width:1px;opacity:.5}
+	@media (max-width:820px){.bloc{grid-template-columns:minmax(0,1fr);min-height:0;gap:2.5rem}.bloc>*{min-width:0}.bloc-fig{max-width:20rem;justify-self:start}.portes{grid-template-columns:1fr}}
+
+	/* la page d'une rubrique : la tuile touchée s'agrandit et devient le haut de cette page */
+	.rub{position:fixed;inset:0;z-index:60;overflow:auto;background:var(--fons);color:var(--encre)}
+	.rub[hidden]{display:none}
+	.rub-tete{position:relative;min-height:58svh;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(5rem,12vw,9rem) var(--marge) clamp(2rem,5vw,4rem);color:#fff}
+	.rub-corps{padding:clamp(2rem,5vw,4rem) var(--marge) 6rem;display:grid;gap:2rem;justify-items:start}
+	.rub-portes{grid-template-columns:minmax(0,1fr);max-width:40rem;width:100%;margin:0}
+	.rub-portes li{font-size:clamp(1.15rem,1.6vw,1.5rem);min-height:3.2rem}
+	.rub-retour{position:absolute;top:1.2rem;left:var(--marge)}
+
+	/* ——— VI. Citation : la photo du site en pleine largeur, la citation dessous sur le fond uni ——— */
+	.citation{padding:0 0 clamp(5rem,12vw,11rem);text-align:center}
+	.cit-photo{margin:0 0 clamp(3.5rem,8vw,7rem);height:clamp(24rem,80svh,56rem);overflow:hidden}
+	.cit-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 56%}
+	.citation blockquote{margin:0;padding-inline:var(--marge)}
+	.vers{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:clamp(2rem,5vw,5rem);line-height:1.15;display:block}
+	.vers-cite{display:block;margin-top:2rem;font-size:1rem;color:var(--encre2);font-style:normal}
+
+	/* ——— VII. Appel, avec le portrait de Romain ——— */
+	.crida{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,1fr);gap:clamp(2rem,6vw,7rem);align-items:center;padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
+	.crida img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px}
+	.crida figcaption{margin-top:.6rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.15rem;color:var(--mot)}
+	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:2rem;text-wrap:balance}
+	.crida-acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem}
+	@media (max-width:760px){.crida{grid-template-columns:1fr}.crida figure{max-width:15rem}}
+
+	/* « Qui revient » : la même carte de nuit, une seule action en tête (Contunhar) ; « Reservar un cors » devient un lien */
+	html[data-acuelh-visita='revient'] & .pe-nou{display:none}
+	html[data-acuelh-visita='revient'] & .pe-revient{display:grid}
+	html[data-acuelh-visita='revient'] & .bar-d .bt-bar{display:none}
+
+	@media (forced-colors:active){.bm{color:CanvasText}}
+
+	/* ═════════ Version animée ═════════
+	   Seulement si le visiteur n'a pas demandé moins de mouvement. Les lueurs lentes du fond et leurs quatre étincelles
+	   sont celles du site : seules animations qui tournent seules, arrêtées en mouvement réduit. */
+	@media (prefers-reduced-motion:no-preference){
+		&:not(.reduit){
+			.fond-nuit i{will-change:transform}
+			.fond-nuit i:nth-child(1){animation:acn-brasa-a 80s ease-in-out infinite alternate}
+			.fond-nuit i:nth-child(2){animation:acn-brasa-b 110s ease-in-out infinite alternate}
+			.etincelles b{animation:acn-beluga 19s linear infinite}
+		}
+	}
+	/* … et si le navigateur sait lier une animation au défilement (pas Firefox aujourd'hui : il a la page fixe) */
+	@media (prefers-reduced-motion:no-preference){
+	@supports (animation-timeline:view()){
+	&:not(.reduit){
+		--ressort:linear(0, 0.0446, 0.1443, 0.2642, 0.3849, 0.4963, 0.594, 0.6768, 0.7452, 0.8009, 0.8454, 0.8807, 0.9084, 0.93, 0.9467, 0.9596, 0.9694, 0.9769, 0.9826, 0.987, 0.9902, 0.9927, 0.9946, 0.9959, 1);
+		/* le cache : un cadre qui rogne ; le texte reste dans la page, seulement derrière le cadre avant son tour */
+		.cache{overflow:clip;padding-block:.16em;margin-block:-.16em}
+		.cache:focus-within{overflow:visible}
+		h2 .rev{animation:acn-masque linear both;animation-timeline:view();animation-range:cover 12% cover 26%}
+
+		/* ——— LA SCÈNE : un plateau épinglé, un geste après l'autre ———
+		   1. le haut de page s'en va (0 → 30 svh) ; 2. les limites se dessinent d'ouest en est (33 → 61) ;
+		   3. pour chaque parler : le précédent s'éteint, la caméra glisse et zoome vers le suivant, puis il s'allume avec son texte ;
+		   4. à la fin, la caméra recule sur toute l'Occitanie et les six parlers sont allumés ; 5. le plateau repart avec la page.
+		   Toujours un temps mort entre deux gestes : une seule chose à la fois. */
+		.carte-piste{--d0:64;--sp:56;--trajet:calc(var(--d0) + 6 * var(--sp) + 56);height:calc(100svh + var(--trajet) * 1svh)}
+		.plateau{position:sticky;top:0;height:100svh;overflow:clip;container-type:size}
+		.calque{display:flex;flex-direction:column;height:100%}
+		.corps{flex:1;min-height:0;padding-bottom:clamp(1rem,3svh,2rem)}
+		.haut{min-height:0;padding-bottom:clamp(.5rem,2svh,1.5rem)}
+		.zone-texte{display:grid;align-content:end;position:relative;z-index:1}
+		.zone-texte>*{grid-area:1/1}
+		.pas{min-height:0;justify-content:flex-end;padding-bottom:clamp(.5rem,2svh,1.5rem)}
+		/* la carte occupe tout le plateau, sous le texte ; la caméra (transform du dessin) la déplace */
+		.zone-carte{position:absolute;inset:0;z-index:0;height:auto;display:block;margin:0;padding:0;background:none;overflow:clip;pointer-events:none}
+		.carte-svg{position:absolute;left:0;top:0;max-height:none;transform-origin:0 0;will-change:transform;animation:acn-camera-pc linear both;animation-timeline:scroll(root);animation-range:71svh 421svh}
+		.carte-svg .e1{stroke-width:6px}.carte-svg .e2{stroke-width:4.2px}.carte-svg .e3{stroke-width:2.5px}
+		/* temps 0, à la première visite seulement : les trois verbes sortent l'un après l'autre, la carte se montre */
+		html:not([data-acuelh-visita='revient']) & .hero-titol .rev{animation:acn-masque .9s var(--ressort) both;animation-delay:calc(var(--j) * .14s)}
+		html:not([data-acuelh-visita='revient']) & .carte-svg :is(.geo,.noms){animation:acn-apparait 1.6s ease-out .5s both}
+		/* temps 1 : le haut de page s'en va, d'un seul geste */
+		.hero-titol a{animation:acn-sort-titre linear forwards;animation-timeline:scroll(root);animation-range:calc(var(--j) * 3svh) calc(24svh + var(--j) * 3svh)}
+		.pe-nou,.pe-revient{animation:acn-sort-haut linear forwards;animation-timeline:scroll(root);animation-range:4svh 28svh}
+		.etincelles{animation:acn-sort-op linear forwards;animation-timeline:scroll(root);animation-range:0 28svh}
+		/* temps 2 : les limites se dessinent (un masque balaie la carte d'ouest en est) */
+		.msk{transform-box:fill-box;animation:acn-balaie linear both;animation-timeline:scroll(root);animation-range:33svh 61svh}
+		/* temps 3 : un parler à la fois, avec son texte */
+		.reg,.pas{--a:calc(var(--d0) + var(--i) * var(--sp) + 24);animation-timeline:scroll(root);animation-range:calc(var(--a) * 1svh) calc((var(--a) + 36) * 1svh)}
+		.reg{opacity:0;animation-name:acn-allume;animation-timing-function:linear;animation-fill-mode:both}
+		.pas{animation-name:acn-pas;animation-timing-function:linear;animation-fill-mode:both}
+		.pas-intro{animation-range:33svh 68svh}
+		.reg:last-child{animation-name:acn-allume-fin}
+		/* à la fin, les cinq premiers parlers se rallument ensemble (le sixième est resté allumé) */
+		.reg:not(:last-child){animation-name:acn-allume,acn-retour;animation-timing-function:linear;animation-fill-mode:both,forwards;animation-range:calc(var(--a) * 1svh) calc((var(--a) + 36) * 1svh),424svh 432svh}
+		/* ordinateur : vue d'ensemble dans la colonne de droite ; les parlers cadrés au centre-droit, loin du texte (bas gauche) */
+		.calque{--gap:clamp(1.5rem,4vw,4rem);--cw:calc(100cqw - 2 * var(--marge) - var(--gap));--ow:calc(var(--cw) * 7 / 12);--ox:calc(var(--marge) + var(--cw) * 5 / 12 + var(--gap));--oy:calc(50cqh + 1.2rem - var(--ow) * 0.3059)}
+		/* le texte du parler (bas gauche) reste net : la carte s'efface doucement sous lui */
+		.zone-carte{-webkit-mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 14cqw 86cqh,transparent 72%,#000 100%);mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 14cqw 86cqh,transparent 72%,#000 100%)}
+		.carte-svg{--fs:12px;width:calc(var(--ow) * 2.2)}
+		.carte-svg .noms text{animation-timing-function:linear;animation-fill-mode:both;animation-timeline:scroll(root);animation-range:71svh 421svh}
+		.carte-svg .noms text:nth-child(1){animation-name:acn-nm-pc-11001111}
+		.carte-svg .noms text:nth-child(2){animation-name:acn-nm-pc-11110001}
+		.carte-svg .noms text:nth-child(3){animation-name:acn-nm-pc-10110011}
+		.carte-svg .noms text:nth-child(4){animation-name:acn-nm-pc-10110011}
+		.carte-svg .noms text:nth-child(5){animation-name:acn-nm-pc-11110001}
+		.carte-svg .noms text:nth-child(6){animation-name:acn-nm-pc-11101001}
+		.carte-svg .noms text:nth-child(7){animation-name:acn-nm-pc-10010011}
+
+		/* bandeau : les mots avancent au rythme de la main ; un filet de 1 px entre deux mots, là où étaient les étoiles */
+		.bandeau{overflow:clip}
+		.bm + .bm::before{content:"";position:absolute;left:calc(var(--gb) / -2);top:.12em;width:1px;height:.85em;background:var(--filet)}
+		.bandeau-rail{flex-wrap:nowrap;justify-content:flex-start;width:max-content;animation:acn-glisse linear both;animation-timeline:view();animation-range:cover 0% cover 40%}
+
+		/* le manifeste : chaque mot s'allume au rythme de la lecture ; la croix se construit avec les trois idées */
+		.scene{view-timeline:--sc block}
+		.scene .w{animation:acn-lire linear both;animation-timeline:--sc;
+			animation-range:cover calc(var(--s0,16%) + (var(--k) / var(--n)) * var(--sl,32%)) cover calc(var(--s0,16%) + 8% + (var(--k) / var(--n)) * var(--sl,32%))}
+		.scene .ray{animation:acn-grandit linear both;animation-timeline:--sc;animation-range:cover calc(var(--s0,16%) + (var(--k) / var(--n)) * var(--sl,32%)) cover calc(var(--s0,16%) + 10% + (var(--k) / var(--n)) * var(--sl,32%))}
+		.scene .pt,.scene .hub{animation:acn-sort linear both;animation-timeline:--sc;animation-range:cover calc(var(--s0,16%) + (var(--k) / var(--n)) * var(--sl,32%)) cover calc(var(--s0,16%) + 8% + (var(--k) / var(--n)) * var(--sl,32%))}
+		.scene .arc{animation:acn-apparait linear both;animation-timeline:--sc;animation-range:cover calc(var(--s0,16%) + (var(--k) / var(--n)) * var(--sl,32%)) cover calc(var(--s0,16%) + 10% + (var(--k) / var(--n)) * var(--sl,32%))}
+		.scene .bar-v{animation:acn-leve linear both;animation-timeline:--sc;animation-range:cover calc(var(--g0,14%) + (var(--k) / var(--n)) * var(--gl,30%)) cover calc(var(--g0,14%) + 10% + (var(--k) / var(--n)) * var(--gl,30%))}
+		.scene .seg{animation:acn-grandit linear both;animation-timeline:--sc;transform-box:view-box;animation-range:cover calc(var(--g0,14%) + (var(--k) / var(--n)) * var(--gl,30%)) cover calc(var(--g0,14%) + 10% + (var(--k) / var(--n)) * var(--gl,30%))}
+		.scene .st,.scene .stp,.scene .nd{animation:acn-sort linear both;animation-timeline:--sc;animation-range:cover calc(var(--g0,14%) + (var(--k) / var(--n)) * var(--gl,30%)) cover calc(var(--g0,14%) + 8% + (var(--k) / var(--n)) * var(--gl,30%))}
+
+		/* les chiffres montent, leur filet se tire ; pas de décompte */
+		.chiffre::before{animation:acn-trait linear both;animation-timeline:view();animation-range:cover 18% cover 28%}
+		.ch-num,.ch-lib,.ch-note,.ch-font{animation:acn-monte linear both;animation-timeline:view();animation-range:cover 20% cover 32%}
+		.ch-lib{animation-range:cover 24% cover 36%}
+		.ch-note,.ch-font{animation-range:cover 28% cover 40%}
+
+		/* citation : la photo, puis un vers après l'autre */
+		.cit-photo img{animation:acn-apparait linear both;animation-timeline:view();animation-range:entry 5% entry 65%}
+		.vers{animation:acn-monte linear both;animation-timeline:view();animation-range:cover 24% cover 38%}
+		.vers:nth-child(2){animation-range:cover 30% cover 44%}
+		.vers-cite{animation:acn-apparait linear both;animation-timeline:view();animation-range:cover 36% cover 48%}
+
+		/* téléphone et tablette */
+		@media (max-width:1100px){
+			/* la carte se règle sur la largeur, sans dépasser 62 % de la hauteur (tablette en portrait : le parler cadré
+			   restait sous le texte) ; la vue d'ensemble est centrée, en bas de l'écran, sous les actions */
+			.calque{--ow:min(100cqw - 2 * var(--marge), 62cqh);--ox:calc((100cqw - var(--ow)) / 2);--oy:calc(80cqh - var(--ow) * 0.3059);--cy:66cqh}
+			.zone-carte{-webkit-mask-image:linear-gradient(to bottom,transparent 33cqh,#000 43cqh);mask-image:linear-gradient(to bottom,transparent 33cqh,#000 43cqh)}
+			.carte-svg{--fs:16px;width:calc(var(--ow) * 2.4);transform:none;animation-name:acn-camera-tel}
+			.carte-svg .e1{stroke-width:7px}.carte-svg .e2{stroke-width:5px}.carte-svg .e3{stroke-width:3px}
+			.carte-svg .noms .fl{font-size:calc(var(--fs) * .9)}
+			.carte-svg .noms text:nth-child(1){animation-name:acn-nm-tel-10000101}
+			.carte-svg .noms text:nth-child(2){animation-name:acn-nm-tel-10100101}
+			.carte-svg .noms text:nth-child(3){animation-name:acn-nm-tel-10010011}
+			.carte-svg .noms text:nth-child(4){animation-name:acn-nm-tel-10010011}
+			.carte-svg .noms text:nth-child(5){animation-name:acn-nm-tel-10100001}
+			.carte-svg .noms text:nth-child(6){animation-name:acn-nm-tel-11001001}
+			.carte-svg .noms text:nth-child(7){animation-name:acn-nm-tel-10010011}
+			.zone-texte{align-content:start;padding-top:clamp(.6rem,2svh,1.4rem)}
+			.haut,.pas{justify-content:flex-start}
+			.corps{grid-template-rows:auto minmax(0,1fr);row-gap:.6rem}
+			.bandeau-rail{animation-range:cover 0% cover 28%}
+			.manifeste h2 .rev,.bloc h2 .rev{animation-range:cover 16% cover 28%}
+		}
+		/* tablette : Tolosa ne tient pas dans l'écran quand l'Auvernhat est cadré (mesuré à 768 × 1024 et 1024 × 768) */
+		@media (min-width:561px) and (max-width:1100px){
+			.carte-svg .noms text:nth-child(2){animation-name:acn-nm-tel-10100001}
+			/* écran haut : le titre de l'appel attend que la citation ait fini (sinon deux gestes à la fois, mesuré à 768 × 1024) */
+			.crida h2 .rev{animation-range:cover 30% cover 40%}
+		}
+		@media (max-width:560px){
+			.carte-svg{--fs:24px}
+			.carte-svg .noms .sec{display:inline}
+			.carte-svg .reg text:nth-of-type(n+4){display:inline}
+		}
+
+		/* Qui revient : la même carte de nuit, sans entrée ; pas d'apparitions dans le reste de la page */
+		html[data-acuelh-visita='revient'] &{
+			.cache{overflow:visible;padding:0;margin:0}
+			.hero-titol .cache{overflow:clip;padding-block:.16em;margin-block:-.16em}
+			:is(h2 .rev,.bandeau-rail,.scene .w,.scene .ray,.scene .pt,.scene .hub,.scene .arc,.scene .bar-v,.scene .seg,.scene .st,.scene .stp,.scene .nd,.ch-num,.ch-lib,.ch-note,.ch-font,.cit-photo img,.vers,.vers-cite){animation:none}
+			.chiffre::before{animation:none}
+			.bandeau{overflow:visible}
+			.bm + .bm::before{display:none}
+			.bandeau-rail{flex-wrap:wrap;justify-content:center;width:auto}
+		}
+	}
+	}
+	}
+	@media (forced-colors:active){.bm + .bm::before{background:CanvasText}}
+}
