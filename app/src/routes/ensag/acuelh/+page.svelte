@@ -456,6 +456,11 @@
 			minutaAmont = window.setTimeout(liserAmont, 1600);
 		};
 		addEventListener('scroll', surDefilAmont, { passive: true });
+		/** @param {TransitionEvent} e */
+		const surCreis = (e) => {
+			if (e.target instanceof Element && e.target.classList.contains('bloc-fons')) liserAmont();
+		};
+		r.addEventListener('transitionend', surCreis);
 
 		// les apparitions : à l'entrée dans l'écran, chacune à son tour (une file : la suivante attend la fin de celle
 		// qui joue et du geste de la carte en cours)
@@ -567,6 +572,7 @@
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
 			removeEventListener('scroll', surDefilAmont);
+			r.removeEventListener('transitionend', surCreis);
 			cancelAnimationFrame(rafAmont);
 			clearTimeout(minutaAmont);
 			document.documentElement.classList.remove('acn-amont-liser');
