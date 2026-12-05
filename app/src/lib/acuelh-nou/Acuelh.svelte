@@ -140,18 +140,21 @@
 		visita = mode === 'revient' ? 'revient' : 'premiere';
 		html.dataset.acuelhVisita = visita;
 		const plegaFilets = filets();
-		// l'en-tête : sa hauteur réserve sa place en haut de la carte ; plein dès que la carte est passée
+		// l'en-tête : sa hauteur réserve sa place en haut de la carte ; plein dès que la carte est passée. Version fixe
+		// (mouvement réduit, ?reduit=1) : le texte défile sous l'en-tête, qui devient plein dès qu'on quitte le haut
 		const piste = racina?.querySelector('.carte-piste');
 		const capçal = /** @type {HTMLElement | null} */ (racina?.querySelector('.acn-capçal') ?? null);
+		const animat = matchMedia('(prefers-reduced-motion: no-preference)');
 		let hCapçal = -1;
 		const mesuraCapçal = () => {
 			const h = Math.round(capçal?.getBoundingClientRect().height ?? 0);
 			if (h !== hCapçal) racina?.style.setProperty('--capçal-h', (hCapçal = h) + 'px');
-			capçalSolid = (piste?.getBoundingClientRect().bottom ?? 0) <= h;
+			capçalSolid = reduit || !animat.matches ? scrollY > 8 : (piste?.getBoundingClientRect().bottom ?? 0) <= h;
 		};
 		mesuraCapçal();
 		addEventListener('scroll', mesuraCapçal, { passive: true });
 		addEventListener('resize', mesuraCapçal);
+		animat.addEventListener('change', mesuraCapçal);
 		let plegaAnim = () => {};
 		let plegaCel = () => {};
 		let partit = false;
@@ -175,6 +178,7 @@
 			plegaFilets();
 			removeEventListener('scroll', mesuraCapçal);
 			removeEventListener('resize', mesuraCapçal);
+			animat.removeEventListener('change', mesuraCapçal);
 			plegaAnim();
 			plegaCel();
 			html.classList.remove('acn-rub', 'acn-vt');

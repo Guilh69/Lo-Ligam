@@ -97,6 +97,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.acn-capçal{position:fixed;top:0;left:0;right:0;z-index:50;padding:.6rem var(--marge);transition:background-color .45s,box-shadow .45s;
 		--t-tinta:#F5EAD8;--t-tinta-2:rgba(245,234,216,.8);--t-linha:rgba(245,234,216,.38);--t-fons:#22100A;--t-fons-2:#2F170E;--t-aur:#F6B73C}
 	.acn-capçal .top{max-width:none}
+	/* sans script (version fixe), personne ne le rend plein : il l'est d'emblée, le texte défilant dessous */
+	@media (scripting:none){.acn-capçal{background:var(--fons);box-shadow:0 1px 0 var(--filet);--t-tinta:inherit;--t-tinta-2:inherit;--t-linha:inherit;--t-fons:inherit;--t-fons-2:inherit;--t-aur:inherit}}
 	.acn-capçal.solid{background:var(--fons);box-shadow:0 1px 0 var(--filet);--t-tinta:inherit;--t-tinta-2:inherit;--t-linha:inherit;--t-fons:inherit;--t-fons-2:inherit;--t-aur:inherit}
 	.calque{padding-top:var(--capçal-h,4.5rem)}
 
