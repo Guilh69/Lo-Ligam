@@ -7,10 +7,12 @@
 	// que le geste est en cours, et « alen » la fait respirer pendant ce temps.
 	import Icona from '#lib/components/Icona.svelte';
 
-	let { icona, label, glosa, actiu = false, alen = false, onclick } = $props();
+	// desactive : l'état calme « son à venir » du nouveau parcours (2026-12-05) : la pièce
+	// ne fait rien, mais garde le focus et son nom (aria-disabled, sans disabled)
+	let { icona, label, glosa, actiu = false, alen = false, desactive = false, onclick } = $props();
 </script>
 
-<button type="button" class="pc pc-grand gèst" class:pc-2={!actiu} class:pc-or={actiu} class:alen={actiu && alen} aria-pressed={actiu} {onclick}>
+<button type="button" class="pc pc-grand gèst" class:pc-2={!actiu} class:pc-or={actiu} class:alen={actiu && alen} aria-pressed={desactive ? undefined : actiu} aria-disabled={desactive ? 'true' : undefined} onclick={desactive ? undefined : onclick}>
 	<Icona nom={icona} size="1.9rem" />
 	<span class="nom"><span lang="oc">{label}</span> <span class="glosa">({glosa})</span></span>
 </button>
@@ -25,6 +27,11 @@
 		max-width: 5.75rem;
 		aspect-ratio: 1;
 		padding: 0;
+	}
+	.gèst[aria-disabled='true']:hover,
+	.gèst[aria-disabled='true']:active {
+		transform: none;
+		box-shadow: 0 1px 2px var(--pc-ombre);
 	}
 	.nom {
 		display: flex;

@@ -7,6 +7,8 @@
 // en français seul, et les textes longs (accueils, cartes, retours,
 // explications, défis) aussi : l'occitan vit dans les phrases.
 
+import { morceaux } from '#lib/gabarits/marques.js';
+
 export const T = {
 	camin: { oc: 'Lo camin', fr: 'Le chemin' },
 	acuelh: { oc: 'Acuèlh', fr: 'Accueil' },
@@ -28,20 +30,9 @@ export const T = {
 	sonAVenir: { fr: 'Son à venir' }
 };
 
-/**
- * Coupe un texte marqué en morceaux : l'occitan est entre astérisques,
- * « *Adieu !* se dit… » → [{ t: 'Adieu !', oc: true }, { t: ' se dit…', oc: false }].
- * Un nombre impair d'astérisques laisse le dernier morceau en français.
- */
-export function morceaux(texte) {
-	const parts = String(texte ?? '').split('*');
-	const res = [];
-	parts.forEach((t, i) => {
-		if (t === '') return;
-		res.push({ t, oc: i % 2 === 1 && i < parts.length - 1 ? true : false });
-	});
-	return res;
-}
+// Les marques (l'occitan entre astérisques) sont lues par les gabarits d'exercice
+// et par les écrans du parcours : morceaux() vit avec les gabarits.
+export { morceaux };
 
 /** Le même texte sans marques : *Adieu !* → « Adieu ! » (pour ce qui s'écrit en texte brut). */
 export function sansMarques(texte) {

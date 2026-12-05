@@ -12,7 +12,9 @@
 	import { barrejarTot } from './barrejar.js';
 	import { insecable } from '#lib/lesson/rich.js';
 
-	let { parelhs, avança = 0.6, oncontunhar } = $props();
+	// onresultat(juste) : appelé une fois, quand toutes les paires sont faites ; juste = sans erreur
+	// (nouveau parcours, 2026-12-05 : la page note les phrases au carnet).
+	let { parelhs, avança = 0.6, oncontunhar, onresultat = null } = $props();
 
 	const desòrdre = $derived(barrejarTot(parelhs.map((_, i) => i)));
 	let causit = $state.raw(null); // la pièce tenue : { costat, i }
@@ -46,6 +48,7 @@
 			fachs.push(oc);
 			frescs.push(oc);
 			anonci = `Paire faite : ${parelhs[oc].oc}, ${parelhs[oc].fr}.`;
+			if (fachs.length === parelhs.length) onresultat?.(mancas.length === 0);
 			mai(() => (frescs = frescs.filter((x) => x !== oc)), 700);
 		} else {
 			const e = { oc, fr };

@@ -44,6 +44,7 @@ describe('les emplacements', () => {
 		const ids = EMPLACAMENTS.map((e) => e.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(efiechSurRoute('/aprene/modul/[modulId]')).toBe(true);
+		expect(efiechSurRoute('/aprene/[unitat]/[leicon]')).toBe(true);
 		expect(efiechSurRoute('/admin/efiechs')).toBe(false);
 	});
 });

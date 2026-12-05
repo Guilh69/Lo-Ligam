@@ -9,10 +9,15 @@
 	import BotonGest from './BotonGest.svelte';
 	import { jouer } from '#lib/voix/lecteur.js';
 
-	let { src, gran = false, pila = false, label = 'Escota', glosa = 'écoute', onfin = null } = $props();
+	// Sans son (src nul) : l'état calme « son à venir » du nouveau parcours (2026-12-05) ;
+	// aucun enregistrement n'existe encore, la pièce le dit et ne fait rien.
+	let { src = null, gran = false, pila = false, label = 'Escota', glosa = 'écoute', onfin = null } = $props();
 	let arret = $state(null);
+	const sansSon = $derived(!src);
+	const glosaVue = $derived(sansSon ? 'son à venir' : glosa);
 
 	function basculer() {
+		if (sansSon) return;
 		if (arret) return arret();
 		arret = jouer(src, () => {
 			arret = null;
@@ -22,14 +27,14 @@
 </script>
 
 {#if pila}
-	<BotonGest icona={arret ? 'pause' : 'son'} {label} {glosa} actiu={!!arret} onclick={basculer} />
+	<BotonGest icona={arret ? 'pause' : 'son'} {label} glosa={glosaVue} actiu={!!arret} desactive={sansSon} onclick={basculer} />
 {:else}
-	<button type="button" class="pc son" class:pc-2={!arret} class:pc-or={!!arret} class:pc-icone={!gran} aria-pressed={!!arret} onclick={basculer}>
+	<button type="button" class="pc son" class:pc-2={!arret} class:pc-or={!!arret} class:pc-icone={!gran} class:sans-son={sansSon} aria-pressed={sansSon ? undefined : !!arret} aria-disabled={sansSon ? 'true' : undefined} onclick={basculer}>
 		<Icona nom={arret ? 'pause' : 'son'} size="1.35rem" />
 		{#if gran}
-			<span class="nom"><span lang="oc">{label}</span> <span class="glosa">({glosa})</span></span>
+			<span class="nom"><span lang="oc">{label}</span> <span class="glosa">({glosaVue})</span></span>
 		{:else}
-			<span class="sr">{label} ({glosa})</span>
+			<span class="sr">{label} ({glosaVue})</span>
 		{/if}
 	</button>
 {/if}
@@ -37,6 +42,12 @@
 <style>
 	.son {
 		flex: none;
+	}
+	/* l'état calme : la pièce ne se soulève pas au survol */
+	.son.sans-son:hover,
+	.son.sans-son:active {
+		transform: none;
+		box-shadow: 0 1px 2px var(--pc-ombre);
 	}
 	/* sur une pièce : le mot occitan, sa traduction dessous */
 	.nom {

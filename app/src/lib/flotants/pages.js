@@ -13,6 +13,7 @@ export const SANS_CONFETIS = [
 	'/apren/remira',
 	'/apren/jocs',
 	'/aprene/modul',
+	'/aprene/[unitat]', // la leçon et le bilan du nouveau parcours (2026-12-05)
 	'/ensag',
 	'/compte',
 	'/medias/livres', // la lecture d'un livre (Romain, 2026-11-08 : « sur les livres, pas de confettis, ça c'est sûr »)

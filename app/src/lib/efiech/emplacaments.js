@@ -14,7 +14,7 @@ export const clauDe = (id) => `${PAGINA}.${id}`;
 // À l'événement : il se joue une fois, puis s'efface. « pages » : les routes où
 // l'événement peut se produire (la couche n'est chargée que là).
 export const EMPLACAMENTS = [
-	{ id: 'reussita', nom: 'Réussite d’une séance', texte: 'joue une fois quand on termine une séance d’un module', evenement: true, pages: ['/aprene/modul/[modulId]'] },
+	{ id: 'reussita', nom: 'Réussite d’une séance', texte: 'joue une fois quand on termine une séance d’un module', evenement: true, pages: ['/aprene/modul/[modulId]', '/aprene/[unitat]/[leicon]'] },
 	{ id: 'pagina-acuelh', nom: 'Accueil', texte: 'par-dessus la page d’accueil', route: '/' },
 	{ id: 'pagina-apren', nom: 'Apprendre', texte: 'par-dessus la page Aprene', route: '/apren' },
 	{ id: 'pagina-mots', nom: 'Mots', texte: 'par-dessus la page des mots', route: '/mots' },

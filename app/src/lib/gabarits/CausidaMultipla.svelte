@@ -5,15 +5,26 @@
 	import Ecran from './Ecran.svelte';
 	import Icona from '#lib/components/Icona.svelte';
 	import { insecable } from '#lib/lesson/rich.js';
+	import Marques from './Marques.svelte';
 
-	let { question, opcions, foto = null, avança = 0.9, oncontunhar } = $props();
+	// Nouveau parcours (2026-12-05) : « onresultat(juste) » dit si la réponse touchée est la bonne
+	// (la page note la phrase au carnet) ; « explicSeule » : une réponse fausse n'appelle que son
+	// explication, sans répéter la bonne réponse (elle est déjà montrée en vert) ; la question peut
+	// marquer l'occitan entre astérisques (marques.js).
+	let { question, opcions, foto = null, avança = 0.9, oncontunhar, onresultat = null, explicSeule = false } = $props();
 	let causit = $state(null); // index de la réponse touchée
+
+	function causir(i) {
+		causit = i;
+		onresultat?.(!!opcions[i].just);
+	}
 
 	const bona = $derived(opcions.findIndex((o) => o.just));
 	const retorn = $derived.by(() => {
 		if (causit === null) return null;
 		const o = opcions[causit];
 		if (o.just) return { just: true, titol: { oc: 'Òsca !', fr: 'bravo' }, explic: o.explic };
+		if (explicSeule) return { just: false, titol: { oc: 'Pas encara', fr: 'pas encore' }, explic: o.explic };
 		return { just: false, titol: { oc: 'Pas encara', fr: 'pas encore' }, explic: `${o.explic} La bonne réponse : « ${opcions[bona].oc} » ; ${opcions[bona].explic}` };
 	});
 </script>
@@ -23,7 +34,7 @@
 		{#if foto}<img class="foto" src={foto.src} alt={foto.alt} width="800" height="533" />{/if}
 	{/snippet}
 	{#snippet accion()}
-		<p class="question">{insecable(question)}</p>
+		<p class="question"><Marques texte={question} /></p>
 		<ul class="opcions">
 			{#each opcions as o, i (i)}
 				<li>
@@ -33,7 +44,7 @@
 						class:est-bon={causit !== null && i === bona}
 						class:est-faux={causit === i && i !== bona}
 						disabled={causit !== null}
-						onclick={() => (causit = i)}
+						onclick={() => causir(i)}
 						lang="oc"
 					>
 						<span>{insecable(o.oc)}</span>

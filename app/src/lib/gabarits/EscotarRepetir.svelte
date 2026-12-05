@@ -13,7 +13,10 @@
 	import { creerEnregistreur } from '#lib/voix/enregistreur.js';
 	import { insecable } from '#lib/lesson/rich.js';
 
-	let { foto, frasa, son, avança = 0.2, oncontunhar } = $props();
+	// Dans le nouveau parcours (2026-12-05) : pas de photo ni de prononciation figurée, pas encore de
+	// son (BotonSon dit alors « son à venir »), et « facultatiu » : on peut continuer sans s'être
+	// enregistré (le micro reste là, mais l'écran invite seulement à dire la phrase à voix haute).
+	let { foto = null, frasa, son = null, avança = 0.2, oncontunhar, facultatiu = false } = $props();
 
 	let estat = $state('espèra'); // espèra | enregistra | presa
 	let presa = $state(null);
@@ -50,14 +53,14 @@
 	);
 </script>
 
-<Ecran {avança} consigna={{ oc: 'Escota, puèi repetís', fr: 'écoute, puis répète' }} {retorn} boton={{ oc: 'Contunhar', actiu: estat === 'presa', onclick: oncontunhar }} onpassar={oncontunhar}>
-	{#snippet media()}
-		<img class="foto" src={foto.src} alt={foto.alt} width="800" height="533" />
-	{/snippet}
-	{#snippet accion()}
+{#snippet media()}
+	<img class="foto" src={foto.src} alt={foto.alt} width="800" height="533" />
+{/snippet}
+{#snippet accion()}
 		<p class="frasa" lang="oc">{insecable(frasa.oc)}</p>
-		<p class="sona">{insecable(`« ${frasa.sound} »`)}</p>
+		{#if frasa.sound}<p class="sona">{insecable(`« ${frasa.sound} »`)}</p>{/if}
 		<p class="fr">({insecable(frasa.fr)})</p>
+		{#if facultatiu}<p class="indic">Dis la phrase à voix haute, comme tu l’as entendue. Le micro est là si tu veux te réécouter.</p>{/if}
 
 		<div class="gestes">
 			<BotonSon src={son} pila />
@@ -72,8 +75,9 @@
 			{#if presa}<BotonSon src={presa} pila label="Ta votz" glosa="ta voix" />{/if}
 		</div>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-	{/snippet}
-</Ecran>
+{/snippet}
+
+<Ecran {avança} consigna={{ oc: 'Escota, puèi repetís', fr: 'écoute, puis répète' }} {retorn} boton={{ oc: 'Contunhar', actiu: facultatiu || estat === 'presa', onclick: oncontunhar }} onpassar={oncontunhar} media={foto ? media : null} {accion} />
 
 <style>
 	/* la photo dans la langue du site (.panel-media) : coins à 22 px, sans cadre */
@@ -109,6 +113,12 @@
 		justify-content: center;
 		gap: 0.8rem;
 		margin-top: 1.3rem;
+	}
+	.indic {
+		margin: 1rem 0 0;
+		font-size: 0.95rem;
+		line-height: 1.45;
+		color: var(--t-tinta-2);
 	}
 	.error {
 		margin: 0.9rem 0 0;

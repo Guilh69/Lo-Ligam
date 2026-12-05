@@ -14,8 +14,11 @@
 	import BotonSon from './BotonSon.svelte';
 	import { seguirFil } from './fil.js';
 	import { insecable } from '#lib/lesson/rich.js';
+	import Marques from './Marques.svelte';
 
-	let { replicas, personatges, son, avança = 0.4, oncontunhar } = $props();
+	// nota : une ligne sous la scène, une fois toutes les répliques posées (nouveau parcours, 2026-12-05) ;
+	// l'occitan s'y marque entre astérisques (marques.js). Sans son (nul) : « son à venir ».
+	let { replicas, personatges, son = null, avança = 0.4, oncontunhar, nota = null } = $props();
 	let traduccion = $state(true);
 	let mostradas = $state(1); // combien de répliques sont posées
 	let fin; // le bout du fil, pour le suivre
@@ -45,6 +48,7 @@
 				<Bulla personatge={personatges[r.qui]} fr={traduccion ? insecable(r.fr) : ''} ambNom={primièra(i)} entra={i > 0}>{insecable(r.oc)}</Bulla>
 			{/each}
 		</div>
+		{#if nota && mostradas >= replicas.length}<p class="nota"><Marques texte={nota} /></p>{/if}
 		<span class="fin" bind:this={fin}></span>
 	{/snippet}
 </Ecran>
@@ -76,6 +80,12 @@
 	.trad:focus-visible {
 		outline: 3px solid var(--t-aur-clar, #ffd98a);
 		outline-offset: 2px;
+	}
+	.nota {
+		margin: 1rem 0 0;
+		font-size: 0.95rem;
+		line-height: 1.5;
+		color: var(--t-tinta-2);
 	}
 	.fin {
 		display: block;

@@ -18,7 +18,10 @@
 	import { seguirFil } from './fil.js';
 	import { insecable } from '#lib/lesson/rich.js';
 
-	let { replicas, tèulas, explics, personatges, son, avança = 0.6, oncontunhar } = $props();
+	// onresultat(juste) : appelé à chaque « Verificar » (nouveau parcours, 2026-12-05 : la page note les
+	// phrases au carnet) ; les explications peuvent marquer l'occitan entre astérisques (marques.js) ;
+	// sans son (nul) : « son à venir ».
+	let { replicas, tèulas, explics, personatges, son = null, avança = 0.6, oncontunhar, onresultat = null } = $props();
 
 	// les trous, dans l'ordre du dialogue
 	const traucs = $derived(replicas.flatMap((rep, r) => rep.parts.flatMap((part, p) => (typeof part === 'object' ? [{ r, p, mot: part.trauc }] : []))));
@@ -69,6 +72,7 @@
 	}
 	async function verificar() {
 		verificat = true;
+		onresultat?.(totJust);
 		await tick();
 		// le retour prend la place de la réserve : le premier mot à revoir revient sous les yeux
 		seguirFil(fil?.querySelector('.trauc.fals') ?? fin);

@@ -86,7 +86,9 @@
 			id !== '/ensag/blanc' &&
 			id !== '/apren/remira' &&
 			id !== '/anem' &&
-			id !== '/apren/jocs'
+			id !== '/apren/jocs' &&
+			// la leçon et le bilan du nouveau parcours (2026-12-05) : plein écran, la sortie est dans leur tête
+			!id.startsWith('/aprene/[unitat]/')
 	);
 
 	// Lien d'évitement (2026-10-26, page accessibilité) : première étape du

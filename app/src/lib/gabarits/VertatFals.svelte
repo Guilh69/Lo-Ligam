@@ -4,10 +4,17 @@
 	// réponses sont des pièces de papier (.pc-rep) : verte pour la bonne, brique
 	// qui tremble pour celle qu'on a choisie à tort.
 	import Ecran from './Ecran.svelte';
-	import { insecable } from '#lib/lesson/rich.js';
+	import Marques from './Marques.svelte';
 
-	let { foto, afirmacion, responsa, explic, avança = 0.75, oncontunhar } = $props();
+	// Nouveau parcours (2026-12-05) : sans photo (foto nulle), « onresultat(juste) » à la réponse,
+	// et l'affirmation comme l'explication peuvent marquer l'occitan entre astérisques (marques.js).
+	let { foto = null, afirmacion, responsa, explic, avança = 0.75, oncontunhar, onresultat = null } = $props();
 	let causit = $state(null); // true | false | null
+
+	function causir(v) {
+		causit = v;
+		onresultat?.(v === responsa);
+	}
 
 	const retorn = $derived(
 		causit === null
@@ -18,12 +25,11 @@
 	);
 </script>
 
-<Ecran {avança} consigna={{ oc: 'Vertat o fals ?', fr: 'vrai ou faux ?' }} {retorn} boton={{ oc: 'Contunhar', actiu: causit !== null, onclick: oncontunhar }} onpassar={causit === null ? oncontunhar : null}>
-	{#snippet media()}
-		<img class="foto" src={foto.src} alt={foto.alt} width="800" height="533" />
-	{/snippet}
-	{#snippet accion()}
-		<p class="afirmacion">{insecable(afirmacion)}</p>
+{#snippet media()}
+	<img class="foto" src={foto.src} alt={foto.alt} width="800" height="533" />
+{/snippet}
+{#snippet accion()}
+		<p class="afirmacion"><Marques texte={afirmacion} /></p>
 		<div class="causidas">
 			{#each [true, false] as v (v)}
 				<button
@@ -32,14 +38,15 @@
 					class:est-bon={causit !== null && v === responsa}
 					class:est-faux={causit === v && v !== responsa}
 					disabled={causit !== null}
-					onclick={() => (causit = v)}
+					onclick={() => causir(v)}
 				>
 					<span class="mot"><span lang="oc">{v ? 'Vertat' : 'Fals'}</span> <span class="glosa">({v ? 'vrai' : 'faux'})</span></span>
 				</button>
 			{/each}
 		</div>
-	{/snippet}
-</Ecran>
+{/snippet}
+
+<Ecran {avança} consigna={{ oc: 'Vertat o fals ?', fr: 'vrai ou faux ?' }} {retorn} boton={{ oc: 'Contunhar', actiu: causit !== null, onclick: oncontunhar }} onpassar={causit === null ? oncontunhar : null} media={foto ? media : null} {accion} />
 
 <style>
 	/* la photo dans la langue du site (.panel-media) : coins à 22 px, sans cadre */
