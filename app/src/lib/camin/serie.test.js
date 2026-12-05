@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carnetVide, noter } from '#lib/carnet/regles.js';
 import { progressionVide, relire, avecJour, avecLeconFinie, avecDefi, fusionnerProgression, versLignes, jourBienForme, JOURS_MAX, joursDuMasque, lignesJours, masqueDuMois, unirAvecCompte } from './progression.js';
@@ -152,8 +152,10 @@ describe('les jours d’étude au compte : un mois par ligne, rejoints par union
 		const l = versLignes(avec('2026-12-05'));
 		expect(l.map((x) => x.clau)).toEqual(['jours:2026-12']);
 	});
-	it('les lignes respectent exactement la règle de la base (supabase-camin-jours.sql)', () => {
-		const sql = readFileSync(resolve(process.cwd(), '../supabase/supabase-camin-jours.sql'), 'utf8');
+	// Les fichiers SQL sont hors de app/ : absents de l'image Docker du déploiement (contexte ./app), où seul le reste des essais tourne.
+	const SQL_JOURS = resolve(process.cwd(), '../supabase/supabase-camin-jours.sql');
+	it.skipIf(!existsSync(SQL_JOURS))('les lignes respectent exactement la règle de la base (supabase-camin-jours.sql)', () => {
+		const sql = readFileSync(SQL_JOURS, 'utf8');
 		const regle = new RegExp(sql.match(/clau ~ '([^']+)'/)[1]);
 		const base = readFileSync(resolve(process.cwd(), '../supabase/supabase-camin.sql'), 'utf8');
 		expect(new RegExp(base.match(/clau ~ '([^']+)'/)[1]).source).toBe(regle.source);
