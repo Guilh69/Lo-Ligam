@@ -102,11 +102,27 @@ export function demarrerCarnet() {
 	}
 }
 
+// Qui veut savoir qu'un exercice vient d'être noté (le parcours y note le jour
+// d'étude : la date de dernière révision d'une carte s'écrase à la révision suivante).
+const apresNotation = new Set();
+/** Appelle `f` après chaque exercice noté ; renvoie la fonction qui l'arrête. */
+export function surNotation(f) {
+	apresNotation.add(f);
+	return () => apresNotation.delete(f);
+}
+
 // Résultat d'un exercice auto-corrigé : note les cartes des choses testées.
 export function noterExercice(choses, sens, reussi) {
 	if (!browser || !choses?.length) return;
 	const touchees = noter(carnet, choses, sens, reussi);
 	ecrireLocal();
+	for (const f of apresNotation) {
+		try {
+			f();
+		} catch {
+			/* un curieux qui échoue ne gêne pas la notation */
+		}
+	}
 	const uid = get(session)?.user?.id;
 	if (uid && carnet.proprietaire === uid) {
 		envoyer(touchees, uid).catch(() => {

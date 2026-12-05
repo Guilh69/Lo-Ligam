@@ -11,9 +11,11 @@
 //     lecons: { '1.2': '2026-12-05T08:00:00.000Z' },   leçon finie → date
 //     defis:  { '1': { niveau: 'mot', etat: 'tente' | 'passe', date } },
 //     majs:   { porte?: date, sons?: date },   quand la porte, les sons ont changé
+//     jours:  ['2026-12-05', …],               les jours d'étude (jour local), voir serie.js
 //     proprietaire: null | id du compte }      le compte auquel elle est rattachée
-// (« majs » et « proprietaire » sont arrivés avec le lot 2 : une progression
-// du lot 1 qui ne les a pas se relit sans peine.)
+// (« majs » et « proprietaire » sont arrivés avec le lot 2, « jours » avec le
+// cumul du 2026-12-05 : une progression plus ancienne qui ne les a pas se
+// relit sans peine. « jours » reste sur l'appareil : la base ne le connaît pas.)
 import { CONTENUS, contenuDe } from './escenas.js';
 import { aRevoir, jourLocal } from '#lib/carnet/regles.js';
 
@@ -24,7 +26,35 @@ export const ETATS_DEFI = ['tente', 'passe'];
 export const PREFIXE_CARNET = 'camin/';
 
 export function progressionVide() {
-	return { version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, proprietaire: null };
+	return { version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, jours: [], proprietaire: null };
+}
+
+// --- Les jours d'étude (cumul et série douce, décision D5 du 2026-12-05)
+
+/** Plus de dix ans de jours : la liste ne grossit pas sans fin. */
+export const JOURS_MAX = 3700;
+
+/** Un jour local « 2026-12-05 » bien formé, entre 2020 et 2099, qui existe au calendrier. */
+export function jourBienForme(j) {
+	if (typeof j !== 'string' || !/^20[2-9]\d-\d{2}-\d{2}$/.test(j)) return false;
+	const [y, m, d] = j.split('-').map(Number);
+	const t = new Date(Date.UTC(y, m - 1, d));
+	return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+/** Des listes de jours rejointes : sans doublon, dans l'ordre, ce qui est mal formé est ignoré. */
+export const fusionJours = (...listes) => [...new Set(listes.flat().filter(jourBienForme))].sort().slice(-JOURS_MAX);
+
+/** Note qu'on a étudié ce jour-là (le même objet si le jour y est déjà). */
+export function avecJour(p, date = new Date()) {
+	const jour = jourLocal(date);
+	return (p.jours ?? []).includes(jour) ? p : { ...p, jours: fusionJours(p.jours ?? [], [jour]) };
+}
+
+/** Les jours que disent les dates des leçons finies et des défis (une date illisible est ignorée). */
+export function joursDesDates(p) {
+	const dates = [...Object.values(p?.lecons ?? {}), ...Object.values(p?.defis ?? {}).map((d) => d?.date)];
+	return dates.filter(estTexteDate).map((d) => jourLocal(d));
 }
 
 const ID_COMPTE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -63,6 +93,7 @@ export function relire(texte) {
 		if (estObjet(c.majs)) {
 			for (const k of ['porte', 'sons']) if (estTexteDate(c.majs[k])) p.majs[k] = c.majs[k];
 		}
+		if (Array.isArray(c.jours)) p.jours = fusionJours(c.jours);
 		if (typeof c.proprietaire === 'string' && ID_COMPTE.test(c.proprietaire)) p.proprietaire = c.proprietaire;
 		return p;
 	} catch {
@@ -155,12 +186,18 @@ export function avecPorte(p, porte, date = new Date()) {
 
 export function avecLeconFinie(p, unitat, lecon, date = new Date()) {
 	if (!leconValide(unitat, lecon)) return p;
-	return { ...p, lecons: { ...p.lecons, [cleLecon(unitat, lecon)]: new Date(date).toISOString() } };
+	// la leçon refaite écrase sa date : le jour de l'ancienne reste noté
+	const ancienne = p.lecons?.[cleLecon(unitat, lecon)];
+	const suite = { ...p, lecons: { ...p.lecons, [cleLecon(unitat, lecon)]: new Date(date).toISOString() } };
+	return avecJour(estTexteDate(ancienne) ? avecJour(suite, ancienne) : suite, date);
 }
 
 export function avecDefi(p, unitat, niveau, etat, date = new Date()) {
 	if (!unitatValide(unitat) || !ETATS_DEFI.includes(etat) || typeof niveau !== 'string') return p;
-	return { ...p, defis: { ...p.defis, [String(unitat)]: { niveau, etat, date: new Date(date).toISOString() } } };
+	// le défi retenté écrase sa date : le jour de l'ancien reste noté
+	const ancien = p.defis?.[String(unitat)]?.date;
+	const suite = { ...p, defis: { ...p.defis, [String(unitat)]: { niveau, etat, date: new Date(date).toISOString() } } };
+	return avecJour(estTexteDate(ancien) ? avecJour(suite, ancien) : suite, date);
 }
 
 export const avecSons = (p, actif, date = new Date()) => ({ ...p, sons: !!actif, majs: { ...p.majs, sons: new Date(date).toISOString() } });
@@ -241,7 +278,9 @@ export function fusionnerProgression(p, lignes, maintenant = new Date()) {
 			aEnvoyer.push(l);
 		}
 	}
-	return { progression: depuisLignes(jointes), aEnvoyer };
+	// les jours d'étude ne passent pas par le compte : ceux de l'appareil restent, y compris
+	// ceux que disaient des dates de l'appareil que le compte vient de remplacer par de plus récentes
+	return { progression: { ...depuisLignes(jointes), jours: fusionJours(p.jours ?? [], joursDesDates(p)) }, aEnvoyer };
 }
 
 /** Les lignes qui ont changé d'une progression à l'autre (à envoyer au compte après un geste). */
