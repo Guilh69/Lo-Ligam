@@ -46,7 +46,9 @@ export const TEINTES_DEFAUT = {
 const rolesDe = (T) => ({
 	/** Les boutons (lib/styles/papier.css) */
 	BOUTONS: {
-		agir: T.rougeAction, // la pièce rouge, texte crème
+		// la pièce brique (le rouge du logo), texte blanc : 5,76 : 1 ; elle remplace le rouge #9c2626 au passage
+		// de l'accueil refait en public (décision de Romain du 2026-12-04, _Carta/DA.md ; l’essai /ensag/acuelh l’avait déjà)
+		agir: T.brique,
 		agirTexte: T.creme,
 		choisi: T.ocreAction, // la pièce choisie, texte encre
 		choisiTexte: T.encre,
