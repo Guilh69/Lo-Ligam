@@ -389,6 +389,42 @@
 		// trajet, reste libre). Essayé d'abord : un ressort amorti critique, dont la traîne
 		// trop longue le faisait repartir avant de s'être posé.
 		const svg = /** @type {SVGSVGElement | null} */ (r.querySelector('.carte-svg'));
+		// Au téléphone (barre d'onglets en bas, 40rem et moins), la vue d'ensemble du haut de page se loge entière entre
+		// le texte et la barre, sans le toucher : sa taille et sa place dépendent de la hauteur du texte (langue, police),
+		// donc mesurées ici (--sc0, --ox0, --oy0, lues par acuelh-nou.css). Ailleurs, le calcul de la feuille seul.
+		const telefon = matchMedia('(max-width: 40rem)');
+		const hautTexte = /** @type {HTMLElement | null} */ (r.querySelector('.haut'));
+		const ajustaCarta = () => {
+			const vars = ['--sc0', '--ox0', '--oy0', '--barra'];
+			if (!telefon.matches || !svg || !hautTexte) {
+				vars.forEach((v) => r.style.removeProperty(v));
+				return;
+			}
+			// la vraie hauteur de la barre d'onglets (ses libellés passent sur deux lignes dans certaines langues)
+			const barra = document.querySelector('.onglets-bas');
+			const hb0 = barra ? Math.round(barra.getBoundingClientRect().height) : 0;
+			if (hb0) r.style.setProperty('--barra', hb0 + 'px');
+			const pb = plateau.getBoundingClientRect();
+			const hb = hautTexte.getBoundingClientRect().bottom - parseFloat(getComputedStyle(hautTexte).paddingBottom) - pb.top;
+			const w = parseFloat(getComputedStyle(svg).width);
+			const vb = svg.viewBox.baseVal;
+			const prop = vb && vb.width ? vb.height / vb.width : 0.6118;
+			if (!w || !pb.height) return;
+			const marge = 16;
+			const dispo = pb.height - hb - 2 * marge;
+			// jamais plus grande qu'avant (0,4167 : la largeur de la colonne), jamais minuscule
+			const sc = Math.max(0.22, Math.min(0.4167, dispo / (w * prop)));
+			r.style.setProperty('--sc0', sc.toFixed(4));
+			r.style.setProperty('--ox0', ((pb.width - w * sc) / 2).toFixed(1) + 'px');
+			r.style.setProperty('--oy0', (hb + marge + Math.max(0, dispo - w * prop * sc) / 2).toFixed(1) + 'px');
+		};
+		ajustaCarta();
+		const roCarta = new ResizeObserver(ajustaCarta);
+		if (hautTexte) roCarta.observe(hautTexte);
+		roCarta.observe(plateau);
+		const barraOnglets = document.querySelector('.onglets-bas');
+		if (barraOnglets) roCarta.observe(barraOnglets);
+		telefon.addEventListener('change', ajustaCarta);
 		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
 		const DURADA_CAM = 1.7;
 		const PAUSA = 450; // ms : le temps marqué entre une course qui se pose et la suivante
@@ -745,8 +781,10 @@
 			const a = fila.shift();
 			if (!a) return;
 			const b = a.el.getBoundingClientRect();
-			// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres
-			if (b.bottom < 0 || b.top > innerHeight) {
+			// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres. Une
+			// tuile dont le haut est déjà sorti par le haut aussi : sa croissance ne se lirait plus (au téléphone, lancé
+			// avec élan, elle grandissait une fois passée)
+			if (b.bottom < 0 || b.top > innerHeight || (telefon.matches && a.el.matches('.bloc') && b.top < 0)) {
 				a.net();
 				seguenta();
 				return;
@@ -801,8 +839,10 @@
 			for (const en of entradas) en.target.classList.toggle('joga', en.isIntersecting);
 		});
 		r.querySelectorAll('.fig-reseau').forEach((el) => ioFlux.observe(el));
-		// une tuile qui sort de l'écran avant la fin de son dessin se pose aussitôt dans son état final (hors de la vue,
-		// sans mouvement) et ne fait plus attendre la suivante : toujours une seule chose qui bouge
+		// une apparition qui sort de l'écran avant sa fin se pose aussitôt dans son état final (hors de la vue, sans
+		// mouvement) et ne fait plus attendre la suivante : toujours une seule chose qui bouge. (Toutes, depuis le
+		// 2026-12-05 : au téléphone, lancé avec élan, les chiffres retenaient la file et la tuile suivante grandissait
+		// une fois passée.)
 		const ioSortida = new IntersectionObserver((entradas) => {
 			for (const en of entradas) {
 				if (en.isIntersecting) continue;
@@ -813,11 +853,11 @@
 				if (!fila.some((a) => a.el === en.target)) ioSortida.unobserve(en.target);
 			}
 		});
-		const io = new IntersectionObserver(
-			(entradas) => {
+		/** @param {IntersectionObserverEntry[]} entradas @param {IntersectionObserver} obs */
+		const surEntrada = (entradas, obs) => {
 				for (const en of entradas) {
 					if (!en.isIntersecting) continue;
-					io.unobserve(en.target);
+					obs.unobserve(en.target);
 					let d = DURADAS.find(([sel]) => en.target.matches(sel))?.[1] ?? 900;
 					// une scène dure jusqu'à son dernier mot ou trait : titre 0,8 s, puis la lecture sur 1,4 s, puis 0,6 s
 					const sc = en.target.matches('.scene') ? en.target : en.target.querySelector('.scene');
@@ -830,12 +870,15 @@
 						d = Math.max(d, Math.round((t0 + Math.max((Math.max(0, ...ks) / n) * 1.4 + 0.65, fi + 0.1)) * 1000));
 					}
 					planifica(en.target, d);
-					if (en.target.matches('.bloc')) ioSortida.observe(en.target);
+					ioSortida.observe(en.target);
 				}
-			},
-			{ rootMargin: '0px 0px -15% 0px' }
-		);
-		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => io.observe(el));
+			};
+		const io = new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -15% 0px' });
+		// Au téléphone, une tuile attend d'être bien entrée (son haut aux trois cinquièmes de l'écran) pour grandir : à
+		// 15 % du bas, on n'en voyait que la lisière, cachée par la barre d'onglets, et la bande paraissait arrivée d'un
+		// coup (Romain, 2026-12-05)
+		const ioBloc = telefon.matches ? new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -40% 0px' }) : io;
+		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => (sel === '.bloc' ? ioBloc : io).observe(el));
 		return () => {
 			removeEventListener('scroll', surDefil);
 			removeEventListener('resize', surTalha);
@@ -850,6 +893,9 @@
 			clearTimeout(cam.minuta);
 			clearTimeout(minuta);
 			io.disconnect();
+			ioBloc.disconnect();
+			roCarta.disconnect();
+			telefon.removeEventListener('change', ajustaCarta);
 			ioSortida.disconnect();
 			ioFlux.disconnect();
 			ioBandel?.disconnect();
