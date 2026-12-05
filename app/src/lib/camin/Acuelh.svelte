@@ -13,7 +13,12 @@
 	import { PÒRTAS, UNITATS_TEULAS } from './escenas.js';
 	import { T } from './textes.js';
 	import { mesurar } from './mesura.js';
-	import { choisirPorte } from './progression.svelte.js';
+	import { onMount } from 'svelte';
+	import { choisirPorte, demarrerProgression } from './progression.svelte.js';
+
+	// lire d'abord la mémoire de l'appareil : sinon, choisir une porte après un
+	// rechargement de cette page écraserait les leçons déjà faites
+	onMount(demarrerProgression);
 
 	// la porte ouverte : 0, aucune ; sinon le rang de la tuile (1 à 5)
 	let etat = $state(0);
