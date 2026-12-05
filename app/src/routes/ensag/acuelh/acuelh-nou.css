@@ -15,6 +15,7 @@
 @keyframes acn-masque{from{transform:translateY(125%)}to{transform:none}}
 @keyframes acn-fond-in{from{opacity:0}to{opacity:1}}
 @keyframes acn-apparait{from{opacity:0}to{opacity:1}}
+@keyframes acn-flux{0%,100%{opacity:.32}6%{opacity:1}20%{opacity:.32}}
 @keyframes acn-alluma{from{transform:scale(.28);opacity:.55}to{transform:scale(1);opacity:1}}
 @keyframes acn-creis{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes acn-entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -173,7 +174,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	/* ——— II. Mots d'oc : les mots posés (choix de Romain, 2026-12-04) : sur plusieurs lignes, centrés, la traduction
 	   dessous ; un filet fin entre deux mots d'une même ligne, jamais en début de ligne (le script repère les débuts de
 	   ligne : classe debut ; sans script, pas de filet). Pas de mouvement pour l'instant. ——— */
-	.bandeau{border-top:1px solid var(--filet);padding:clamp(2.5rem,6vw,5.5rem) 0}
+	/* le ciel (fonction cel de la page) : une toile fixe, au-dessus de la carte qui s'en va, sous la bande des mots */
+	.cel{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+	.bandeau{position:relative;z-index:1;border-top:1px solid var(--filet);padding:clamp(2.5rem,6vw,5.5rem) 0}
 	.bandeau-rail{--gb:clamp(1.8rem,4vw,4.5rem);display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:clamp(1.6rem,3.2vw,2.8rem) var(--gb);max-width:84rem;margin:0 auto;padding:0 var(--marge);list-style:none}
 	.bm{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font-family:"Limelight",serif;font-size:clamp(1.9rem,3.6vw,4.2rem);line-height:1.05;color:var(--encre)}
 	.bm small{font-family:"Luciole",sans-serif;font-size:clamp(.85rem,.9vw,1rem);line-height:1.35;color:var(--encre2);font-style:italic;margin-top:.35rem}
@@ -190,7 +193,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 
 	/* ——— III. Qui : le manifeste ——— */
 	.manifeste{padding:clamp(1.5rem,4vw,3.5rem) var(--marge) clamp(4rem,10vw,9rem)}
-	.manifeste h2{font-size:clamp(1.3rem,2vw,1.9rem);margin-bottom:clamp(2rem,5vw,4.5rem)}
+	/* le titre une fois et demie plus grand (Romain, 2026-12-05 : « un peu plus visible ») : 45,6 px à 1830 px, 31 px au téléphone */
+	.manifeste h2{font-size:clamp(1.95rem,3vw,2.85rem);margin-bottom:clamp(2rem,5vw,4.5rem)}
 	.manifeste-cors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.46fr);gap:clamp(2rem,6vw,7rem);align-items:center}
 	.m-texte{font-family:"Limelight",serif;font-size:clamp(1.9rem,4.5vw,4.9rem);line-height:1.12;text-wrap:pretty}
 	.m-texte .cle{color:var(--mot-gros)}
@@ -261,7 +265,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	/* 03 : la carte reliée, en brique sur l'ocre ; le contour crème la détache (brique et ocre ont la même clarté) */
 	.fig-reseau .silh{transform-box:fill-box}
 	.fig-reseau .silh path{fill:var(--b3-carte);stroke:var(--b3-carte);stroke-width:1.6px;stroke-linejoin:round}
-	.fig-reseau .ligam{fill:none;stroke:var(--b3-trait);stroke-width:2.2px;stroke-linecap:round}
+	/* les liens : de petits points blancs le long de chaque arc (fabrica-ligams.mjs) ; fixes sans animation */
+	.fig-reseau .ligam circle{fill:var(--b3-trait);opacity:.7}
+	@media (max-width:820px){.fig-reseau .ligam circle{r:4px}}
 	.fig-reseau .vila{fill:var(--b3-vila);stroke:var(--b3-vila-bord);stroke-width:1.7px;transform-box:fill-box;transform-origin:center}
 	@media (max-width:820px){.bloc{grid-template-columns:minmax(0,1fr);min-height:0;gap:2.5rem}.bloc>*{min-width:0}.bloc-fig{width:100%;max-width:20rem;justify-self:start}.bloc-fig.fig-reseau{max-width:100%}.portes{grid-template-columns:1fr}}
 
@@ -467,6 +473,10 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			.bloc:not(.vu) :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){transform:scale(0)}
 			.bloc.vu .fig-croix :is(.seg,.arc,.but){animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
 			.bloc.vu .fig-reseau .ligam{animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
+			/* puis le flux : les points s'allument l'un après l'autre, d'une ville à l'autre, lentement ; chaque lien a sa phase
+			   (--o), plusieurs à la fois ; opacité seulement ; à l'arrêt hors de l'écran (.joga, posé par la page) */
+			.fig-reseau .ligam circle{opacity:.32;animation:acn-flux 5.4s linear calc(var(--i) * .11s + var(--o)) infinite;animation-play-state:paused}
+			.fig-reseau.joga .ligam circle{animation-play-state:running}
 			.bloc.vu .fig-croix .pt:not(.off){animation:acn-alluma var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
 			.bloc.vu :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){animation:acn-creis var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
 			/* les chiffres : le filet se tire, puis le nombre, puis sa phrase et sa source ; pas de décompte */

@@ -77,13 +77,148 @@
 		const plegaFilets = filets();
 		// les animations : seulement si le CSS les joue (même condition que sa « Version animée »)
 		const plegaAnim = reduit || !matchMedia('(prefers-reduced-motion: no-preference)').matches ? () => {} : animacions();
+		const plegaCel = cel(() => reduit || !matchMedia('(prefers-reduced-motion: no-preference)').matches);
 		return () => {
 			plegaFilets();
 			plegaAnim();
+			plegaCel();
 			html.classList.remove('acn-rub', 'acn-vt');
 			delete html.dataset.acuelhVisita;
 		};
 	});
+
+	// ——— Le ciel : les étoiles des villages quittent la carte et restent derrière la bande des mots ———
+	// (Romain, 2026-12-05 : garder un ciel étoilé de la carte à la bande, comme sur l'accueil public, lib/acuelh/motor.js)
+	// Quand la carte s'en va, ses 304 étoiles (.e1, .e2, .e3 de carta.svg) se détachent et s'écartent en douceur
+	// jusqu'à leur place dans le ciel, toujours de l'écran ; elles y restent, petites, blanches, au fond, derrière la
+	// bande des mots (qui passe devant elles), et scintillent lentement (opacité). Le ciel ne déborde jamais sous la
+	// bande : il s'efface avec elle. Une toile fixe, dessinée seulement quand on la voit ; rien ailleurs.
+	// Mouvement réduit : pas d'envol ni de scintillement, les étoiles sont fixes et paraissent avec la bande.
+	// Thème clair : pas de ciel (des étoiles blanches sur fond clair ne se verraient pas), la carte garde ses étoiles.
+	/** @param {() => boolean} fixe */
+	function cel(fixe) {
+		const r = racina;
+		const cv = /** @type {HTMLCanvasElement | null} */ (r?.querySelector('canvas.cel') ?? null);
+		const plateau = r?.querySelector('.plateau');
+		const band = r?.querySelector('.bandeau');
+		const svg = /** @type {SVGSVGElement | null} */ (r?.querySelector('.carte-svg') ?? null);
+		const ctx = cv?.getContext('2d');
+		if (!r || !cv || !plateau || !band || !svg || !ctx) return () => {};
+		const paths = /** @type {SVGPathElement[]} */ ([...svg.querySelectorAll('.e1,.e2,.e3')]);
+		const base = paths.map((el) => +getComputedStyle(el).opacity || 1);
+		let graine = 11;
+		const aleat = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+		const borna = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+		// chaque étoile : sa place sur la carte (unités de carta.svg), sa place dans le ciel (fraction de l'écran :
+		// la carte étirée à tout l'écran et secouée, pour que le ciel garde l'écho de l'Occitanie), sa lumière
+		const estelas = paths.flatMap((el, i) => {
+			const gros = el.classList.contains('e1') ? 1.3 : el.classList.contains('e2') ? 1 : 0.8;
+			return [...(el.getAttribute('d') ?? '').matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({
+				i,
+				x: +m[1],
+				y: +m[2],
+				u: 0.03 + 0.94 * borna(+m[1] / 1000 + (aleat() - 0.5) * 0.3),
+				v: 0.04 + 0.92 * borna(+m[2] / 604 + (aleat() - 0.5) * 0.4),
+				a: 0.38 + aleat() * 0.45,
+				rc: (0.5 + aleat() * 0.5) * gros,
+				w: 0.35 + aleat() * 0.6,
+				f: aleat() * 6.3
+			}));
+		});
+		let W = 0;
+		let H = 0;
+		let raf = 0;
+		let actiu = false;
+		/** @type {number[]} demi-épaisseur des étoiles de la carte (unités) */
+		let rm = [];
+		const talha = () => {
+			const dpr = Math.min(devicePixelRatio || 1, 2);
+			W = innerWidth;
+			H = innerHeight;
+			cv.width = Math.round(W * dpr);
+			cv.height = Math.round(H * dpr);
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		};
+		const sombre = () => {
+			const m = getComputedStyle(r).backgroundColor.match(/\d+(\.\d+)?/g)?.map(Number) ?? [0, 0, 0];
+			return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2] < 110;
+		};
+		/** @param {number} k */
+		const opacCarta = (k) => paths.forEach((el, i) => (el.style.opacity = k >= 1 ? '' : String(k * base[i])));
+		/** @param {number} t */
+		const image = (t) => {
+			raf = 0;
+			const f = fixe();
+			const pr = plateau.getBoundingClientRect();
+			const bas = band.getBoundingClientRect().bottom;
+			// p : la part du départ de la carte (0 : elle est encore là ; 1 : partie aux trois quarts d'un écran)
+			const p = borna(-pr.top / (H * 0.75));
+			const vist = p > 0 && bas > 0 && sombre();
+			opacCarta(vist ? (f ? 1 - p : 1 - borna(p * 6)) : 1);
+			if (!vist) {
+				if (actiu) {
+					actiu = false;
+					ctx.clearRect(0, 0, W, H);
+					cv.style.visibility = 'hidden';
+				}
+				return;
+			}
+			if (!actiu) {
+				actiu = true;
+				cv.style.visibility = '';
+				rm = paths.map((el) => (parseFloat(getComputedStyle(el).strokeWidth) || 4) / 2);
+			}
+			ctx.clearRect(0, 0, W, H);
+			const e = f ? 1 : p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+			const m = e < 1 ? svg.getScreenCTM() : null;
+			const s = t / 1000;
+			for (const q of estelas) {
+				let x = q.u * W;
+				let y = q.v * H;
+				let rad = q.rc;
+				let al = q.a * (1 - 0.45 * e * (0.5 + 0.5 * Math.sin(s * q.w + q.f)));
+				let g = 255;
+				let b = 255;
+				if (m) {
+					const mx = m.a * q.x + m.c * q.y + m.e;
+					const my = m.b * q.x + m.d * q.y + m.f;
+					x = mx + (x - mx) * e;
+					y = my + (y - my) * e;
+					rad = rm[q.i] * m.a + (rad - rm[q.i] * m.a) * e;
+					al = base[q.i] + (al - base[q.i]) * e;
+					g = 175 + 80 * e;
+					b = 52 + 203 * e;
+				}
+				if (f) al *= p;
+				// le ciel s'arrête au bas de la bande, en fondu
+				al *= borna((bas - y) / 70);
+				if (al < 0.02) continue;
+				ctx.fillStyle = `rgba(255,${g | 0},${b | 0},${al.toFixed(3)})`;
+				ctx.beginPath();
+				ctx.arc(x, y, rad, 0, 6.2832);
+				ctx.fill();
+			}
+			if (!f) raf = requestAnimationFrame(image);
+		};
+		const demanda = () => {
+			if (!raf) raf = requestAnimationFrame(image);
+		};
+		const surTalha = () => {
+			talha();
+			demanda();
+		};
+		talha();
+		cv.style.visibility = 'hidden';
+		demanda();
+		addEventListener('scroll', demanda, { passive: true });
+		addEventListener('resize', surTalha);
+		return () => {
+			removeEventListener('scroll', demanda);
+			removeEventListener('resize', surTalha);
+			cancelAnimationFrame(raf);
+			opacCarta(1);
+		};
+	}
 
 	// ——— Le bandeau : un filet entre deux mots d'une même ligne, jamais en début de ligne ———
 	function filets() {
@@ -158,9 +293,16 @@
 		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
 		const DURADA_CAM = 1.7;
 		const PAUSA = 450; // ms : le temps marqué entre une course qui se pose et la suivante
+		// Défilement rapide (Romain, 2026-12-05 : « afficher les dialectes rapidement plutôt que de faire un freeze ») :
+		// quand les étapes s'enchaînent vite (moins de RAPIDA_MS entre deux, ou plusieurs d'un coup), la caméra part tout
+		// de suite, sans attente ni pause, en une course plus courte, et le parler s'allume sans attendre qu'elle se pose.
+		const DURADA_RAPIDA = 0.85;
+		const RAPIDA_MS = 450; // à la molette posée (un cran toutes les 0,1 à 0,2 s) les étapes viennent toutes les 0,5 à 1,2 s
+		const RAPIDA_SUITA_MS = 700; // juste après une course rapide, le parler s'allume encore tout de suite
+		const RAPIDA_HAUT_MS = 700; // au sortir du haut (étapes 0 et 1), plus large : la caméra y attend le départ du haut
 		/** @typedef {[number, number, number]} Cadratge échelle, décalage x, décalage y (px) */
 		/** @typedef {[number, number, number, number, number, number]} Coef */
-		/** @typedef {{ t0: number, c: Coef[], id: number, fi: Cadratge }} Plan */
+		/** @typedef {{ t0: number, c: Coef[], id: number, fi: Cadratge, D: number }} Plan */
 		const cam = {
 			/** @type {Cadratge} */ x: [1, 0, 0],
 			/** @type {Cadratge} */ v: [0, 0, 0],
@@ -187,9 +329,9 @@
 		/** une trajectoire sur un axe, de x0 (vitesse v0, accélération a0) à x1, posée à vitesse nulle ; tol : dépassement
 		 * toléré (invisible). Un élan qui ferait dépasser la cible davantage est réduit juste ce qu'il faut (jamais de rebond,
 		 * jamais de vitesse coupée d'un coup).
-		 * @param {number} x0 @param {number} v0 @param {number} a0 @param {number} x1 @param {number} tol @returns {Coef} */
-		const coef = (x0, v0, a0, x1, tol) => {
-			const D = DURADA_CAM;
+		 * @param {number} x0 @param {number} v0 @param {number} a0 @param {number} x1 @param {number} tol @param {number} D durée (s)
+		 * @returns {Coef} */
+		const coef = (x0, v0, a0, x1, tol, D) => {
 			const d = x1 - x0;
 			/** @type {Coef} */
 			let c = [x0, 0, 0, 10 * d, -15 * d, 6 * d];
@@ -242,7 +384,7 @@
 		const estat = (ara) => {
 			const p = cam.plan;
 			if (!p) return 1;
-			const D = DURADA_CAM;
+			const D = p.D;
 			const u = Math.min(1, Math.max(0, (ara - p.t0) / 1000 / D));
 			for (let i = 0; i < 3; i++) {
 				const [x, v, a] = val(p.c[i], u);
@@ -280,14 +422,15 @@
 			if (u >= 1) arrèsta();
 			else cam.raf = requestAnimationFrame(imatge);
 		};
-		/** une trajectoire vers le cadrage de l'étape, depuis l'état du moment */
-		const part = () => {
+		/** une trajectoire vers le cadrage de l'étape, depuis l'état du moment @param {boolean} [rapida] course courte */
+		const part = (rapida = false) => {
 			cam.minuta = 0;
 			if (!svg) return;
 			const ara = performance.now();
 			estat(ara);
 			const fi = cadratge();
-			cam.plan = { t0: ara, id: cam.id, fi, c: [0, 1, 2].map((i) => coef(cam.x[i], cam.v[i], cam.a[i], fi[i], i ? innerWidth * 0.006 : fi[0] * 0.006)) };
+			const D = rapida ? duradaRapida : DURADA_CAM;
+			cam.plan = { t0: ara, id: cam.id, fi, D, c: [0, 1, 2].map((i) => coef(cam.x[i], cam.v[i], cam.a[i], fi[i], i ? innerWidth * 0.006 : fi[0] * 0.006, D)) };
 			cam.bolega = true;
 			if (!cam.raf) cam.raf = requestAnimationFrame(imatge);
 		};
@@ -299,8 +442,9 @@
 			cam.a = [0, 0, 0];
 			pausa(cam.x);
 		};
-		/** après le changement d'étape : vers le nouveau cadrage @param {number} dc attente au départ (s) @param {boolean} sensMoviment */
-		const vira = (dc, sensMoviment) => {
+		/** après le changement d'étape : vers le nouveau cadrage @param {number} dc attente au départ (s) @param {boolean} sensMoviment
+		 * @param {boolean} [rapida] défilement rapide : départ immédiat, course courte */
+		const vira = (dc, sensMoviment, rapida = false) => {
 			cam.id++;
 			cam.arribat = false;
 			cam.nomsArribats = false;
@@ -316,6 +460,12 @@
 				return;
 			}
 			const p = cam.plan;
+			if (rapida) {
+				if (cam.bolega && p && distància(p.fi, cadratge()) < 0.006) p.id = cam.id;
+				else if (!cam.bolega && distància(cam.x, cadratge()) < 4e-4) arrèsta();
+				else part(true);
+				return;
+			}
 			if (cam.bolega && p) {
 				// déjà en route vers ce cadrage (aller-retour d'étape) : elle garde sa course
 				if (distància(p.fi, cadratge()) < 0.006) p.id = cam.id;
@@ -334,6 +484,11 @@
 		};
 
 		let finHaut = 0; // fin du départ (ou du retour) du haut de page et des limites
+		let darrierCambi = -1e9; // instant du dernier changement d'étape (défilement rapide)
+		// la course rapide dure trois fois l'écart entre les deux derniers changements (0,85 à 1,7 s) : la caméra ne touche
+		// jamais au but avant l'étape suivante, donc ne marque pas d'arrêt (molette au téléphone, un cran toutes les 0,1 s)
+		let duradaRapida = DURADA_RAPIDA;
+		let enRapida = false;
 		/** @param {number} k */
 		const posa = (k) => {
 			const ara = performance.now();
@@ -348,6 +503,14 @@
 			if (k >= 2) dc = Math.max(dc, (finHaut - ara) / 1000);
 			if (k === 0 && ancian >= 2) dh = dc + 1.15;
 			if (k === 0 && ancian >= 1) finHaut = ara + (dh + 1.6) * 1000;
+			const ecart = ara - darrierCambi;
+			const rapida = ancian >= 0 && (Math.abs(k - ancian) >= 2 || ecart < (ancian <= 1 ? RAPIDA_HAUT_MS : RAPIDA_MS));
+			// le parler s'allume tout de suite en course rapide, et encore à l'étape qui la suit de près (dernier cran)
+			const tot = rapida || (enRapida && ecart < RAPIDA_SUITA_MS);
+			enRapida = rapida;
+			duradaRapida = ecart < RAPIDA_HAUT_MS ? Math.min(DURADA_CAM, Math.max(DURADA_RAPIDA, (ecart * 3) / 1000)) : DURADA_RAPIDA;
+			darrierCambi = ara;
+			if (rapida) dc = 0;
 			r.style.setProperty('--dc', dc.toFixed(2) + 's');
 			r.style.setProperty('--dh', dh.toFixed(2) + 's');
 			tèn();
@@ -377,9 +540,11 @@
 				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
 				fin = Math.max(fin, performance.now() + 800);
 			};
-			vira(dc, !r.classList.contains('pret'));
+			// défilement rapide : le parler et son texte tout de suite (la caméra les repose en arrivant)
+			if (tot && r.classList.contains('pret')) cam.arribada?.();
+			vira(dc, !r.classList.contains('pret'), rapida);
 			// le geste finit quand le texte de l'étape est entré ; l'arrivée de la caméra peut le prolonger
-			fin = Math.max(fin, ara + Math.max(DURADA_ETAPA, (dc + DURADA_CAM + 0.75) * 1000));
+			fin = Math.max(fin, ara + Math.max(rapida ? 0 : DURADA_ETAPA, (dc + (rapida ? duradaRapida : DURADA_CAM) + 0.75) * 1000));
 		};
 		const mesura = () => {
 			raf = 0;
@@ -532,6 +697,11 @@
 			);
 			ioBandel.observe(bd);
 		}
+		// le flux des liens de la carte 03 ne tourne que sur l'écran (rien ne bouge hors de la vue)
+		const ioFlux = new IntersectionObserver((entradas) => {
+			for (const en of entradas) en.target.classList.toggle('joga', en.isIntersecting);
+		});
+		r.querySelectorAll('.fig-reseau').forEach((el) => ioFlux.observe(el));
 		// une tuile qui sort de l'écran avant la fin de son dessin se pose aussitôt dans son état final (hors de la vue,
 		// sans mouvement) et ne fait plus attendre la suivante : toujours une seule chose qui bouge
 		const ioSortida = new IntersectionObserver((entradas) => {
@@ -582,6 +752,7 @@
 			clearTimeout(minuta);
 			io.disconnect();
 			ioSortida.disconnect();
+			ioFlux.disconnect();
 			ioBandel?.disconnect();
 			ban?.plega();
 		};
@@ -936,6 +1107,9 @@
 				</div>
 			</div>
 		</section>
+
+		<!-- le ciel : les étoiles de la carte s'envolent derrière la bande des mots (fonction cel) -->
+		<canvas class="cel" aria-hidden="true"></canvas>
 
 		<!-- II. Mots d'oc : les mots posés, la traduction dessous ; le mot français d'usage devient le mot occitan (bandel) -->
 		<section class="bandeau" data-id="bandeau" aria-label={BANDEL.titol} lang="oc">
