@@ -15,7 +15,8 @@
 //     proprietaire: null | id du compte }      le compte auquel elle est rattachée
 // (« majs » et « proprietaire » sont arrivés avec le lot 2, « jours » avec le
 // cumul du 2026-12-05 : une progression plus ancienne qui ne les a pas se
-// relit sans peine. « jours » reste sur l'appareil : la base ne le connaît pas.)
+// relit sans peine. Les jours vont aussi au compte, un mois par ligne : voir
+// « Les jours d'étude au compte » plus bas.)
 import { CONTENUS, contenuDe } from './escenas.js';
 import { aRevoir, jourLocal } from '#lib/carnet/regles.js';
 
@@ -223,7 +224,61 @@ export function versLignes(p) {
 	if (estTexteDate(p.majs?.sons)) lignes.push({ clau: 'sons', valor: !!p.sons, maj: versDate(p.majs.sons) });
 	for (const [cle, date] of Object.entries(p.lecons ?? {})) if (CLE_LECON.test(cle) && estTexteDate(date)) lignes.push({ clau: `lecon:${cle}`, valor: versDate(date), maj: versDate(date) });
 	for (const [u, d] of Object.entries(p.defis ?? {})) if (CLE_UNITAT.test(u) && defiBienForme(d)) lignes.push({ clau: `defi:${u}`, valor: { niveau: d.niveau, etat: d.etat, date: versDate(d.date) }, maj: versDate(d.date) });
+	lignes.push(...lignesJours(p.jours));
 	return lignes;
+}
+
+// --- Les jours d'étude au compte (2026-12-05, migration supabase-camin-jours.sql) :
+// une ligne par mois, « jours:2026-12 », dont la valeur est un nombre entier où le
+// bit du jour j (de 0 à 30) dit « étudié le jour j + 1 » : 12 lignes par an, 4 à 10
+// octets chacune. Contrairement aux autres éléments, les jours ne s'écrasent
+// pas : deux appareils qui ont noté chacun leurs jours se rejoignent par UNION
+// (un jour étudié reste étudié, sur le compte comme sur chaque appareil).
+const MOIS = /^20[2-9]\d-(0[1-9]|1[0-2])$/;
+const MASQUE_MAX = 2147483647; // 2^31 - 1 : les 31 bits d'un mois
+
+/** Le nombre dont les bits disent les jours étudiés du mois (« 2026-12 »). */
+export function masqueDuMois(jours, mois) {
+	let masque = 0;
+	for (const j of jours ?? []) if (jourBienForme(j) && j.startsWith(`${mois}-`)) masque |= 1 << (Number(j.slice(8, 10)) - 1);
+	return masque;
+}
+
+/** Les jours (« 2026-12-05 ») que dit le nombre d'un mois. */
+export function joursDuMasque(mois, masque) {
+	const jours = [];
+	for (let b = 0; b < 31; b++) if (masque & (1 << b)) jours.push(`${mois}-${String(b + 1).padStart(2, '0')}`);
+	return jours.filter(jourBienForme);
+}
+
+/** Une ligne de la table pour un mois : sa date de changement est son dernier jour étudié (même contenu, même ligne). */
+function ligneJours(mois, masque) {
+	const dernier = joursDuMasque(mois, masque).at(-1);
+	return { clau: `jours:${mois}`, valor: masque, maj: `${dernier}T12:00:00.000Z` };
+}
+
+/** Les lignes des jours d'étude, une par mois qui a au moins un jour. */
+export function lignesJours(jours) {
+	const mois = [...new Set(fusionJours(jours).map((j) => j.slice(0, 7)))];
+	return mois.map((m) => ligneJours(m, masqueDuMois(jours, m))).filter((l) => l.valor > 0);
+}
+
+const estLigneJours = (l) => typeof l?.clau === 'string' && l.clau.startsWith('jours:');
+const masqueValable = (v) => Number.isInteger(v) && v >= 1 && v <= MASQUE_MAX;
+
+/**
+ * Avant d'envoyer des lignes de jours, les unit à ce que le compte a déjà pour
+ * ces mois : envoyer le mois de cet appareil seul effacerait les jours notés
+ * ailleurs. `lignesCompte` : les lignes lues dans le compte pour ces mois.
+ */
+export function unirAvecCompte(lignes, lignesCompte) {
+	const compte = new Map((Array.isArray(lignesCompte) ? lignesCompte : []).filter((c) => estLigneJours(c) && masqueValable(c.valor)).map((c) => [c.clau, c.valor]));
+	return lignes.map((l) => {
+		if (!estLigneJours(l)) return l;
+		const mois = l.clau.slice(6);
+		if (!MOIS.test(mois) || !masqueValable(l.valor)) return l;
+		return ligneJours(mois, l.valor | (compte.get(l.clau) ?? 0));
+	});
 }
 
 /**
@@ -242,7 +297,8 @@ function relireLignes(lignes, maintenant) {
 			(clau === 'porte' && PORTES.includes(valor)) ||
 			(clau === 'sons' && typeof valor === 'boolean') ||
 			(genre === 'lecon' && CLE_LECON.test(cle ?? '') && estTexteDate(valor)) ||
-			(genre === 'defi' && CLE_UNITAT.test(cle ?? '') && defiBienForme(valor));
+			(genre === 'defi' && CLE_UNITAT.test(cle ?? '') && defiBienForme(valor)) ||
+			(genre === 'jours' && MOIS.test(cle ?? '') && masqueValable(valor));
 		if (valable) bonnes[clau] = { clau, valor, maj: versDate(Math.min(Date.parse(l.maj), +maintenant)) };
 	}
 	return bonnes;
@@ -256,6 +312,7 @@ function depuisLignes(lignes) {
 			p[clau] = valor;
 			p.majs[clau] = maj;
 		} else if (genre === 'lecon') p.lecons[cle] = valor;
+		else if (genre === 'jours') p.jours = fusionJours(p.jours, joursDuMasque(cle, valor));
 		else p.defis[cle] = { niveau: valor.niveau, etat: valor.etat, date: valor.date };
 	}
 	return p;
@@ -271,16 +328,27 @@ export function fusionnerProgression(p, lignes, maintenant = new Date()) {
 	const compte = relireLignes(lignes, maintenant);
 	const jointes = { ...compte };
 	const aEnvoyer = [];
-	for (const l of versLignes(p)) {
+	// les jours que disent les dates de l'appareil, que le compte peut remplacer par de plus récentes, restent notés
+	const local = { ...p, jours: fusionJours(p.jours ?? [], joursDesDates(p)) };
+	for (const l of versLignes(local)) {
 		const c = compte[l.clau];
-		if (!c || new Date(l.maj) > new Date(c.maj)) {
+		if (estLigneJours(l)) {
+			// les jours se rejoignent par union, la date ne décide pas
+			const union = l.valor | (c?.valor ?? 0);
+			if (union !== (c?.valor ?? 0)) {
+				const ligne = ligneJours(l.clau.slice(6), union);
+				jointes[l.clau] = ligne;
+				aEnvoyer.push(ligne);
+			}
+		} else if (!c || new Date(l.maj) > new Date(c.maj)) {
 			jointes[l.clau] = l;
 			aEnvoyer.push(l);
 		}
 	}
-	// les jours d'étude ne passent pas par le compte : ceux de l'appareil restent, y compris
-	// ceux que disaient des dates de l'appareil que le compte vient de remplacer par de plus récentes
-	return { progression: { ...depuisLignes(jointes), jours: fusionJours(p.jours ?? [], joursDesDates(p)) }, aEnvoyer };
+	const progression = depuisLignes(jointes);
+	// un jour après aujourd'hui (horloge en avance, ligne du compte trafiquée) n'est pas un jour d'étude
+	progression.jours = progression.jours.filter((j) => j <= jourLocal(maintenant));
+	return { progression, aEnvoyer };
 }
 
 /** Les lignes qui ont changé d'une progression à l'autre (à envoyer au compte après un geste). */
