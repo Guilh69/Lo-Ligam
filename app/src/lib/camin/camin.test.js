@@ -366,7 +366,9 @@ describe('progression : le compte (lot 2)', () => {
 		expect(versLignes(p)).toEqual([
 			{ clau: 'porte', valor: 'parli', maj: J1.toISOString() },
 			{ clau: 'lecon:1.2', valor: J2.toISOString(), maj: J2.toISOString() },
-			{ clau: 'defi:1', valor: { niveau: 'mot', etat: 'passe', date: J2.toISOString() }, maj: J2.toISOString() }
+			{ clau: 'defi:1', valor: { niveau: 'mot', etat: 'passe', date: J2.toISOString() }, maj: J2.toISOString() },
+			// les jours d'étude : une ligne par mois, un bit par jour (le 6 décembre : le bit 5, soit 32)
+			{ clau: 'jours:2026-12', valor: 32, maj: '2026-12-06T12:00:00.000Z' }
 		]);
 		// les sons restés comme au départ ne partent pas ; une clé hors des règles de la base non plus
 		expect(versLignes(progressionVide())).toEqual([]);
@@ -385,7 +387,7 @@ describe('progression : le compte (lot 2)', () => {
 		const { progression, aEnvoyer } = fusionnerProgression(ici, []);
 		expect(progression.lecons).toEqual(ici.lecons);
 		expect(progression.porte).toBe('arribat');
-		expect(aEnvoyer.map((l) => l.clau)).toEqual(['porte', 'lecon:1.1']);
+		expect(aEnvoyer.map((l) => l.clau)).toEqual(['porte', 'lecon:1.1', 'jours:2026-12']);
 	});
 
 	it('deux appareils : les leçons s’additionnent, la porte la plus récente gagne', () => {
@@ -395,13 +397,15 @@ describe('progression : le compte (lot 2)', () => {
 		expect(Object.keys(progression.lecons).sort()).toEqual(['1.1', '1.2', '1.3']);
 		expect(progression.porte).toBe('pais');
 		expect(progression.sons).toBe(false);
-		expect(aEnvoyer.map((l) => l.clau).sort()).toEqual(['lecon:1.3', 'porte']);
+		expect(aEnvoyer.map((l) => l.clau).sort()).toEqual(['jours:2026-12', 'lecon:1.3', 'porte']);
 	});
 
 	it('à égalité, rien ne repart : le compte a déjà la ligne', () => {
 		const ici = avecLeconFinie(progressionVide(), 1, 1, J1);
-		const { aEnvoyer } = fusionnerProgression(ici, [ligne('lecon:1.1', J1.toISOString(), J1)]);
+		const { aEnvoyer } = fusionnerProgression(ici, [ligne('lecon:1.1', J1.toISOString(), J1), ligne('jours:2026-12', 16, J1)]);
 		expect(aEnvoyer).toEqual([]);
+		// le compte n'a pas encore les jours : seuls les jours partent, pas la leçon
+		expect(fusionnerProgression(ici, [ligne('lecon:1.1', J1.toISOString(), J1)]).aEnvoyer.map((l) => l.clau)).toEqual(['jours:2026-12']);
 	});
 
 	it('les lignes abîmées du compte sont ignorées une à une', () => {
@@ -446,9 +450,9 @@ describe('progression : le compte (lot 2)', () => {
 		expect(lignesChangees(progression, geste)).toEqual([{ clau: 'porte', valor: 'pais', maj: new Date(J2.getTime() + 60000).toISOString() }]);
 	});
 
-	it('après un geste, seule la ligne touchée part au compte', () => {
+	it('après un geste, seule la ligne touchée part au compte (et le mois du jour d’étude)', () => {
 		const avant = avecLeconFinie(avecPorte(progressionVide(), 'parli', J1), 1, 1, J1);
-		expect(lignesChangees(avant, avecLeconFinie(avant, 1, 2, J2)).map((l) => l.clau)).toEqual(['lecon:1.2']);
+		expect(lignesChangees(avant, avecLeconFinie(avant, 1, 2, J2)).map((l) => l.clau)).toEqual(['lecon:1.2', 'jours:2026-12']);
 		expect(lignesChangees(avant, avecSons(avant, false, J2)).map((l) => l.clau)).toEqual(['sons']);
 		expect(lignesChangees(avant, avant)).toEqual([]);
 	});

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carnetVide, noter } from '#lib/carnet/regles.js';
-import { progressionVide, relire, avecJour, avecLeconFinie, avecDefi, fusionnerProgression, versLignes, jourBienForme, JOURS_MAX } from './progression.js';
+import { progressionVide, relire, avecJour, avecLeconFinie, avecDefi, fusionnerProgression, versLignes, jourBienForme, JOURS_MAX, joursDuMasque, lignesJours, masqueDuMois, unirAvecCompte } from './progression.js';
 import { REPOS_PAR_SEMAINE, bilanDouceur, consoliderJours, joursEtude, serieDouce } from './serie.js';
 
 // Des dates en heure locale (sans « Z ») : les règles comptent en jours locaux, comme le carnet.
@@ -116,20 +116,139 @@ describe('les jours d’étude : notés au geste, plus ceux que disent les dates
 	});
 });
 
-describe('les jours d’étude et le compte', () => {
-	it('ne passent pas par le compte : aucune ligne de plus, et l’appareil les garde à la jonction', () => {
-		const p = avecLeconFinie(progressionVide(), 1, 1, le('2026-12-07'));
-		expect(versLignes(p).map((l) => l.clau)).toEqual(['lecon:1.1']);
-		const { progression } = fusionnerProgression(p, []);
-		expect(progression.jours).toEqual(['2026-12-07']);
-		expect(fusionnerProgression(progressionVide(), null).progression.jours).toEqual([]);
+describe('les jours d’étude au compte : un mois par ligne, rejoints par union', () => {
+	const UID = '0b9e4f7a-1c2d-4e5f-8a9b-0c1d2e3f4a5b';
+	const MAJ = '2026-12-10T08:00:00+00:00';
+	const ligne = (clau, valor, maj = MAJ) => ({ clau, valor, maj });
+	const avec = (...jours) => jours.reduce((p, j) => avecJour(p, le(j)), progressionVide());
+
+	it('les bits : un jour par bit, le 31 est le dernier (2^31 - 1 au plus)', () => {
+		expect(masqueDuMois(['2026-12-05'], '2026-12')).toBe(16);
+		expect(masqueDuMois(['2026-12-01', '2026-12-05'], '2026-12')).toBe(17);
+		expect(masqueDuMois(['2026-12-31'], '2026-12')).toBe(1073741824);
+		const tous = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+		expect(masqueDuMois(tous, '2026-12')).toBe(2147483647);
+		expect(joursDuMasque('2026-12', 2147483647)).toEqual(tous);
+		// les jours d'un autre mois ou mal formés ne comptent pas
+		expect(masqueDuMois(['2026-11-30', '2026-12-32', 'abc'], '2026-12')).toBe(0);
 	});
-	it('une date de l’appareil remplacée par une plus récente du compte garde son jour', () => {
+	it('aller et retour : chaque jour de chaque mois se retrouve', () => {
+		for (const mois of ['2026-02', '2026-12', '2027-01']) {
+			for (let d = 1; d <= 28; d++) {
+				const jour = `${mois}-${String(d).padStart(2, '0')}`;
+				expect(joursDuMasque(mois, masqueDuMois([jour], mois)), jour).toEqual([jour]);
+			}
+		}
+		// un « 30 février » n'existe pas : le bit ne donne aucun jour
+		expect(joursDuMasque('2026-02', 1 << 29)).toEqual([]);
+	});
+	it('une ligne par mois qui a un jour, avec un nombre entier et une date qu’accepte la base', () => {
+		expect(lignesJours(['2026-12-05', '2026-12-07', '2027-01-31'])).toEqual([
+			{ clau: 'jours:2026-12', valor: 80, maj: '2026-12-07T12:00:00.000Z' },
+			{ clau: 'jours:2027-01', valor: 1073741824, maj: '2027-01-31T12:00:00.000Z' }
+		]);
+		expect(lignesJours([])).toEqual([]);
+		expect(lignesJours(['abc', '2026-02-31'])).toEqual([]);
+		const l = versLignes(avec('2026-12-05'));
+		expect(l.map((x) => x.clau)).toEqual(['jours:2026-12']);
+	});
+	// Les fichiers SQL sont hors de app/ : absents de l'image Docker du déploiement (contexte ./app), où seul le reste des essais tourne.
+	const SQL_JOURS = resolve(process.cwd(), '../supabase/supabase-camin-jours.sql');
+	it.skipIf(!existsSync(SQL_JOURS))('les lignes respectent exactement la règle de la base (supabase-camin-jours.sql)', () => {
+		const sql = readFileSync(SQL_JOURS, 'utf8');
+		const regle = new RegExp(sql.match(/clau ~ '([^']+)'/)[1]);
+		const base = readFileSync(resolve(process.cwd(), '../supabase/supabase-camin.sql'), 'utf8');
+		expect(new RegExp(base.match(/clau ~ '([^']+)'/)[1]).source).toBe(regle.source);
+		for (const l of lignesJours(['2020-01-01', '2026-12-05', '2099-12-31'])) {
+			expect(regle.test(l.clau), l.clau).toBe(true);
+			expect(Number.isInteger(l.valor) && l.valor >= 1 && l.valor <= 2147483647).toBe(true);
+			expect(l.valor).toBeLessThanOrEqual(2147483647);
+		}
+		for (const mauvaise of ['jours:2026-13', 'jours:2026-00', 'jours:1999-12', 'jours:2100-01', 'jours:2026-12;x', 'jours:26-12']) expect(regle.test(mauvaise), mauvaise).toBe(false);
+		// les anciennes clés restent permises
+		for (const bonne of ['porte', 'sons', 'lecon:1.1', 'lecon:49.20', 'defi:49']) expect(regle.test(bonne), bonne).toBe(true);
+		// et une seule instruction : la table n'est jamais sans contrôle
+		expect(sql.match(/^alter table/gim)).toHaveLength(1);
+	});
+	it('le compte rend les jours : après une déconnexion, ou sur un autre appareil, le cumul revient', () => {
+		const avantDeconnexion = avec('2026-12-03', '2026-12-04', '2026-12-05');
+		const lignes = versLignes(avantDeconnexion).map((l) => ({ ...l, maj: MAJ }));
+		// l'appareil repart de vide (déconnexion, autre appareil) : le compte rend les trois jours
+		const { progression, aEnvoyer } = fusionnerProgression(progressionVide(), lignes);
+		expect(progression.jours).toEqual(['2026-12-03', '2026-12-04', '2026-12-05']);
+		expect(aEnvoyer).toEqual([]);
+		expect(bilanDouceur(progression, carnetVide(), le('2026-12-05', '20:00:00'))).toMatchObject({ jours: 3, serie: 3 });
+	});
+	it('deux appareils : les jours s’additionnent par union, la date ne décide pas', () => {
+		const ici = avec('2026-12-05', '2026-12-07');
+		// le compte a le 1er et le 5 décembre (écrits PLUS TARD que les jours d'ici : une date récente n'efface rien)
+		const { progression, aEnvoyer } = fusionnerProgression(ici, [ligne('jours:2026-12', 17, '2099-01-01T00:00:00+00:00')], le('2026-12-10'));
+		expect(progression.jours).toEqual(['2026-12-01', '2026-12-05', '2026-12-07']);
+		expect(aEnvoyer).toEqual([{ clau: 'jours:2026-12', valor: 81, maj: '2026-12-07T12:00:00.000Z' }]);
+	});
+	it('le compte a déjà tous les jours de l’appareil : rien ne repart', () => {
+		const ici = avec('2026-12-05');
+		const { progression, aEnvoyer } = fusionnerProgression(ici, [ligne('jours:2026-12', 49)], le('2026-12-10'));
+		expect(aEnvoyer).toEqual([]);
+		expect(progression.jours).toEqual(['2026-12-01', '2026-12-05', '2026-12-06']);
+	});
+	it('les dates que le compte vient de remplacer par de plus récentes gardent leur jour, et partent au compte', () => {
 		const ici = avecLeconFinie(progressionVide(), 1, 1, le('2026-12-01'));
 		const compte = [{ clau: 'lecon:1.1', valor: le('2026-12-04').toISOString(), maj: le('2026-12-04').toISOString() }];
-		const { progression } = fusionnerProgression(ici, compte, le('2026-12-05'));
-		expect(progression.lecons['1.1']).toBe(le('2026-12-04').toISOString());
+		const { progression, aEnvoyer } = fusionnerProgression(ici, compte, le('2026-12-05'));
 		expect(progression.jours).toContain('2026-12-01');
+		expect(aEnvoyer.map((l) => l.clau)).toEqual(['jours:2026-12']);
+	});
+	it('les lignes de jours abîmées du compte sont ignorées', () => {
+		const abimees = [
+			ligne('jours:2026-13', 5),
+			ligne('jours:2026-12', 0),
+			ligne('jours:2026-12', 1.5),
+			ligne('jours:2026-12', 2147483648),
+			ligne('jours:2026-12', '17'),
+			ligne('jours:2026-12', [17]),
+			ligne('jours:1999-12', 5),
+			ligne('jours:2026-12', 5, 'jamais')
+		];
+		expect(fusionnerProgression(progressionVide(), abimees).progression.jours).toEqual([]);
+		expect(fusionnerProgression(progressionVide(), [ligne('jours:2026-12', 5)]).progression.jours).toEqual(['2026-12-01', '2026-12-03']);
+	});
+	it('un jour après aujourd’hui, venu du compte ou de l’appareil, n’entre pas dans la progression', () => {
+		const compte = [ligne('jours:2099-12', 5), ligne('jours:2026-12', 17)];
+		const { progression } = fusionnerProgression(avec('2026-12-05', '2027-03-01'), compte, le('2026-12-10'));
+		expect(progression.jours).toEqual(['2026-12-01', '2026-12-05']);
+	});
+	it('avant d’envoyer un mois, on l’unit à celui du compte : un appareil en retard n’efface rien', () => {
+		// cet appareil ne connaît que le 5 (16) ; le compte a déjà le 1er et le 6 (33) : on envoie leur union (49)
+		const [l] = unirAvecCompte([{ clau: 'jours:2026-12', valor: 16, maj: '2026-12-05T12:00:00.000Z' }], [{ clau: 'jours:2026-12', valor: 33 }]);
+		expect(l.valor).toBe(49);
+		expect(l.maj).toBe('2026-12-06T12:00:00.000Z');
+		// un mois que le compte n'a pas, ou une réponse abîmée : le mois de l'appareil part tel quel
+		expect(unirAvecCompte([{ clau: 'jours:2026-12', valor: 16, maj: '2026-12-05T12:00:00.000Z' }], [])[0].valor).toBe(16);
+		expect(unirAvecCompte([{ clau: 'jours:2026-12', valor: 16, maj: '2026-12-05T12:00:00.000Z' }], [{ clau: 'jours:2026-12', valor: 'x' }, null])[0].valor).toBe(16);
+		// les autres lignes ne bougent pas
+		const lecon = { clau: 'lecon:1.1', valor: 'x', maj: MAJ };
+		expect(unirAvecCompte([lecon], [])).toEqual([lecon]);
+	});
+	it('un jour étudié ne repart jamais en arrière : après chaque rencontre avec le compte, le cumul ne baisse pas', () => {
+		let appareil = avec('2026-12-01', '2026-12-02');
+		let compte = [];
+		const unir = () => {
+			const { progression, aEnvoyer } = fusionnerProgression(appareil, compte, le('2026-12-20'));
+			for (const l of aEnvoyer) compte = [...compte.filter((c) => c.clau !== l.clau), { ...l, maj: MAJ }];
+			return progression;
+		};
+		appareil = unir();
+		expect(appareil.jours).toHaveLength(2);
+		// une déconnexion vide l'appareil, le compte garde tout, la reconnexion rend tout
+		appareil = progressionVide();
+		appareil = unir();
+		expect(appareil.jours).toEqual(['2026-12-01', '2026-12-02']);
+		// un autre appareil note un jour ; celui-ci en note un autre ; ils se rejoignent
+		const autre = fusionnerProgression(avecJour(progressionVide(), le('2026-12-09')), compte, le('2026-12-20'));
+		for (const l of autre.aEnvoyer) compte = [...compte.filter((c) => c.clau !== l.clau), { ...l, maj: MAJ }];
+		appareil = unir();
+		expect(appareil.jours).toEqual(['2026-12-01', '2026-12-02', '2026-12-09']);
 	});
 });
 
