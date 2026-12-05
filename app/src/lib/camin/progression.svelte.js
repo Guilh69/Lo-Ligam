@@ -15,7 +15,7 @@ import { browser } from '$app/env';
 import { get } from 'svelte/store';
 import { supabase } from '#lib/supabaseClient.js';
 import { session, authReady } from '#lib/authStore.js';
-import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons, avecJour, fusionnerProgression, lignesChangees } from './progression.js';
+import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons, avecJour, fusionnerProgression, lignesChangees, unirAvecCompte } from './progression.js';
 import { surNotation } from '#lib/carnet/carnet.svelte.js';
 import { consoliderJours } from './serie.js';
 
@@ -55,8 +55,29 @@ function remplacer(suite) {
 
 async function envoyer(lignes, uid) {
 	if (!lignes.length) return true;
-	const { error } = await supabase.from(TABLE).upsert(lignes.map((l) => ({ user_id: uid, ...l })));
-	return !error;
+	// les jours d'étude (un mois par ligne) partent à part : si la base ne les accepte pas
+	// encore (migration supabase-camin-jours.sql pas appliquée), les leçons et les défis arrivent quand même
+	const jours = lignes.filter((l) => l.clau.startsWith('jours:'));
+	const autres = lignes.filter((l) => !l.clau.startsWith('jours:'));
+	let tout = true;
+	if (autres.length) {
+		const { error } = await supabase.from(TABLE).upsert(autres.map((l) => ({ user_id: uid, ...l })));
+		tout = !error;
+	}
+	if (jours.length) {
+		try {
+			// les jours se rejoignent par union : on lit ce que le compte a déjà pour ces mois,
+			// sinon le mois de cet appareil seul effacerait les jours notés ailleurs
+			const { data, error: lecture } = await supabase.from(TABLE).select('clau, valor').eq('user_id', uid).in('clau', jours.map((l) => l.clau));
+			if (lecture) return false;
+			const unies = unirAvecCompte(jours, data);
+			const { error } = await supabase.from(TABLE).upsert(unies.map((l) => ({ user_id: uid, ...l })));
+			tout = tout && !error;
+		} catch {
+			return false;
+		}
+	}
+	return tout;
 }
 
 // Rattache la progression au compte connecté, ou la détache à la déconnexion.
@@ -153,8 +174,8 @@ export const terminerLecon = (unitat, lecon) => appliquer(avecLeconFinie($state.
 export const noterDefi = (unitat, niveau, etat) => appliquer(avecDefi($state.snapshot(progression), unitat, niveau, etat));
 export const reglerSons = (actif) => appliquer(avecSons($state.snapshot(progression), actif));
 
-// Les jours d'étude (cumul et série douce) restent sur l'appareil : aucune ligne
-// du compte ne change, la base ne les connaît pas (voir serie.js).
+// Les jours d'étude (cumul et série douce, serie.js) vont au compte, un mois par
+// ligne « jours:2026-12 » (supabase-camin-jours.sql) ; `appliquer` les envoie comme le reste.
 /** Aujourd'hui compte comme un jour d'étude (une phrase vient d'être jugée, par exemple). */
 export function noterJour() {
 	const avant = $state.snapshot(progression);

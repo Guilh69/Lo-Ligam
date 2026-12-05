@@ -17,11 +17,15 @@
 -- compte »). Effacée avec le compte (on delete cascade, supabase-compte.sql).
 -- Relue par Rodrigo le 2026-12-05 (bornes des clés, forme des valeurs) ; à
 -- appliquer avec l'accord de Romain. Contrôle : verificacion-camin.sql.
+-- Les jours d'étude (« jours:2026-12 », un mois par ligne) sont arrivés le même
+-- jour : voir supabase-camin-jours.sql, qui met les deux règles ci-dessous à
+-- jour sur une table déjà créée ; ce fichier les donne déjà à jour pour une
+-- base neuve.
 
 create table if not exists public.camin_progression (
 	user_id uuid not null references auth.users (id) on delete cascade,
 	clau text not null check (
-		clau ~ '^(porte|sons|lecon:([1-9]|[1-4][0-9])\.([1-9]|1[0-9]|20)|defi:([1-9]|[1-4][0-9]))$'
+		clau ~ '^(porte|sons|lecon:([1-9]|[1-4][0-9])\.([1-9]|1[0-9]|20)|defi:([1-9]|[1-4][0-9])|jours:20[2-9][0-9]-(0[1-9]|1[0-2]))$'
 	),
 	valor jsonb not null check (pg_column_size(valor) <= 200),
 	maj timestamptz not null default now(),
@@ -31,6 +35,12 @@ create table if not exists public.camin_progression (
 		case
 			when clau = 'sons' then jsonb_typeof(valor) = 'boolean'
 			when clau like 'defi:%' then jsonb_typeof(valor) = 'object'
+			when clau like 'jours:%' then
+				case
+					when jsonb_typeof(valor) <> 'number' then false
+					when (valor #>> '{}') !~ '^[1-9][0-9]{0,9}$' then false
+					else (valor #>> '{}')::bigint <= 2147483647
+				end
 			else jsonb_typeof(valor) = 'string'
 		end
 	)
