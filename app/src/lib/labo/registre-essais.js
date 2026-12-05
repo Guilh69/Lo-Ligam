@@ -20,8 +20,8 @@ export const ESSAIS = [
 		choix: 'navigation-principe',
 		etat: 'actif',
 		pret: 'non',
-		raison: 'La nouvelle Lo parcors (charte §5quater) : un bouton, l’avancement en une ligne, les niveaux sans cases, le chemin replié sur la suite immédiate. Mêmes éléments modifiables et même chemin que /aprene.',
-		suppression: 'Quand Romain dit oui : le composant ParcorsPagina prend « unPas » par défaut sur /aprene (page.svelte), on retire le dossier routes/ensag/parcors et « /ensag/parcors » des deux listes ARMONIZADAS (app.html, ambianca.svelte.js).'
+		raison: 'La nouvelle Lo parcors (charte §5quater) : un bouton, l’avancement en une ligne, les niveaux sans cases, le chemin replié sur la suite immédiate. Mêmes éléments modifiables et même chemin que l’ancienne page, aux archives depuis le 2026-12-05 (/aprene/archius).',
+		suppression: 'Quand Romain dit oui : le composant ParcorsPagina prend « unPas » par défaut sur /aprene/archius (page.svelte), on retire le dossier routes/ensag/parcors et « /ensag/parcors » des deux listes ARMONIZADAS (app.html, ambianca.svelte.js).'
 	},
 	{
 		chemin: '/ensag/gabarits',
