@@ -28,13 +28,23 @@ export function progressionVide() {
 }
 
 const ID_COMPTE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CLE_LECON = /^[1-9]\d?\.[1-9]\d?$/;
-const CLE_UNITAT = /^[1-9]\d?$/;
+// les bornes de la base (supabase-camin.sql) : unités 1 à 49, leçons 1 à 20
+const CLE_UNITAT = /^([1-9]|[1-4]\d)$/;
+const CLE_LECON = /^([1-9]|[1-4]\d)\.([1-9]|1\d|20)$/;
+// une date au format ISO (celui du site et de la base), entre 2020 et 2100 :
+// la base refuserait le reste (« 1 », « Dec 5 »), et tout l'envoi avec
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DATE_MIN = Date.UTC(2020, 0, 1);
+const DATE_MAX = Date.UTC(2100, 0, 1);
 
-const estTexteDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
+function estTexteDate(v) {
+	if (typeof v !== 'string' || !ISO.test(v)) return false;
+	const t = Date.parse(v);
+	return t >= DATE_MIN && t < DATE_MAX;
+}
 const estObjet = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-// le niveau d'un défi vient du code (« mot », « expression ») : court
-const defiBienForme = (d) => estObjet(d) && ETATS_DEFI.includes(d.etat) && typeof d.niveau === 'string' && d.niveau.length > 0 && d.niveau.length <= 40 && estTexteDate(d.date);
+// le niveau d'un défi vient du code (« mot », « expression ») : court, sans accents
+const defiBienForme = (d) => estObjet(d) && ETATS_DEFI.includes(d.etat) && typeof d.niveau === 'string' && /^[a-z-]{1,20}$/.test(d.niveau) && estTexteDate(d.date);
 
 /** Relit une progression gardée ; tout ce qui n'a pas la bonne forme est ignoré. */
 export function relire(texte) {
@@ -165,21 +175,27 @@ export const defiDe = (p, unitat) => p.defis[String(unitat)] ?? null;
 // s'efface : une leçon faite reste faite.
 
 // une porte notée avant le lot 2 n'a pas de date : elle cède devant celle du compte
-const DEBUT = new Date(0).toISOString();
+// (la plus ancienne date que la base et le site acceptent)
+const DEBUT = new Date(DATE_MIN).toISOString();
 const versDate = (v) => new Date(v).toISOString();
 
 /** Les lignes de la table pour une progression : [{ clau, valor, maj }], seulement des lignes que la base accepte. */
 export function versLignes(p) {
 	const lignes = [];
-	if (PORTES.includes(p.porte)) lignes.push({ clau: 'porte', valor: p.porte, maj: p.majs?.porte ?? DEBUT });
-	if (p.majs?.sons) lignes.push({ clau: 'sons', valor: !!p.sons, maj: p.majs.sons });
-	for (const [cle, date] of Object.entries(p.lecons ?? {})) if (CLE_LECON.test(cle) && estTexteDate(date)) lignes.push({ clau: `lecon:${cle}`, valor: date, maj: date });
-	for (const [u, d] of Object.entries(p.defis ?? {})) if (CLE_UNITAT.test(u) && defiBienForme(d)) lignes.push({ clau: `defi:${u}`, valor: { niveau: d.niveau, etat: d.etat, date: d.date }, maj: d.date });
+	if (PORTES.includes(p.porte)) lignes.push({ clau: 'porte', valor: p.porte, maj: estTexteDate(p.majs?.porte) ? versDate(p.majs.porte) : DEBUT });
+	if (estTexteDate(p.majs?.sons)) lignes.push({ clau: 'sons', valor: !!p.sons, maj: versDate(p.majs.sons) });
+	for (const [cle, date] of Object.entries(p.lecons ?? {})) if (CLE_LECON.test(cle) && estTexteDate(date)) lignes.push({ clau: `lecon:${cle}`, valor: versDate(date), maj: versDate(date) });
+	for (const [u, d] of Object.entries(p.defis ?? {})) if (CLE_UNITAT.test(u) && defiBienForme(d)) lignes.push({ clau: `defi:${u}`, valor: { niveau: d.niveau, etat: d.etat, date: versDate(d.date) }, maj: versDate(d.date) });
 	return lignes;
 }
 
-/** Relit les lignes venues du compte : { clau: { clau, valor, maj } } ; ce qui n'a pas la bonne forme est ignoré. */
-function relireLignes(lignes) {
+/**
+ * Relit les lignes venues du compte : { clau: { clau, valor, maj } } ; ce qui
+ * n'a pas la bonne forme est ignoré. Une date de changement dans le futur
+ * (horloge d'un appareil mal réglée) est ramenée à maintenant : sinon cet
+ * appareil gagnerait pour toujours.
+ */
+function relireLignes(lignes, maintenant) {
 	const bonnes = {};
 	for (const l of Array.isArray(lignes) ? lignes : []) {
 		if (!estObjet(l) || typeof l.clau !== 'string' || !estTexteDate(l.maj)) continue;
@@ -190,7 +206,7 @@ function relireLignes(lignes) {
 			(clau === 'sons' && typeof valor === 'boolean') ||
 			(genre === 'lecon' && CLE_LECON.test(cle ?? '') && estTexteDate(valor)) ||
 			(genre === 'defi' && CLE_UNITAT.test(cle ?? '') && defiBienForme(valor));
-		if (valable) bonnes[clau] = { clau, valor, maj: versDate(l.maj) };
+		if (valable) bonnes[clau] = { clau, valor, maj: versDate(Math.min(Date.parse(l.maj), +maintenant)) };
 	}
 	return bonnes;
 }
@@ -214,8 +230,8 @@ function depuisLignes(lignes) {
  * progression rejointe (sans propriétaire : c'est à l'appelant de le dire) et
  * les lignes que le compte n'a pas, ou a plus anciennes, à lui envoyer.
  */
-export function fusionnerProgression(p, lignes) {
-	const compte = relireLignes(lignes);
+export function fusionnerProgression(p, lignes, maintenant = new Date()) {
+	const compte = relireLignes(lignes, maintenant);
 	const jointes = { ...compte };
 	const aEnvoyer = [];
 	for (const l of versLignes(p)) {

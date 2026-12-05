@@ -423,6 +423,29 @@ describe('progression : le compte (lot 2)', () => {
 		expect(fusionnerProgression(progressionVide(), null).progression).toEqual(progressionVide());
 	});
 
+	it('dates : seulement le format ISO, entre 2020 et 2100 (la base refuserait le reste)', () => {
+		const t = JSON.stringify({ version: 1, porte: null, sons: true, lecons: { '1.1': '1', '1.2': 'Dec 5 2026', '1.3': '1999-12-05T08:00:00Z', '1.4': '2026-12-05T08:00:00Z' }, defis: {} });
+		expect(Object.keys(relire(t).lecons)).toEqual(['1.4']);
+		const d = JSON.stringify({ version: 1, lecons: {}, defis: { 1: { niveau: 'Expression', etat: 'passe', date: '2026-12-05T08:00:00Z' }, 2: { niveau: 'mot', etat: 'passe', date: '2026-12-05T08:00:00Z' } } });
+		expect(Object.keys(relire(d).defis)).toEqual(['2']);
+	});
+
+	it('en lignes, les dates partent au format ISO complet', () => {
+		const p = { ...progressionVide(), lecons: { '1.1': '2026-12-05T08:00:00Z' } };
+		expect(versLignes(p)).toEqual([{ clau: 'lecon:1.1', valor: '2026-12-05T08:00:00.000Z', maj: '2026-12-05T08:00:00.000Z' }]);
+	});
+
+	it('une date du compte dans le futur (horloge mal réglée) est ramenée à maintenant', () => {
+		const futur = [ligne('porte', 'parli', new Date('2099-01-01T00:00:00Z'))];
+		// la porte de l'appareil, plus ancienne que maintenant : le compte garde la main
+		expect(fusionnerProgression(avecPorte(progressionVide(), 'pais', J1), futur, J2).progression.porte).toBe('parli');
+		// la date de 2099 ne s'installe pas sur l'appareil : le geste suivant passera devant
+		const { progression } = fusionnerProgression(progressionVide(), futur, J2);
+		expect(progression.majs.porte).toBe(J2.toISOString());
+		const geste = avecPorte(progression, 'pais', new Date(J2.getTime() + 60000));
+		expect(lignesChangees(progression, geste)).toEqual([{ clau: 'porte', valor: 'pais', maj: new Date(J2.getTime() + 60000).toISOString() }]);
+	});
+
 	it('après un geste, seule la ligne touchée part au compte', () => {
 		const avant = avecLeconFinie(avecPorte(progressionVide(), 'parli', J1), 1, 1, J1);
 		expect(lignesChangees(avant, avecLeconFinie(avant, 1, 2, J2)).map((l) => l.clau)).toEqual(['lecon:1.2']);

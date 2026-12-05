@@ -66,18 +66,24 @@ async function synchroniser(s) {
 		}
 		return;
 	}
+	// Rattachée tout de suite, avant même de joindre le compte (relecture de
+	// Rodrigo, 05-12) : hors ligne, la déconnexion videra quand même l'appareil,
+	// et la personne suivante ne récupérera pas cette progression dans son
+	// compte. Rattachée à un autre compte : on ne mélange pas, on repart de vide.
+	if (progression.proprietaire !== uid) {
+		if (progression.proprietaire) remplacer(progressionVide());
+		progression.proprietaire = uid;
+		ecrire();
+	}
 	try {
 		const { data, error } = await supabase.from(TABLE).select('clau, valor, maj');
 		if (error) return;
 		// lue après la réponse : une leçon finie pendant l'attente n'est pas perdue
-		const ici = progression.proprietaire && progression.proprietaire !== uid ? progressionVide() : $state.snapshot(progression);
-		const { progression: jointe, aEnvoyer } = fusionnerProgression(ici, data);
-		remplacer({ ...jointe, proprietaire: progression.proprietaire });
+		const { progression: jointe, aEnvoyer } = fusionnerProgression($state.snapshot(progression), data);
+		remplacer({ ...jointe, proprietaire: uid });
 		ecrire();
-		if (await envoyer(aEnvoyer, uid)) {
-			progression.proprietaire = uid;
-			ecrire();
-		}
+		// si l'envoi échoue, la prochaine synchronisation renverra ce qui manque
+		await envoyer(aEnvoyer, uid);
 	} catch {
 		/* réseau ou table absente : la progression reste sur l'appareil */
 	}
