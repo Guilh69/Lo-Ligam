@@ -208,7 +208,7 @@ describe('le son', () => {
 
 describe('progression : l’état de départ et le stockage', () => {
 	it('une progression vide a la forme attendue', () => {
-		expect(progressionVide()).toEqual({ version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, proprietaire: null });
+		expect(progressionVide()).toEqual({ version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, jours: [], proprietaire: null });
 		expect(CLE).toBe('lo-ligam-camin');
 	});
 

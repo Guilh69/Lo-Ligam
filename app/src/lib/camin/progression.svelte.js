@@ -15,7 +15,9 @@ import { browser } from '$app/env';
 import { get } from 'svelte/store';
 import { supabase } from '#lib/supabaseClient.js';
 import { session, authReady } from '#lib/authStore.js';
-import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons, fusionnerProgression, lignesChangees } from './progression.js';
+import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons, avecJour, fusionnerProgression, lignesChangees } from './progression.js';
+import { surNotation } from '#lib/carnet/carnet.svelte.js';
+import { consoliderJours } from './serie.js';
 
 const TABLE = 'camin_progression';
 // au-delà, on décide avec ce que sait l'appareil (le compte rattrapera)
@@ -47,6 +49,7 @@ function remplacer(suite) {
 	progression.lecons = suite.lecons;
 	progression.defis = suite.defis;
 	progression.majs = suite.majs;
+	progression.jours = suite.jours ?? [];
 	progression.proprietaire = suite.proprietaire;
 }
 
@@ -101,6 +104,8 @@ export function demarrerProgression() {
 	if (!browser) return Promise.resolve();
 	if (demarrage) return demarrage;
 	remplacer(lire());
+	// chaque exercice noté au carnet de révision compte comme un jour d'étude (voir serie.js)
+	surNotation(noterJour);
 	demarrage = new Promise((tenir) => {
 		const pret = () => {
 			lecture.pret = true;
@@ -147,3 +152,18 @@ export const choisirPorte = (porte) => appliquer(avecPorte($state.snapshot(progr
 export const terminerLecon = (unitat, lecon) => appliquer(avecLeconFinie($state.snapshot(progression), unitat, lecon));
 export const noterDefi = (unitat, niveau, etat) => appliquer(avecDefi($state.snapshot(progression), unitat, niveau, etat));
 export const reglerSons = (actif) => appliquer(avecSons($state.snapshot(progression), actif));
+
+// Les jours d'étude (cumul et série douce) restent sur l'appareil : aucune ligne
+// du compte ne change, la base ne les connaît pas (voir serie.js).
+/** Aujourd'hui compte comme un jour d'étude (une phrase vient d'être jugée, par exemple). */
+export function noterJour() {
+	const avant = $state.snapshot(progression);
+	const suite = avecJour(avant);
+	if (suite !== avant) appliquer(suite);
+}
+/** Fixe les jours d'étude que disent déjà les dates du carnet : ils ne se perdent plus quand une carte est revue. */
+export function fixerJours(carnet) {
+	const avant = $state.snapshot(progression);
+	const suite = consoliderJours(avant, $state.snapshot(carnet));
+	if (suite !== avant) appliquer(suite);
+}

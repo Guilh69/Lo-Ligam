@@ -1,8 +1,12 @@
 <script>
 	// Écran 4, la révision du jour (maquette 4B retenue par Romain le 2026-12-05) :
 	// « Le carnet du jour ». Les phrases du parcours déjà vues, qui reviennent
-	// espacées (le carnet de révision du site, FSRS). Pas de compétition : ni
-	// score, ni série ; on dit seulement quand la phrase reviendra. On prend les
+	// espacées (le carnet de révision du site, FSRS). Pas de compétition ; on dit
+	// quand la phrase reviendra. Depuis la décision D5 du même jour (option B),
+	// on compte sans culpabiliser : un cumul qui ne baisse jamais (jours d'étude,
+	// phrases au carnet), une série douce montrée seulement quand elle monte
+	// (deux repos offerts par semaine, rien n'est dit quand elle s'arrête), des
+	// phrases revues comptées sans compter les erreurs (serie.js). On prend les
 	// phrases dans l'ordre qu'on veut. Deux réponses seulement : « À revoir
 	// bientôt » et « Je l'avais », notées au carnet (noterExercice). À 840 px et
 	// plus : liste à gauche, la phrase ouverte en grand à droite.
@@ -15,8 +19,9 @@
 	import SonFrasa from './SonFrasa.svelte';
 	import { phraseDe } from './escenas.js';
 	import { mesurar } from './mesura.js';
-	import { demarrerProgression } from './progression.svelte.js';
+	import { demarrerProgression, progression, fixerJours } from './progression.svelte.js';
 	import { phrasesDuCarnet, libelleRetour, libelleVue, PREFIXE_CARNET } from './progression.js';
+	import { bilanDouceur } from './serie.js';
 
 	let larg = $state(0);
 	const etendut = $derived(larg >= 840);
@@ -26,13 +31,21 @@
 	let liste = $state(null);
 	let dobèrta = $state(null);
 	let jutjats = $state({}); // id → 'bon' | 'tornar'
+	// de retour après une absence : vu à l'ouverture, avant que la journée ne compte
+	let retour = $state(false);
 
 	onMount(() => {
 		demarrerProgression();
 		demarrerCarnet();
 		maintenant = new Date();
 		liste = phrasesDuCarnet(carnet, maintenant).aRevoir.map((x) => x.id);
+		retour = bilanDouceur($state.snapshot(progression), $state.snapshot(carnet), maintenant).absence >= 3;
+		fixerJours(carnet);
 	});
+
+	// le cumul et la série : que des gains, rien ne s'affiche à zéro
+	const bilan = $derived(bilanDouceur(progression, carnet, maintenant));
+	const revues = $derived(Object.keys(jutjats).length);
 
 	// l'état de chaque phrase du carnet (échéance, dernière vue), tenu à jour
 	const toutes = $derived.by(() => {
@@ -53,6 +66,7 @@
 	const aucune = $derived(liste !== null && phrases.length === 0);
 
 	function juger(p, bon) {
+		// noterExercice note aussi le jour d'étude (progression.svelte.js, `surNotation`)
 		noterExercice([`${PREFIXE_CARNET}${p.id}`], 'reconnais', bon);
 		jutjats[p.id] = bon ? 'bon' : 'tornar';
 		dobèrta = null;
@@ -67,6 +81,7 @@
 		return r === 'à revoir aujourd’hui' ? 'revient bientôt' : `revient ${r}`;
 	}
 	const pluriel = (n) => (n > 1 ? `${n} phrases reviennent` : `${n} phrase revient`);
+	const mots = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
 </script>
 
 {#snippet detalh(p, gran)}
@@ -91,6 +106,13 @@
 	</div>
 	<div class="ap-corps">
 		<h1 class="ap-gros b-titol">Aujourd’hui</h1>
+		{#if liste !== null && (bilan.jours > 0 || bilan.phrases > 0)}
+			<ul class="ap-petit bilan" aria-label="Ton cumul">
+				{#if bilan.jours > 0}<li><b>{bilan.jours}</b> {mots(bilan.jours, 'jour', 'jours')} d’étude</li>{/if}
+				{#if bilan.phrases > 0}<li><b>{bilan.phrases}</b> {mots(bilan.phrases, 'phrase', 'phrases')} au carnet</li>{/if}
+				{#if bilan.serie > 0}<li><b>{bilan.serie}</b> jours de suite</li>{/if}
+			</ul>
+		{/if}
 		{#if liste === null}
 			<p class="ap-petit">Je regarde ton carnet.</p>
 		{:else if aucune}
@@ -100,10 +122,12 @@
 			</p>
 		{:else if reste.length}
 			<p>
-				{pluriel(reste.length)}. {reste.length > 1 ? 'Prends-les dans l’ordre que tu veux, ou laisse-les pour demain.' : 'Revois-la maintenant, ou laisse-la pour demain.'}
+				{retour ? 'Content de te revoir. ' : ''}{pluriel(reste.length)}. {reste.length > 1 ? 'Prends-les dans l’ordre que tu veux, ou laisse-les pour demain.' : 'Revois-la maintenant, ou laisse-la pour demain.'}
 			</p>
 		{:else}
-			<p role="status">Tout est vu pour aujourd’hui. Chaque phrase dit quand elle reviendra.</p>
+			<p role="status">
+				Tout est vu pour aujourd’hui{revues > 0 ? `, ${revues} ${mots(revues, 'phrase revue', 'phrases revues')}` : ''}. Chaque phrase dit quand elle reviendra.
+			</p>
 		{/if}
 
 		{#if phrases.length}
@@ -169,6 +193,19 @@
 	}
 	.vide {
 		line-height: 1.5;
+	}
+	/* le cumul : une ligne calme, les chiffres seuls en gras ; l'espace entre les trois remplace tout séparateur */
+	.bilan {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.1rem 1.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.bilan b {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
 	}
 	.carnet {
 		display: flex;
