@@ -7,6 +7,7 @@
 //  - les pages d'essai (/ensag), qui s'en occupent elles-mêmes ;
 //  - les pages légales et d'accessibilité, et les livres : à lire sans rien autour.
 export const SANS_CONFETIS = [
+	'/', // l'accueil : son fond est plein, les confettis derrière ne se verraient pas et coûteraient
 	'/admin',
 	'/carta',
 	'/anem',

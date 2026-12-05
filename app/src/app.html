@@ -10,7 +10,7 @@
 		     src/lib/stores/ambianca.svelte.js, à tenir identique. -->
 		<script nonce="%sveltekit.nonce%">
 			try {
-				var ARMONIZADAS = ['/', '/mots', '/carta', '/istoria', '/parla', '/apren', '/apren/visio', '/ensag/parcors', '/ensag/gabarits', '/ensag/acuelh', '/amassa', '/imagina', '/ideas', '/illustracions', '/obras', '/obras/literatura', '/obras/cinema', '/obras/afichas', '/medias', '/medias/radios', '/medias/television', '/medias/premsa', '/medias/livres', '/medias/livres/pastre-1913', '/aprene', '/aprene/acuelh', '/aprene/archius', '/aprene/revision', '/apren/jocs'];
+				var ARMONIZADAS = ['/', '/mots', '/carta', '/istoria', '/parla', '/apren', '/apren/visio', '/ensag/parcors', '/ensag/gabarits', '/ensag/acuelh', '/ensag/acuelh-ancian', '/amassa', '/imagina', '/ideas', '/illustracions', '/obras', '/obras/literatura', '/obras/cinema', '/obras/afichas', '/medias', '/medias/radios', '/medias/television', '/medias/premsa', '/medias/livres', '/medias/livres/pastre-1913', '/aprene', '/aprene/acuelh', '/aprene/archius', '/aprene/revision', '/apren/jocs'];
 				var d = document.documentElement.dataset;
 				var t = localStorage.getItem('lo-ligam-tema') || 'sorne'; // sombre par défaut (Romain, 2026-10-22 ; clair le 21-10)
 				var clar =
@@ -19,11 +19,11 @@
 					(t === 'sistema' && matchMedia('(prefers-color-scheme: light)').matches);
 				d.tema = clar ? 'clar' : 'sorne';
 				d.dalt = localStorage.getItem('lo-ligam-dalt') === 'on' ? 'on' : 'off';
-				// Essai du nouvel accueil (2026-12-04) : « qui revient » décidé avant le premier affichage (sinon
+				// L'accueil (essai du 2026-12-04, public au feu vert de Romain) : « qui revient » décidé avant le premier affichage (sinon
 				// l'ouverture de la première visite commence, puis bascule). Adresse ?v=revient|premiere pour les essais ;
 				// sinon « revient » = une leçon du parcours est commencée sur cet appareil (lib/camin/progression.js,
 				// clé lo-ligam-camin, lue seulement ; même règle que Acuelh.svelte).
-				if (location.pathname === '/ensag/acuelh') {
+				if (location.pathname === '/') {
 					var v = new URLSearchParams(location.search).get('v');
 					var cm = null;
 					try { cm = JSON.parse(localStorage.getItem('lo-ligam-camin') || 'null'); } catch (e) {}

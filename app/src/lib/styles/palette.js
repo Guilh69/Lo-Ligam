@@ -20,10 +20,10 @@
 
 /** Les teintes d'origine : celles des en-têtes de la salle de jeux et des boutons */
 export const TEINTES_DEFAUT = {
-	brique: '#b53d17', // le rouge du logo : occitan unifié, jeux d'adresse (le logo garde sa recette)
-	// Le rouge et l'ocre des boutons, ceux de la palette validée par Romain (07-11 : « le rouge de
-	// la palette qu'on a validé serait à utiliser, l'ocre aussi pour les boutons »)
-	rougeAction: '#9c2626', // ce qui se clique
+	brique: '#b53d17', // le rouge du logo : occitan unifié, boutons d'action (le logo garde sa recette)
+	// Le rouge foncé (les boutons jusqu'à l'accueil refait, les cases ensuite) et l'ocre des boutons, ceux de la palette
+	// validée par Romain (07-11 : « le rouge de la palette qu'on a validé serait à utiliser, l'ocre aussi pour les boutons »)
+	rougeAction: '#9c2626', // le rouge foncé des cases (01, 07…), du jeu d'adresse et de sa puce ; les boutons sont en brique
 	ocreAction: '#c7811b', // ce qui est choisi, sélectionné
 	rougeVif: '#cc2a14', // le languedocien (Romain, 07-11 : « un rouge plus intense »)
 	or: '#eeaf34', // ce qui est choisi, jeux de mots
@@ -46,7 +46,9 @@ export const TEINTES_DEFAUT = {
 const rolesDe = (T) => ({
 	/** Les boutons (lib/styles/papier.css) */
 	BOUTONS: {
-		agir: T.rougeAction, // la pièce rouge, texte crème
+		// la pièce brique (le rouge du logo), texte blanc : 5,76 : 1 ; elle remplace le rouge #9c2626 au passage
+		// de l'accueil refait en public (décision de Romain du 2026-12-04, _Carta/DA.md ; l’essai /ensag/acuelh l’avait déjà)
+		agir: T.brique,
 		agirTexte: T.creme,
 		choisi: T.ocreAction, // la pièce choisie, texte encre
 		choisiTexte: T.encre,
@@ -61,7 +63,7 @@ const rolesDe = (T) => ({
 
 	/** Les familles de jeux : une teinte par famille (Illustracion, Sala) */
 	JEUX: {
-		adresse: T.rougeAction, // le même rouge que les boutons (07-11 : un seul rouge)
+		adresse: T.rougeAction, // le rouge foncé, comme les cases et la puce adreca (choix de Romain du 2026-12-05 : les boutons seuls en brique)
 		mots: T.or,
 		observation: T.olive,
 		memoire: T.sarcelle,
@@ -90,7 +92,7 @@ const rolesDe = (T) => ({
 		observacion: [T.olive, T.creme],
 		escota: [T.bleu, T.creme],
 		logica: [T.brun, T.creme],
-		adreca: [T.rougeAction, T.creme]
+		adreca: [T.rougeAction, T.creme] // le rouge foncé du jeu d'adresse (la brique est déjà la puce d'ortografia)
 	},
 
 	/** La carte : aplats pleins, les mêmes couleurs dans les deux thèmes */
@@ -113,7 +115,7 @@ const rolesDe = (T) => ({
 
 	/** Les cases des rubriques (S'apren, Se parla…) et Cultura : [fond, texte] */
 	CASES: [
-		[T.rougeAction, T.creme], // la grande case : le rouge des boutons
+		[T.rougeAction, T.creme], // la grande case (01, 07…) : le rouge foncé (choix de Romain du 2026-12-05)
 		[T.sarcelle, T.creme],
 		[T.olive, T.creme],
 		[T.bleu, T.creme],
