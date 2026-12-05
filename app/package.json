@@ -5,7 +5,11 @@
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#carta-acuelh": {
+			"browser": "./src/lib/acuelh-nou/carta-navegador.js",
+			"default": "./src/lib/acuelh-nou/carta-servidor.js"
+		}
 	},
 	"scripts": {
 		"dev": "vite dev",

@@ -21,10 +21,14 @@
 				d.dalt = localStorage.getItem('lo-ligam-dalt') === 'on' ? 'on' : 'off';
 				// Essai du nouvel accueil (2026-12-04) : « qui revient » décidé avant le premier affichage (sinon
 				// l'ouverture de la première visite commence, puis bascule). Adresse ?v=revient|premiere pour les essais ;
-				// sinon la visite garde son mode pendant la session, et un navigateur qui a déjà vu l'accueil « revient ».
+				// sinon « revient » = une leçon du parcours est commencée sur cet appareil (lib/camin/progression.js,
+				// clé lo-ligam-camin, lue seulement ; même règle que Acuelh.svelte).
 				if (location.pathname === '/ensag/acuelh') {
 					var v = new URLSearchParams(location.search).get('v');
-					d.acuelhVisita = v === 'revient' || v === 'premiere' ? v : sessionStorage.getItem('lo-ligam-acuelh-visita') || (localStorage.getItem('lo-ligam-acuelh-vist') === '1' ? 'revient' : 'premiere');
+					var cm = null;
+					try { cm = JSON.parse(localStorage.getItem('lo-ligam-camin') || 'null'); } catch (e) {}
+					var lc = cm && cm.version === 1 && cm.lecons && typeof cm.lecons === 'object' ? Object.keys(cm.lecons).length : 0;
+					d.acuelhVisita = v === 'revient' || v === 'premiere' ? v : lc > 0 ? 'revient' : 'premiere';
 				}
 			} catch (e) {}
 		</script>

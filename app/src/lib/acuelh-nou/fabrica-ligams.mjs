@@ -5,12 +5,12 @@
 // sur la côte même, cèdent la place à Ais de Provença et à Grassa.
 // Le lien n'est plus un trait : de petits points blancs posés le long de l'arc, qui s'allument à tour de rôle
 // (opacité seulement, voir .flux dans acuelh-nou.css).
-// Usage, depuis app/ : node src/routes/ensag/acuelh/fabrica-ligams.mjs
+// Usage, depuis app/ : node src/lib/acuelh-nou/fabrica-ligams.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const fichier = new URL('fig-amassa.svg', import.meta.url);
 let svg = readFileSync(fichier, 'utf8');
-const estelas = readFileSync(new URL('../../../lib/acuelh/carta-estelas.js', import.meta.url), 'utf8');
+const estelas = readFileSync(new URL('../acuelh/carta-estelas.js', import.meta.url), 'utf8');
 const LUOCS = JSON.parse(estelas.match(/export const LUOCS = (\[.*?\]);/s)[1]);
 // la projection de carta.svg (fabrica-limits.mjs)
 const proj = (lon, lat) => [(lon - -1.607) * 108.2368, (46.549 - lat) * 151.9087];

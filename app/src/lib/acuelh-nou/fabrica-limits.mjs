@@ -1,7 +1,7 @@
 // @ts-nocheck (script Node lancé à la main, hors du site : pas de vérification de types)
 // Redessine les limites des parlers de carta.svg (essai du nouvel accueil, retouche de Romain du 2026-12-04 :
 // « les limites des dialectes sont un peu brouillonnes, attention aux formes bizarres »).
-// Usage, depuis app/ : node src/routes/ensag/acuelh/fabrica-limits.mjs
+// Usage, depuis app/ : node src/lib/acuelh-nou/fabrica-limits.mjs
 // Ne touche ni static/data/dialectes.geojson (donnée de tout le site) ni la côte, les rivières, les villes : seulement
 // le groupe .lim et le premier chemin de chaque .reg de carta.svg.
 //
@@ -27,7 +27,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const ICI = new URL('./', import.meta.url);
-const APP = new URL('../../../../', import.meta.url);
+const APP = new URL('../../../', import.meta.url);
 const geo = JSON.parse(readFileSync(new URL('static/data/dialectes.geojson', APP), 'utf8'));
 const fichierSvg = new URL('carta.svg', ICI);
 let svg = readFileSync(fichierSvg, 'utf8');

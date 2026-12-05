@@ -13,9 +13,9 @@
 //   l'accueil (tous les 200 m, plus marquées tous les 1000 m, effacées sur les pentes fortes), rendues une fois pour
 //   toutes en image (relief-or.webp) : rien à calculer pendant le défilement.
 // Couleurs : celles du thème sombre de l'accueil (TEMAS.sorne de motor.js), en variables locales de la page d'essai.
-// Usage, depuis app/ : node src/routes/ensag/acuelh/fabrica-fons.mjs
+// Usage, depuis app/ : node src/lib/acuelh-nou/fabrica-fons.mjs
 // Pour refaire le placement (après un changement des données) : sur la page d'essai ouverte en local, dans la
-// console : JSON.stringify(await (await import('/src/routes/ensag/acuelh/placament.js')).plaçar(…)) pour chaque
+// console : JSON.stringify(await (await import('/src/lib/acuelh-nou/placament.js')).plaçar(…)) pour chaque
 // profil (voir PROFILS ci-dessous : esc = 151.9087 × f0), à ranger dans fons-placament.json.
 // Les noms vont dans un groupe .etiquetas, tout en haut : rien ne passe dessus. Un masque SVG fond les bords du dessin
 // (relief, rivières, côte, étoiles) dans la nuit.
@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
 const ICI = new URL('./', import.meta.url);
-const APP = new URL('../../../../', import.meta.url);
+const APP = new URL('../../../', import.meta.url);
 const { RIUS, LUOCS, rencDe } = await import(new URL('src/lib/acuelh/carta-estelas.js', APP).href);
 const P = JSON.parse(readFileSync(new URL('fons-placament.json', ICI), 'utf8'));
 const fichierSvg = new URL('carta.svg', ICI);

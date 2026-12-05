@@ -4,7 +4,10 @@
    une navigation. Les animations sont nommées acn-… pour la même raison. Règles : seulement transform et opacity
    bougent ; le défilement déclenche, le temps joue (des transitions qui vont au bout) ; mouvement réduit ou sans
    script = page fixe et complète ; Firefox reçoit les animations comme les autres. Couleurs : celles de la maquette, sur l'essai seulement (la palette du
-   site ne change pas avant le passage en public, avec l'accord de Romain). */
+   site ne change pas avant le passage en public, avec l'accord de Romain). Les teintes qui sont dans la palette du site
+   (brique, bleu, or, encre ; fonds et encre du sombre) passent par ses variables (--p-*, --t-*, lib/styles/palette.js) :
+   l'outil « Colors » de Romain agit dessus. Restent écrites : la scène de nuit (la même dans les deux thèmes), le
+   plâtre du clair (#F7F3EE) et le jaune d'Amassa, qui ne sont pas des teintes de la palette. */
 
 /* ═════════ Animations (au premier niveau : elles ne peuvent pas se ranger sous .acn) ═════════
    Le reste du mouvement est fait de transitions (voir « Version animée ») : elles vont toujours au bout et repartent
@@ -31,23 +34,23 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 /* ═════════ La page ═════════ */
 .acn{
 	/* clair : le plâtre de la charte */
-	--fons:#F7F3EE;--fons2:#EDE6DC;--encre:#2A1A10;
+	--fons:#F7F3EE;--fons2:#EDE6DC;--encre:var(--p-encre);
 	--mot:#9C5611;--mot-gros:#B36C12;
-	--logo-trait:#B53D17;--logo-pt:#EEAF34;--logo-moyeu:#B53D17;
+	--logo-trait:var(--p-brique);--logo-pt:var(--p-or);--logo-moyeu:var(--p-brique);
 	--encre2:color-mix(in srgb,var(--encre) 76%,transparent);
 	--filet:color-mix(in srgb,var(--encre) 18%,transparent);
 	--filet-fort:color-mix(in srgb,var(--encre) 42%,transparent);
 	/* boutons d'action en brique, sur l'essai seulement */
-	--action:#B53D17;--action-t:#fff;
+	--action:var(--p-brique);--action-t:var(--p-creme);
 	/* une couleur par rubrique, en grand bloc et nulle part ailleurs (choix de Romain du 2026-12-04, _Carta/DA.md) :
 	   01 brique, 02 bleu ; blanc dessus 5,76 et 6,24 : 1 (AA). Aucun bouton brique sur la bande 01. */
-	--c1:#B53D17;--c2:#2B6496;
-	--creme:#F5EAD8;--or-crotz:#EEAF34;/* l'or de la croix du logo */
+	--c1:var(--p-brique);--c2:var(--p-bleu);
+	--creme:#F5EAD8;--or-crotz:var(--p-or);/* l'or de la croix du logo */
 	/* 03 Amassa : le jaune de la croix d'oc, « entre les deux » (choix de Romain du 2026-12-04 : pas d'ocre, pas de
 	   blanc sur jaune). Texte, liens, filets et Dintrar en brun (11,06 : 1) ; la carte en brique sans contour (3,48 : 1),
 	   villes crème cerclées de brun, arcs bruns liserés de crème : lisibles sur le rouge comme sur le jaune. */
 	--b3-fons:#F6C22E;--b3-texte:#22100A;--b3-ligam:#22100A;--b3-filet:color-mix(in srgb,#22100A 45%,transparent);
-	--b3-carte:#B53D17;--b3-vila:#F5EAD8;--b3-vila-bord:#22100A;
+	--b3-carte:var(--p-brique);--b3-vila:#F5EAD8;--b3-vila-bord:#22100A;
 	/* les liens : traits pleins blancs, toujours sur la brique (blanc sur brique 5,76 : 1 ; sur le jaune il serait illisible) */
 	--b3-trait:#fff;
 	--marge:clamp(1.25rem,3.2vw,3.75rem);
@@ -57,7 +60,14 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	overflow-x:clip;
 
 	/* brun : le sombre de Lo Ligam (gardé le 2026-12-04) ; ?t=clair ou ?t=brun force l'un ou l'autre */
-	html[data-tema='sorne'] &:not([data-t='clair']),&[data-t='brun']{
+	html[data-tema='sorne'] &:not([data-t='clair']){
+		--fons:var(--t-fons);--fons2:var(--t-fons-2);--encre:var(--t-tinta);
+		--mot:var(--t-aur);--mot-gros:var(--t-aur-gros);
+		--logo-trait:var(--p-creme);--logo-pt:var(--p-or-clair);--logo-moyeu:var(--p-or);
+		color-scheme:dark;
+	}
+	/* (?t=brun sur un site clair, pour les captures : les valeurs du sombre, écrites) */
+	&[data-t='brun']{
 		--fons:#22100A;--fons2:#2F170E;--encre:#FBF1E1;
 		--mot:#F6B73C;--mot-gros:#F6B73C;
 		--logo-trait:#fff;--logo-pt:#FFD47F;--logo-moyeu:#EEAF34;
@@ -81,17 +91,14 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.lk:hover::after{transform:scaleX(.55)}
 	button.lk{background:none;border:0;padding-inline:0;font:inherit;font-weight:700;color:inherit;cursor:pointer}
 
-	/* ——— En-tête ——— */
-	.bar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem var(--marge)}
-	.marque{display:flex;align-items:center;gap:.7rem;min-height:44px;text-decoration:none;font-family:"Limelight",serif;font-size:1.4rem}
-	.marque svg{width:2.1rem;height:2.1rem;border-radius:6px;background:var(--action);padding:.3rem}
-	.bar-d{display:flex;align-items:center;gap:1.6rem;font-weight:700}
-	.bar-d .bt{min-height:2.75rem;padding:.45rem 1.2rem;font-size:.95rem}
-	@media (max-width:560px){
-		.bar-d{gap:.9rem}.bar-d .bt{padding:.4rem .8rem;font-size:.85rem;white-space:nowrap}
-		.marque{font-size:1.05rem;white-space:nowrap;gap:.5rem}.marque svg{width:1.8rem;height:1.8rem}
-		.bar{padding-inline:1rem}
-	}
+	/* ——— En-tête : celui du site (AppHeader : compte, thème, langue, administration, menu), hors de main ———
+	   Posé sur la carte de nuit, transparent, à l'encre de la nuit (la même dans les deux thèmes) ; plein, aux couleurs
+	   du site, dès que la carte est passée (capçalSolid). */
+	.acn-capçal{position:fixed;top:0;left:0;right:0;z-index:50;padding:.6rem var(--marge);transition:background-color .45s,box-shadow .45s;
+		--t-tinta:#F5EAD8;--t-tinta-2:rgba(245,234,216,.8);--t-linha:rgba(245,234,216,.38);--t-fons:#22100A;--t-fons-2:#2F170E;--t-aur:#F6B73C}
+	.acn-capçal .top{max-width:none}
+	.acn-capçal.solid{background:var(--fons);box-shadow:0 1px 0 var(--filet);--t-tinta:inherit;--t-tinta-2:inherit;--t-linha:inherit;--t-fons:inherit;--t-fons-2:inherit;--t-aur:inherit}
+	.calque{padding-top:var(--capçal-h,4.5rem)}
 
 	/* ——— I. La carte de nuit, puis les six parlers : une seule scène ———
 	   Version fixe (par défaut, mouvement réduit, Firefox) : le haut de page de nuit, puis les six textes en liste,
@@ -322,7 +329,6 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	/* « Qui revient » : la même carte de nuit, une seule action en tête (Contunhar) ; « Reservar un cors » devient un lien */
 	html[data-acuelh-visita='revient'] & .pe-nou{display:none}
 	html[data-acuelh-visita='revient'] & .pe-revient{display:grid}
-	html[data-acuelh-visita='revient'] & .bar-d .bt-bar{display:none}
 
 	@media (forced-colors:active){.bm{color:CanvasText}}
 

@@ -3,7 +3,7 @@
 // de carta.svg), atténués dehors (30 %), bord adouci sur huit unités par deux traits larges et translucides (pas de
 // filtre, pas de nouveau contour visible). Le masque est dans la carte : il suit la caméra, rien n'y bouge.
 // À relancer après fabrica-fons.mjs ou fabrica-limits.mjs (il retire d'abord ce qu'il avait posé).
-// Usage, depuis app/ : node src/routes/ensag/acuelh/fabrica-masc.mjs
+// Usage, depuis app/ : node src/lib/acuelh-nou/fabrica-masc.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const fichier = new URL('carta.svg', import.meta.url);
