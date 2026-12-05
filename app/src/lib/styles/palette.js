@@ -63,7 +63,7 @@ const rolesDe = (T) => ({
 
 	/** Les familles de jeux : une teinte par famille (Illustracion, Sala) */
 	JEUX: {
-		adresse: T.rougeAction, // le même rouge que les boutons (07-11 : un seul rouge)
+		adresse: T.brique, // le même rouge que les boutons (07-11 : un seul rouge ; la brique depuis le passage en public de l'accueil refait)
 		mots: T.or,
 		observation: T.olive,
 		memoire: T.sarcelle,
@@ -92,7 +92,7 @@ const rolesDe = (T) => ({
 		observacion: [T.olive, T.creme],
 		escota: [T.bleu, T.creme],
 		logica: [T.brun, T.creme],
-		adreca: [T.rougeAction, T.creme]
+		adreca: [T.rougeAction, T.creme] // (pas la brique : elle est déjà la puce d'ortografia, chaque puce a sa teinte)
 	},
 
 	/** La carte : aplats pleins, les mêmes couleurs dans les deux thèmes */
@@ -115,7 +115,7 @@ const rolesDe = (T) => ({
 
 	/** Les cases des rubriques (S'apren, Se parla…) et Cultura : [fond, texte] */
 	CASES: [
-		[T.rougeAction, T.creme], // la grande case : le rouge des boutons
+		[T.brique, T.creme], // la grande case (01, 07…) : le rouge des boutons, la brique
 		[T.sarcelle, T.creme],
 		[T.olive, T.creme],
 		[T.bleu, T.creme],

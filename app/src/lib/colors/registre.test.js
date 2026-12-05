@@ -86,7 +86,8 @@ describe('feuille des surcharges', () => {
 	it('pose la teinte et les rôles qui la suivent', () => {
 		const css = cssColors({ 'teinte.rougeAction': '#0055aa', 'teinte.brique': '#aa5500' });
 		expect(css).toContain('--p-rouge-action:#0055aa');
-		expect(css).toContain('--p-jeu-adresse:#0055aa');
+		// le jeu d'adresse suit la brique, comme les boutons (décision de Romain du 2026-12-04)
+		expect(css).toContain('--p-jeu-adresse:#aa5500');
 		// les boutons suivent la brique (décision de Romain du 2026-12-04)
 		expect(css).toContain('--t-accion:#aa5500');
 		expect(css.startsWith('html:root{')).toBe(true);
@@ -107,7 +108,7 @@ describe('palette vivante', () => {
 		expect(CASES.length).toBe(6);
 		expect([...CASES].length).toBe(6);
 		const [[fond, texte]] = CASES;
-		expect(fond).toBe(TEINTES.rougeAction);
+		expect(fond).toBe(TEINTES.brique);
 		expect(texte).toBe(TEINTES.creme);
 		expect(Object.keys(PUCES).length).toBe(9);
 		expect(Object.entries(CARTE.langues).every(([, c]) => hexColor(c))).toBe(true);

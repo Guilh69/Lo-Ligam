@@ -41,7 +41,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	--filet:color-mix(in srgb,var(--encre) 18%,transparent);
 	--filet-fort:color-mix(in srgb,var(--encre) 42%,transparent);
 	/* boutons d'action en brique, sur l'essai seulement */
-	--action:var(--p-brique);--action-t:var(--p-creme);
+	--action:var(--t-accion);--action-t:var(--t-accion-tinta);
 	/* une couleur par rubrique, en grand bloc et nulle part ailleurs (choix de Romain du 2026-12-04, _Carta/DA.md) :
 	   01 brique, 02 bleu ; blanc dessus 5,76 et 6,24 : 1 (AA). Aucun bouton brique sur la bande 01. */
 	--c1:var(--p-brique);--c2:var(--p-bleu);
