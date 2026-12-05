@@ -144,6 +144,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.pas-intro{min-height:40svh}
 	.pas h2{font-size:clamp(2.4rem,5.2vw,5.4rem);line-height:1.02}
 	.pas-vilas{font-weight:700;font-size:clamp(1.05rem,1.25vw,1.3rem);padding-top:.7rem;border-top:1px solid var(--k-or);max-width:30rem}
+	/* la traduction des villes sous leur nom occitan (sinon les deux se collent sur une ligne) */
+	.pas-vilas .glosa{display:block;font-weight:400;font-size:.88em;color:var(--k-encre2);margin-top:.2rem}
 	.pas-txt{max-width:30rem;font-size:clamp(1.05rem,1.2vw,1.3rem);color:var(--k-encre2)}
 	.zone-carte{position:sticky;top:0;height:100svh;display:grid;align-items:center;min-width:0}
 	.carte-svg{--fs:15px;display:block;width:100%;height:auto;max-height:80svh;overflow:hidden}
@@ -324,6 +326,12 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.crida figcaption{margin-top:.6rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.15rem;color:var(--mot)}
 	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:2rem;text-wrap:balance}
 	.crida-acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem}
+	/* les places du premier cours : une pastille crème dans le bouton (brique sur crème 5,76 : 1) ; « cours complet » :
+	   un contour crème sans fond, moins lourd ; au téléphone, la pastille passe sous le texte du bouton */
+	.places{display:inline-flex;align-items:center;margin-inline-start:.8rem;padding:.18rem .7rem;border-radius:999px;background:var(--action-t);color:var(--action);font-size:.78rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+	.places.buit{opacity:.65}
+	.places.complet{background:transparent;color:var(--action-t);box-shadow:inset 0 0 0 1.5px var(--action-t)}
+	@media (max-width:30em){.crida-acts .bt:has(>.places){flex-wrap:wrap;justify-content:center;row-gap:.5rem;padding-block:1rem}}
 	@media (max-width:760px){.crida{grid-template-columns:1fr}.crida figure{max-width:15rem}}
 
 	/* « Qui revient » : la même carte de nuit, une seule action en tête (Contunhar) ; « Reservar un cors » devient un lien */
@@ -448,6 +456,21 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		/* le texte du parler (bas gauche) reste net : la carte s'efface doucement sous lui */
 		.zone-carte{-webkit-mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 14cqw 86cqh,transparent 72%,#000 100%);mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 14cqw 86cqh,transparent 72%,#000 100%)}
 		.carte-svg{--fs:12px;width:calc(var(--ow) * 2.2)}
+		/* droite à gauche (arabe), ordinateur : le texte passe à droite, la carte à gauche ; chaque parler cadré au
+		   centre-gauche, le voile sous le texte en bas à droite (la carte elle-même ne se retourne pas) */
+		@media (min-width:1101px){
+			html[dir='rtl'] &{
+				.calque{--ox:var(--marge)}
+				&[data-etapa='2'] .carte-svg{--tx:calc(44cqw - 0.2605 * var(--ow))}
+				&[data-etapa='3'] .carte-svg{--tx:calc(44cqw - 0.7763 * var(--ow))}
+				&[data-etapa='4'] .carte-svg{--tx:calc(44cqw - 1.7632 * var(--ow))}
+				&[data-etapa='5'] .carte-svg{--tx:calc(44cqw - 0.7678 * var(--ow))}
+				&[data-etapa='6'] .carte-svg{--tx:calc(44cqw - 1.1431 * var(--ow))}
+				&[data-etapa='7'] .carte-svg{--tx:calc(44cqw - 1.7611 * var(--ow))}
+				&[data-etapa='8'] .carte-svg{--tx:calc(46cqw - 0.5947 * var(--ow))}
+				.zone-carte{-webkit-mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 86cqw 86cqh,transparent 72%,#000 100%);mask-image:radial-gradient(ellipse 16cqw 17.5cqh at 86cqw 86cqh,transparent 72%,#000 100%)}
+			}
+		}
 
 		/* ——— Les apparitions (première visite) : état de départ, puis .vu les joue ——— */
 		html:not([data-acuelh-visita='revient']) &{
@@ -531,6 +554,18 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	}
 	}
 	@media (forced-colors:active){.bandeau.filets .bm:not(.debut)::before{background:CanvasText}}
+
+	/* ——— Droite à gauche (arabe) : la page se retourne (grilles et flex suivent le sens), la carte garde le sien
+	   (dir="ltr" : ses noms sont occitans), les chiffres aussi (dir="ltr" sur le nombre) ——— */
+	html[dir='rtl'] &{
+		.hero-titol .cache:nth-child(2){margin-left:0;margin-right:.9em}
+		.hero-titol a:hover{translate:-.12em 0}
+		.lk::after{transform-origin:right}
+		.chiffre::before{transform-origin:right}
+		.bandeau.filets .bm:not(.debut)::before{left:auto;right:calc(var(--gb) / -2)}
+		/* l'occitan et le français gardent leur sens de lecture, calés comme le texte qui les entoure */
+		:is(span,small,a,cite,i,b)[lang='oc'],:is(span,small,a,cite,i,b)[lang='fr']{direction:ltr;unicode-bidi:isolate;text-align:-webkit-match-parent;text-align:match-parent}
+	}
 	/* mode contrasté : la carte garde ses traits (les couleurs des traits SVG ne sont pas forcées) */
 	@media (forced-colors:active){.carte-svg :is(.cote,.lim path){stroke:CanvasText} .carte-svg .rius path{stroke:GrayText} .carte-svg .reg path{stroke:Highlight;fill:none} .carte-svg .villes path{stroke:CanvasText} .carte-svg .relief{display:none}}
 }
@@ -539,3 +574,5 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
    un liseré brun le détache, sans changer son dessin (posé par la page, contraste < 1,8 : 1 sous le bouton) */
 html.acn-amont-liser .amont{box-shadow:0 0 0 2px #22100A,var(--pc-lev)}
 html.acn-amont-liser .amont:hover{box-shadow:0 0 0 2px #22100A,0 5px 5px var(--pc-ombre)}
+/* droite à gauche (arabe) : le bouton passe à gauche, côté carte, loin du texte du parler (en bas à droite) */
+html[dir='rtl'] body:has(.acn) .amont{right:auto;left:clamp(1rem,4vw,3.4rem)}

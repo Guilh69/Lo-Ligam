@@ -11,7 +11,9 @@ export const PARLARS = ['gascon', 'lengadocian', 'provencal', 'lemosin', 'auvern
 export const LISTAS_BANDEL = { francitan: 'acuelh.bandel.francitan', roqueta: 'acuelh.bandel' };
 export const QUALQUES_MOTS = { oc: 'Qualques mots', fr: 'Quelques mots', es: 'Algunas palabras', en: 'A few words', ca: 'Unes quantes paraules', ar: 'بعض الكلمات' };
 
-// Les chiffres : leur phrase est dans la base (acuelh.nou.xifra.N.lib et .nota), la source reste ici
+// Les chiffres : leur phrase est dans la base (acuelh.nou.xifra.N.lib et .nota), la source reste ici.
+// Arabe (Aran, 2026-12-05) : le mot sous le nombre suit le nombre : 3 à 10 au pluriel, 11 et plus au singulier
+// (1 et 2 : formes à part). Si 10 devient 11 ou plus, « قرون من الأدب » devient « قرنًا من الأدب ».
 export const XIFRAS = [
 	{
 		environ: true,

@@ -137,3 +137,15 @@ export const reservarCors = {
 	ca: 'Reservar una classe',
 	ar: 'حجز درس'
 };
+// les places du premier cours, comme sur l'ancien accueil (Romain, 2026-11-03) : « N places » dans le bouton ; à 0, « cours complet »
+/** @param {number} n */
+export const places = (n) => ({
+	oc: `${n} ${n === 1 ? 'plaça' : 'plaças'}`,
+	fr: `${n} ${n === 1 ? 'place' : 'places'}`,
+	es: `${n} ${n === 1 ? 'plaza' : 'plazas'}`,
+	en: `${n} ${n === 1 ? 'place' : 'places'}`,
+	ca: `${n} ${n === 1 ? 'plaça' : 'places'}`,
+	// arabe : le mot avant le chiffre, car le nombre change la forme du mot (1, 2, 3 à 10, 11 et plus)
+	ar: `المقاعد: ${n}`
+});
+export const corsComplet = { oc: 'cors complèt', fr: 'cours complet', es: 'clase completa', en: 'fully booked', ca: 'classe completa', ar: 'اكتمل العدد' };

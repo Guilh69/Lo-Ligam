@@ -16,7 +16,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import { VISIO, PLAN } from '#lib/data/planSite.js';
 	import { lang as langStore, tria } from '#lib/stores/lang.svelte.js';
-	import { iniciar, txt, ligam, lista } from '#lib/edicion/edicion.svelte.js';
+	import { iniciar, txt, ligam, lista, edicion } from '#lib/edicion/edicion.svelte.js';
 	import { editar } from '#lib/edicion/editar.svelte.js';
 	import { segments } from '#lib/edicion/marcat.js';
 	import { CLE as CLE_CAMIN, relire } from '#lib/camin/progression.js';
@@ -57,6 +57,15 @@
 	// Six langues, comme l'ancien accueil : la langue choisie, sinon le français, sinon l'occitan. Noms de lieux
 	// et mots du bandeau restent en occitan, avec leur glose dans la langue choisie (en français quand on lit l'occitan).
 	let lg = $derived(langStore.current);
+	// Les places du premier cours, comme sur l'ancien accueil : Romain les tient par « Editar » (acuelh.crida.places).
+	// Vide : rien ne s'affiche ; 1 et plus : « 3 places » dans le bouton ; 0 : le bouton mène à la liste d'attente
+	// (acuelh.crida.espera, le questionnaire d'avant le premier cours), avec « cours complet ».
+	let nbPlaces = $derived.by(() => {
+		const v = txt('acuelh.crida.places');
+		const brut = String(v?.oc || v?.fr || '').trim();
+		return /^\d{1,3}$/.test(brut) ? Number(brut) : null;
+	});
+	let complet = $derived(nbPlaces === 0);
 	let esOc = $derived(lg === 'oc');
 	let autraLang = $derived(esOc ? 'fr' : lg);
 	/** @param {any} v */
@@ -1142,9 +1151,9 @@
 <!-- Les trois verbes : chaque lettre prend l'or au survol (la lettre d'or sort de derrière un cache) -->
 <!-- Un titre qui monte : chaque mot dans son cache (un cadre qui rogne, à la hauteur de sa ligne) : le texte ne se voit
      jamais hors de sa ligne avant d'arriver, sur une ligne comme sur plusieurs -->
-{#snippet monta(/** @type {string} */ s)}{#each s.split(' ') as m, i (i)}{#if i}{' '}{/if}<span class="cache"><span class="rev">{m}</span></span>{/each}{/snippet}
+{#snippet monta(/** @type {string} */ s)}{#if lg === 'ar'}<span class="cache"><span class="rev">{s}</span></span>{:else}{#each s.split(' ') as m, i (i)}{#if i}{' '}{/if}<span class="cache"><span class="rev">{m}</span></span>{/each}{/if}{/snippet}
 
-{#snippet braisa(/** @type {string} */ s)}<span aria-hidden="true">{#each [...s] as c, i (i)}{#if c === ' '}{' '}{:else}<span class="lt">{c}<span class="or"><span>{c}</span></span></span>{/if}{/each}</span>{/snippet}
+{#snippet braisa(/** @type {string} */ s)}<span aria-hidden="true">{#if lg === 'ar'}{s}{:else}{#each [...s] as c, i (i)}{#if c === ' '}{' '}{:else}<span class="lt">{c}<span class="or"><span>{c}</span></span></span>{/if}{/each}{/if}</span>{/snippet}
 
 <!-- un texte avec ses marques *or* et _italique_ (lib/edicion/marcat.js) -->
 {#snippet marcat(/** @type {string} */ s)}{#each segments(s) as p, i (i)}{#if p.aur}<span class="aur">{p.t}</span>{:else if p.ital}<i>{p.t}</i>{:else}{p.t}{/if}{/each}{/snippet}
@@ -1190,7 +1199,7 @@
 								</article>
 							{/each}
 						</div>
-						<div class="zone-carte" role="img" lang={lgDe(T.ariaCarta)} aria-label={tr(T.ariaCarta)}>{@html carta}</div>
+						<div class="zone-carte" dir="ltr" role="img" lang={lgDe(T.ariaCarta)} aria-label={tr(T.ariaCarta)}>{@html carta}</div>
 					</div>
 				</div>
 			</div>
@@ -1203,7 +1212,7 @@
 		<section class="bandeau" data-id="bandeau" aria-label={tr(QUALQUES_MOTS)} lang="oc">
 			<ul class="bandeau-rail">
 				{#each motsBandel as m (m.clau)}
-					<li class="bm"><span class="bm-mot" use:editar={m.clau}><span class="bm-o">{m.oc}</span><span class="bm-l" aria-hidden="true"></span></span><small lang={autraLang}>{m.glosa}</small></li>
+					<li class="bm"><span class="bm-mot" dir="ltr" use:editar={m.clau}><span class="bm-o">{m.oc}</span><span class="bm-l" aria-hidden="true"></span></span><small lang={autraLang}>{m.glosa}</small></li>
 				{/each}
 			</ul>
 		</section>
@@ -1222,7 +1231,7 @@
 			<div class="chiffres-grille">
 				{#each XIFRAS as x, n (x.num)}
 					<div class="chiffre">
-						<p class="ch-num">{#if x.environ}<span class="appr" aria-hidden="true">≈</span><span class="vh">{tr(T.environ)} </span>{/if}{x.num}</p>
+						<p class="ch-num">{#if x.environ}<span class="vh">{tr(T.environ)} </span>{/if}<span class="ch-n" dir="ltr">{#if x.environ}<span class="appr" aria-hidden="true">≈</span>{/if}{x.num}</span></p>
 						<p class="ch-lib" use:editar={`acuelh.nou.xifra.${n + 1}.lib`}>{t(`acuelh.nou.xifra.${n + 1}.lib`)}</p>
 						<p class="ch-note" use:editar={`acuelh.nou.xifra.${n + 1}.nota`}>{@render marcat(t(`acuelh.nou.xifra.${n + 1}.nota`))}</p>
 						<p class="ch-font">{tr(T.font)} {#if x.avans}<span lang="fr">{x.avans}</span>{/if}<a href={x.ligam} rel="noopener" lang="fr">{x.titol}</a></p>
@@ -1265,7 +1274,16 @@
 			<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
 			<div>
 				<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
-				<div class="crida-acts"><a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}</a>{@render lien('acuelh.crida.sol', 'lk')}</div>
+				<div class="crida-acts">
+					{#if complet && !edicion.actiu}
+						{@const e = ligam('acuelh.crida.espera')}
+						<a class="bt" href={e.href} lang={lgDe(e)}>{tr(e)}{' '}<span class="places complet" lang={lgDe(T.corsComplet)}>{tr(T.corsComplet)}</span></a>
+					{:else}
+						<a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}{#if nbPlaces !== null || edicion.actiu}{' '}<span class="places" class:buit={nbPlaces === null} class:complet use:editar={'acuelh.crida.places'}>{#if nbPlaces === null}plaças ?{:else if complet}{tr(T.corsComplet)}{:else}{tr(T.places(nbPlaces))}{/if}</span>{/if}</a>
+					{/if}
+					{#if edicion.actiu}{@render lien('acuelh.crida.espera', 'lk')}{/if}
+					{@render lien('acuelh.crida.sol', 'lk')}
+				</div>
 			</div>
 		</section>
 	</main>
