@@ -518,3 +518,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	/* mode contrasté : la carte garde ses traits (les couleurs des traits SVG ne sont pas forcées) */
 	@media (forced-colors:active){.carte-svg :is(.cote,.lim path){stroke:CanvasText} .carte-svg .rius path{stroke:GrayText} .carte-svg .reg path{stroke:Highlight;fill:none} .carte-svg .villes path{stroke:CanvasText} .carte-svg .relief{display:none}}
 }
+
+/* le bouton « Tornar amont » du cadre commun (doré) sur un fond trop proche de sa couleur, le jaune du 03 surtout :
+   un liseré brun le détache, sans changer son dessin (posé par la page, contraste < 1,8 : 1 sous le bouton) */
+html.acn-amont-liser .amont{box-shadow:0 0 0 2px #22100A,var(--pc-lev)}
+html.acn-amont-liser .amont:hover{box-shadow:0 0 0 2px #22100A,0 5px 5px var(--pc-ombre)}

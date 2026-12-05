@@ -413,6 +413,50 @@
 		};
 		haut?.addEventListener('focusin', surFocus);
 
+		// Le bouton « Tornar amont » (cadre commun, doré) se perdait sur le jaune du 03 : quand le fond sous lui est trop
+		// proche de sa couleur (contraste < 1,8 : 1), un liseré brun (acuelh-nou.css, html.acn-amont-liser) le détache.
+		// Son dessin ne change pas ; lu au plus une fois par image pendant le défilement.
+		const amont = /** @type {HTMLElement | null} */ (document.querySelector('.amont'));
+		/** @param {string} c @returns {number[] | null} */
+		const rvb = (c) => {
+			const m = c.match(/rgba?\(([^)]+)\)/);
+			if (!m) return null;
+			const [x, y, z, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+			return a < 0.5 ? null : [x, y, z];
+		};
+		/** @param {number[]} c */
+		const lum = (c) => {
+			const [x, y, z] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+			return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+		};
+		let rafAmont = 0;
+		const liserAmont = () => {
+			rafAmont = 0;
+			if (!amont) return;
+			const b = amont.getBoundingClientRect();
+			const fons = rvb(getComputedStyle(amont).backgroundColor);
+			let dejós = null;
+			for (const el of document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)) {
+				if (el === amont || amont.contains(el)) continue;
+				dejós = rvb(getComputedStyle(el).backgroundColor);
+				if (dejós) break;
+			}
+			let liser = false;
+			if (fons && dejós) {
+				const [l1, l2] = [lum(fons), lum(dejós)].sort((p, q) => q - p);
+				liser = (l1 + 0.05) / (l2 + 0.05) < 1.8;
+			}
+			document.documentElement.classList.toggle('acn-amont-liser', liser);
+		};
+		let minutaAmont = 0;
+		const surDefilAmont = () => {
+			if (!rafAmont) rafAmont = requestAnimationFrame(liserAmont);
+			// une tuile qui grandit en bande change le fond après l'arrêt : on relit à la fin de sa croissance
+			clearTimeout(minutaAmont);
+			minutaAmont = window.setTimeout(liserAmont, 1600);
+		};
+		addEventListener('scroll', surDefilAmont, { passive: true });
+
 		// les apparitions : à l'entrée dans l'écran, chacune à son tour (une file : la suivante attend la fin de celle
 		// qui joue et du geste de la carte en cours)
 		/** @typedef {{ el: Element, d: number, joga: () => void, net: () => void }} Aparicion */
@@ -522,6 +566,10 @@
 			removeEventListener('scroll', surDefil);
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
+			removeEventListener('scroll', surDefilAmont);
+			cancelAnimationFrame(rafAmont);
+			clearTimeout(minutaAmont);
+			document.documentElement.classList.remove('acn-amont-liser');
 			cancelAnimationFrame(raf);
 			cancelAnimationFrame(cam.raf);
 			clearTimeout(cam.minuta);
@@ -845,7 +893,7 @@
 <div class="acn" bind:this={racina} data-t={tema} class:reduit>
 	<main id="contengut" inert={!!dobèrta}>
 		<!-- I. La carte de nuit, puis les six parlers : une seule scène épinglée -->
-		<section class="carte-piste" data-id="carte" id="carte" aria-label="Ouverture : la carte de l’Occitanie et ses six parlers" lang="fr">
+		<section class="carte-piste" data-id="carte" id="carte" aria-label="Obertura : la carta d’Occitània e sos sièis parlars" lang="oc">
 			<div class="plateau">
 				<div class="fond-nuit" aria-hidden="true"><i></i><i></i><span class="etincelles"><b></b><b></b><b></b><b></b></span></div>
 				<div class="calque">
@@ -877,7 +925,7 @@
 								<article class="pas" style="--i:{i}" lang="oc"><h2 class="lime">{p.nom}</h2><p class="pas-vilas">{p.vilas}</p><p class="pas-txt">{p.txt}</p></article>
 							{/each}
 						</div>
-						<div class="zone-carte" role="img" aria-label="Carte de l’Occitanie : le relief, les rivières et leur nom, la côte, 304 villes et villages en étoiles dont 36 villes nommées, et le contour des six parlers (gascon, lengadocian, provençal, lemosin, auvernhat, vivaroaupenc). Chaque parler s’éclaire à son tour, décrit dans le texte voisin.">{@html carta}</div>
+						<div class="zone-carte" role="img" lang="oc" aria-label="Carta d’Occitània : lo relèu, los rius e lor nom, la còsta, 304 vilas e vilatges en estelas, amb 36 vilas nomenadas, e lo contorn dels sièis parlars (gascon, lengadocian, provençal, lemosin, auvernhat, vivaroaupenc). Cadun s’esclaira a son torn, descrich dins lo tèxte vesin.">{@html carta}</div>
 					</div>
 				</div>
 			</div>

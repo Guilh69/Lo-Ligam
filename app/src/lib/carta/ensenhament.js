@@ -125,7 +125,7 @@ const TÈXTES = {
 };
 
 // Cada nivèl dins sa jaça de la familha Ensenhament (demanda de Romain,
-// 2026-10-23) ; lo Val d'Aran : las escòlas amb las bilingüas, l'institut amb
+// 2026-10-23) ; la Val d'Aran : las escòlas amb las bilingüas, l'institut amb
 // los collègis e licèus
 const JAÇA = { b: 'ensBilingue', r: 'ensEscola', s: 'ensEscola', c: 'ensSegond', l: 'ensSegond', u: 'ensSuperior' };
 const jaçaDe = (n, forma) => (n === 'a' ? (/ESO|batxillerat|FP/.test(forma) ? 'ensSegond' : 'ensBilingue') : JAÇA[n]);
