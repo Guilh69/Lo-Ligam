@@ -123,7 +123,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.corps{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(1.5rem,4vw,4rem);padding:0 var(--marge)}
 	.zone-texte{display:flex;flex-direction:column;min-width:0}
 	.haut{min-height:calc(100svh - 5.2rem);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:clamp(1.5rem,4vh,3rem)}
-	.hero-titol{font-size:clamp(3.2rem,min(7.4vw,22svh),9rem);line-height:1.04;letter-spacing:-.01em}
+	/* --titol-fs : posé par le script seulement si un verbe dépasse sa colonne (titolALaColonna) */
+	.hero-titol{font-size:var(--titol-fs,clamp(3.2rem,min(7.4vw,22svh),9rem));line-height:1.04;letter-spacing:-.01em}
 	.hero-titol .cache{display:block;width:max-content;max-width:100%}
 	.hero-titol .cache:nth-child(2){margin-left:.9em}
 	.hero-titol a{display:block;text-decoration:none;width:max-content;max-width:100%;transition:translate .5s cubic-bezier(.22,1,.36,1)}
@@ -179,7 +180,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.carte-svg .reg path{fill:var(--k-fill);stroke:var(--k-or);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 	@media (max-width:1100px){
 		.corps{grid-template-columns:minmax(0,1fr)}
-		.hero-titol{font-size:clamp(3.2rem,min(14vw,18svh),7.5rem)}
+		.hero-titol{font-size:var(--titol-fs,clamp(3.2rem,min(14vw,18svh),7.5rem))}
 		.zone-carte{order:-1;height:46svh;z-index:2;background:#2A130B;margin-inline:calc(-1 * var(--marge));padding-inline:var(--marge)}
 		/* version fixe : la carte est directement à sa grande taille, comme à la fin de l'agrandissement */
 		.carte-svg{--fs:24px;max-height:42svh;transform:scale(var(--grande))}
@@ -392,6 +393,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.calque{display:flex;flex-direction:column;height:100%}
 		.corps{flex:1;min-height:0;padding-bottom:clamp(1rem,3svh,2rem)}
 		.haut{min-height:0;padding-bottom:clamp(.5rem,2svh,1.5rem)}
+		/* ordinateur : les trois verbes et les actions un peu plus haut (Romain, 2026-12-05 : « remonter légèrement ») */
+		@media (min-width:1101px){.haut{padding-bottom:clamp(1.5rem,8svh,5rem)}}
 		.zone-texte{display:grid;align-content:end;position:relative;z-index:1}
 		.zone-texte>*{grid-area:1/1}
 		.pas{min-height:0;justify-content:flex-end;padding-bottom:clamp(.5rem,2svh,1.5rem)}

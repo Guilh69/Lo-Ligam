@@ -140,6 +140,7 @@
 		visita = mode === 'revient' ? 'revient' : 'premiere';
 		html.dataset.acuelhVisita = visita;
 		const plegaFilets = filets();
+		const plegaTitol = titolALaColonna();
 		// l'en-tête : sa hauteur réserve sa place en haut de la carte ; plein dès que la carte est passée. Version fixe
 		// (mouvement réduit, ?reduit=1) : le texte défile sous l'en-tête, qui devient plein dès qu'on quitte le haut
 		const piste = racina?.querySelector('.carte-piste');
@@ -176,6 +177,7 @@
 		return () => {
 			partit = true;
 			plegaFilets();
+			plegaTitol();
 			removeEventListener('scroll', mesuraCapçal);
 			removeEventListener('resize', mesuraCapçal);
 			animat.removeEventListener('change', mesuraCapçal);
@@ -185,6 +187,46 @@
 			delete html.dataset.acuelhVisita;
 		};
 	});
+
+	// ——— Les trois verbes du haut de page tiennent dans leur colonne ———
+	// (Romain, 2026-12-05 : en français, « S'apprend. » et « Rassemble. » mordaient sur la carte.) La taille de la
+	// feuille reste celle de l'occitan ; seulement si le verbe le plus large dépasse la colonne, la police se réduit
+	// d'autant (--titol-fs). Relu quand la colonne change de largeur, quand le texte change (langue, édition) et une
+	// fois les polices chargées.
+	function titolALaColonna() {
+		const h1 = /** @type {HTMLElement | null} */ (racina?.querySelector('.hero-titol') ?? null);
+		// la colonne : celle de la grille du haut de page (le titre, lui, s'élargit à son contenu)
+		const col = /** @type {HTMLElement | null} */ (h1?.closest('.zone-texte') ?? null);
+		if (!h1 || !col) return () => {};
+		let raf = 0;
+		const mesura = () => {
+			raf = 0;
+			h1.style.removeProperty('--titol-fs');
+			const dispo = col.clientWidth;
+			const fs = parseFloat(getComputedStyle(h1).fontSize);
+			const rg = document.createRange();
+			let max = 0;
+			for (const a of h1.querySelectorAll('a')) {
+				rg.selectNodeContents(a);
+				max = Math.max(max, rg.getBoundingClientRect().width);
+			}
+			if (dispo && max > dispo) h1.style.setProperty('--titol-fs', Math.floor(fs * (dispo / max) * 0.97) + 'px');
+		};
+		const demanda = () => {
+			if (!raf) raf = requestAnimationFrame(mesura);
+		};
+		mesura();
+		const ro = new ResizeObserver(demanda);
+		ro.observe(col);
+		const mo = new MutationObserver(demanda);
+		mo.observe(h1, { subtree: true, childList: true, characterData: true });
+		document.fonts?.ready.then(demanda);
+		return () => {
+			ro.disconnect();
+			mo.disconnect();
+			cancelAnimationFrame(raf);
+		};
+	}
 
 	// ——— Le ciel : les étoiles des villages quittent la carte et restent derrière la bande des mots ———
 	// (Romain, 2026-12-05 : garder un ciel étoilé de la carte à la bande, comme sur l'accueil public, lib/acuelh/motor.js)
