@@ -469,11 +469,13 @@
 		telefon.addEventListener('change', ajustaCarta);
 		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
 		const DURADA_CAM = 1.7;
-		const PAUSA = 450; // ms : le temps marqué entre une course qui se pose et la suivante
+		// Caméra continue (Romain, 2026-12-05) : une étape qui arrive pendant une course l’infléchit, même quand la caméra se
+		// pose déjà ; plus de pause marquée entre deux courses. Elle ne se pose qu’au bout de la dernière.
 		// Défilement rapide (Romain, 2026-12-05 : « afficher les dialectes rapidement plutôt que de faire un freeze ») :
 		// quand les étapes s'enchaînent vite (moins de RAPIDA_MS entre deux, ou plusieurs d'un coup), la caméra part tout
 		// de suite, sans attente ni pause, en une course plus courte, et le parler s'allume sans attendre qu'elle se pose.
 		const DURADA_RAPIDA = 0.85;
+		const ENCHAINA_MS = 1200; // posée depuis moins que ça, elle repart sans attendre que le texte s’efface
 		const RAPIDA_MS = 450; // à la molette posée (un cran toutes les 0,1 à 0,2 s) les étapes viennent toutes les 0,5 à 1,2 s
 		const RAPIDA_SUITA_MS = 700; // juste après une course rapide, le parler s'allume encore tout de suite
 		const RAPIDA_HAUT_MS = 700; // au sortir du haut (étapes 0 et 1), plus large : la caméra y attend le départ du haut
@@ -646,17 +648,15 @@
 			if (cam.bolega && p) {
 				// déjà en route vers ce cadrage (aller-retour d'étape) : elle garde sa course
 				if (distància(p.fi, cadratge()) < 0.006) p.id = cam.id;
-				// en route : elle infléchit sa course ; en train de se poser : elle se pose, puis repart
-				else if ((ara - p.t0) / 1000 / DURADA_CAM < 0.8) part();
-				else cam.minuta = window.setTimeout(part, Math.max(p.t0 + DURADA_CAM * 1000 + PAUSA, ara + dc * 1000) - ara);
+				// en route ou en train de se poser : elle infléchit sa course vers le nouveau cadrage (vitesse et élan gardés)
+				else part();
 				return;
 			}
 			if (distància(cam.x, cadratge()) < 4e-4) {
 				arrèsta();
 				return;
 			}
-			const attente = Math.max(dc * 1000, cam.posada + PAUSA - ara);
-			if (attente > 0) cam.minuta = window.setTimeout(part, attente);
+			if (dc > 0) cam.minuta = window.setTimeout(part, dc * 1000);
 			else part();
 		};
 
@@ -671,10 +671,11 @@
 			const ara = performance.now();
 			const ancian = etapa;
 			// --dc : quand la caméra part. Elle attend que le texte précédent se soit effacé (0,45 s), sauf si elle est
-			// déjà en route (elle infléchit sa course tout de suite), et toujours que
+			// déjà en route (elle infléchit sa course tout de suite) ou posée depuis peu (on défile : pas de pause entre deux
+			// courses, Romain, 2026-12-05), et toujours que
 			// le haut de page et les limites aient fini leur geste. --dh : au retour en haut, quand les limites se replient
 			// (le haut de page suit), après la caméra si elle revient de loin.
-			let dc = cam.bolega ? 0 : 0.45;
+			let dc = cam.bolega || ara - cam.posada < ENCHAINA_MS ? 0 : 0.45;
 			let dh = 0.4;
 			if (ancian === 0 && k >= 1) finHaut = ara + 1750;
 			if (k >= 2) dc = Math.max(dc, (finHaut - ara) / 1000);
