@@ -72,8 +72,8 @@ export const PERSONATGES = {
 export const DEFI = {
 	parDefaut: 'mot',
 	marches: [
-		{ id: 'mot', nivel: 'Un petit mot', oc: 'Mercé', texte: 'Dis *Mercé* à quelqu’un aujourd’hui, en payant ou quand on te rend service.' },
-		{ id: 'expression', nivel: 'Une expression', oc: 'Amb plaser', texte: 'Quand on te dit merci, réponds *Amb plaser*.' }
+		{ id: 'mot', frasa: 'merce', nivel: 'Un petit mot', oc: 'Mercé', texte: 'Dis *Mercé* à quelqu’un aujourd’hui, en payant ou quand on te rend service.' },
+		{ id: 'expression', frasa: 'amb-plaser', nivel: 'Une expression', oc: 'Amb plaser', texte: 'Quand on te dit merci, réponds *Amb plaser*.' }
 	]
 };
 
@@ -85,6 +85,8 @@ export const UNITAT_1 = {
 	frases: FRASES,
 	bilan: BILAN,
 	defi: DEFI,
+	explicacions: EXPLICACIONS,
+	libres: LIBRES,
 	lecons: [
 		{
 			n: 1,

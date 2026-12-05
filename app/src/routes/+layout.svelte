@@ -88,7 +88,8 @@
 			id !== '/anem' &&
 			id !== '/apren/jocs' &&
 			// la leçon et le bilan du nouveau parcours (2026-12-05) : plein écran, la sortie est dans leur tête
-			!id.startsWith('/aprene/[unitat]/')
+			!id.startsWith('/aprene/[unitat]/') &&
+			id !== '/aprene/revision'
 	);
 
 	// Lien d'évitement (2026-10-26, page accessibilité) : première étape du

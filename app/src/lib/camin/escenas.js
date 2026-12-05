@@ -74,3 +74,22 @@ export const PÒRTAS = [
 
 /** Les couleurs des tuiles de l'accueil : celles de ces unités (sans la brique, gardée pour les boutons). */
 export const UNITATS_TEULAS = [2, 3, 4, 5, 8];
+
+/**
+ * Une phrase du nouveau parcours, retrouvée par son identifiant dans toutes les
+ * unités : { id, oc, fr, precision, unitat } ou null si elle n'existe pas.
+ */
+export function phraseDe(id) {
+	for (const u of Object.values(CONTENUS)) {
+		if (Object.hasOwn(u.frases, id)) return { id, ...u.frases[id], unitat: u.n };
+	}
+	return null;
+}
+
+/** « D'où ça vient ? » d'une phrase : { lignes, notas, libres, unitat } ou null. */
+export function explicationDe(id) {
+	for (const u of Object.values(CONTENUS)) {
+		if (Object.hasOwn(u.explicacions ?? {}, id)) return { ...u.explicacions[id], libres: u.libres, unitat: u.n };
+	}
+	return null;
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { UNITATS, CONTENUS, PÒRTAS, contenuDe } from './escenas.js';
+import { UNITATS, CONTENUS, PÒRTAS, contenuDe, phraseDe, explicationDe } from './escenas.js';
 import { UNITAT_1, FRASES, BILAN, EXPLICACIONS, PERSONATGES, DEFI } from './unitat-1.js';
 import { carnetVide, noter } from '#lib/carnet/regles.js';
 import { morceaux, sansMarques, T } from './textes.js';
@@ -390,5 +390,24 @@ describe('le carnet du jour : dates et phrases', () => {
 		const r = phrasesDuCarnet(c, midi);
 		const tout = [...r.aRevoir, ...r.reviendront];
 		expect(tout.find((x) => x.id === 'merce').due <= tout.find((x) => x.id === 'adieu').due).toBe(true);
+	});
+});
+
+describe('retrouver une phrase par son identifiant', () => {
+	it('phraseDe rend la phrase et son unité ; une inconnue donne null', () => {
+		expect(phraseDe('merce')).toMatchObject({ id: 'merce', oc: 'Mercé', fr: 'Merci', unitat: 1 });
+		expect(phraseDe('toString')).toBeNull();
+		expect(phraseDe('inconnue')).toBeNull();
+	});
+
+	it('explicationDe rend les lignes et les livres ; chaque phrase a la sienne', () => {
+		for (const id of BILAN) expect(explicationDe(id)?.lignes.length, id).toBeGreaterThan(0);
+		const e = explicationDe('adieu');
+		expect(e.libres.insolit).toBeTruthy();
+		expect(explicationDe('hasOwnProperty')).toBeNull();
+	});
+
+	it('chaque marche du défi renvoie à une phrase qui existe', () => {
+		for (const m of DEFI.marches) expect(phraseDe(m.frasa), m.id).not.toBeNull();
 	});
 });
