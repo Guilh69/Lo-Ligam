@@ -17,6 +17,7 @@
 	import { VISIO, PLAN } from '#lib/data/planSite.js';
 	import { lang as langStore, tria } from '#lib/stores/lang.svelte.js';
 	import { iniciar, txt, ligam, lista } from '#lib/edicion/edicion.svelte.js';
+	import { editar } from '#lib/edicion/editar.svelte.js';
 	import { segments } from '#lib/edicion/marcat.js';
 	import { CLE as CLE_CAMIN, relire } from '#lib/camin/progression.js';
 	import * as T from './textes.js';
@@ -47,7 +48,8 @@
 	// Les textes : ceux que Romain modifie sur place viennent de la base (clés acuelh.*, mêmes clés que l'ancien
 	// accueil quand le texte est le même ; filet de secours lib/data/elements-filet.json), les autres de textes.js.
 	// edicion : l'édition sur place s'ouvre seulement sur l'accueil public (après le passage en public) ; sur
-	// l'essai, lecture seule : il n'écrit jamais les textes de l'accueil.
+	// l'essai, lecture seule : il n'écrit jamais les textes de l'accueil. Chaque texte porte use:editar (sa clé),
+	// qui ne fait rien hors du mode d'édition.
 	/** @type {{ elements?: any[], edicion?: boolean }} */
 	let { elements = [], edicion: ambEdicion = false } = $props();
 	const lèvaEdicion = iniciar('acuelh', elements, { lectura: !ambEdicion });
@@ -1148,7 +1150,7 @@
 {#snippet marcat(/** @type {string} */ s)}{#each segments(s) as p, i (i)}{#if p.aur}<span class="aur">{p.t}</span>{:else if p.ital}<i>{p.t}</i>{:else}{p.t}{/if}{/each}{/snippet}
 
 <!-- un lien modifiable sur place (texte et adresse) ; une ancre de l'ancien accueil (#biais) mène à la rubrique -->
-{#snippet lien(/** @type {string} */ clau, /** @type {string} */ classe)}{@const l = ligam(clau)}<a class={classe} href={l.href.startsWith('#') ? '/apren' : l.href} lang={lgDe(l)}>{tr(l)}</a>{/snippet}
+{#snippet lien(/** @type {string} */ clau, /** @type {string} */ classe)}{@const l = ligam(clau)}<a class={classe} href={l.href.startsWith('#') ? '/apren' : l.href} lang={lgDe(l)} use:editar={clau}>{tr(l)}</a>{/snippet}
 
 <svelte:window onkeydown={(e) => dobèrta && e.key === 'Escape' && tampar()} />
 
@@ -1167,24 +1169,24 @@
 								<h1 class="lime hero-titol" lang={tl('acuelh.eros.titol.1')}>
 									{#each [['parla', 1], ['apren', 2], ['amassa', 3]] as [ancora, n], j (ancora)}
 										{@const v = t(`acuelh.eros.titol.${n}`)}
-										<span class="cache"><span class="rev" style="--j:{j}"><a href="#{ancora}" aria-label={v}>{@render braisa(v)}</a></span></span>
+										<span class="cache"><span class="rev" style="--j:{j}"><a href="#{ancora}" aria-label={v} use:editar={`acuelh.eros.titol.${n}`}>{@render braisa(v)}</a></span></span>
 									{/each}
 								</h1>
 								<div class="pe-nou">
-									<p class="hero-sub" lang={tl('acuelh.eros.frasa')}>{t('acuelh.eros.frasa')}</p>
+									<p class="hero-sub" lang={tl('acuelh.eros.frasa')} use:editar={'acuelh.eros.frasa'}>{t('acuelh.eros.frasa')}</p>
 									<div class="hero-acts">{@render lien('acuelh.eros.carta', 'bt')}{@render lien('acuelh.eros.aprene', 'lk')}</div>
 								</div>
 								<div class="pe-revient">
 									<div class="hero-acts"><a class="bt bt-gros" href="/aprene" lang={lgDe(T.contunhar)}>{tr(T.contunhar)}</a><a class="lk" href={VISIO} lang={lgDe(T.reservarCors)}>{tr(T.reservarCors)}</a></div>
 								</div>
 							</div>
-							<article class="pas pas-intro" lang={tl('acuelh.nou.intro.titol')}><h2 class="lime">{t('acuelh.nou.intro.titol')}</h2><p class="pas-txt">{t('acuelh.nou.intro.texte')}</p></article>
+							<article class="pas pas-intro" lang={tl('acuelh.nou.intro.titol')}><h2 class="lime" use:editar={'acuelh.nou.intro.titol'}>{t('acuelh.nou.intro.titol')}</h2><p class="pas-txt" use:editar={'acuelh.nou.intro.texte'}>{t('acuelh.nou.intro.texte')}</p></article>
 							{#each PARLARS as p, i (p)}
 								{@const vilas = txt(`acuelh.nou.parlar.${p}.vilas`)}
 								<article class="pas" style="--i:{i}" lang={tl(`acuelh.nou.parlar.${p}.texte`)}>
-									<h2 class="lime">{t(`acuelh.nou.parlar.${p}.nom`)}</h2>
-									<p class="pas-vilas"><span lang="oc">{vilas.oc}</span>{#if !esOc && autra(vilas) !== vilas.oc}<small class="glosa" lang={autraLang}>{autra(vilas)}</small>{/if}</p>
-									<p class="pas-txt">{t(`acuelh.nou.parlar.${p}.texte`)}</p>
+									<h2 class="lime" use:editar={`acuelh.nou.parlar.${p}.nom`}>{t(`acuelh.nou.parlar.${p}.nom`)}</h2>
+									<p class="pas-vilas" use:editar={`acuelh.nou.parlar.${p}.vilas`}><span lang="oc">{vilas.oc}</span>{#if !esOc && autra(vilas) !== vilas.oc}<small class="glosa" lang={autraLang}>{autra(vilas)}</small>{/if}</p>
+									<p class="pas-txt" use:editar={`acuelh.nou.parlar.${p}.texte`}>{t(`acuelh.nou.parlar.${p}.texte`)}</p>
 								</article>
 							{/each}
 						</div>
@@ -1201,16 +1203,16 @@
 		<section class="bandeau" data-id="bandeau" aria-label={tr(QUALQUES_MOTS)} lang="oc">
 			<ul class="bandeau-rail">
 				{#each motsBandel as m (m.clau)}
-					<li class="bm"><span class="bm-mot"><span class="bm-o">{m.oc}</span><span class="bm-l" aria-hidden="true"></span></span><small lang={autraLang}>{m.glosa}</small></li>
+					<li class="bm"><span class="bm-mot" use:editar={m.clau}><span class="bm-o">{m.oc}</span><span class="bm-l" aria-hidden="true"></span></span><small lang={autraLang}>{m.glosa}</small></li>
 				{/each}
 			</ul>
 		</section>
 
 		<!-- III. Qui : le manifeste ; les mots s'allument à la vitesse de la lecture, la croix se construit avec les trois idées -->
 		<section class="manifeste" data-id="manifeste" aria-labelledby="t-manif" lang={tl('acuelh.manifest.tèxt')}>
-			<h2 id="t-manif" class="lime monta">{@render monta(t('acuelh.manifest.titol'))}</h2>
+			<h2 id="t-manif" class="lime monta" use:editar={'acuelh.manifest.titol'}>{@render monta(t('acuelh.manifest.titol'))}</h2>
 			<div class="manifeste-cors scene" style="--n:{manifest.length}">
-				<p class="m-texte">{#each manifest as { m, aur }, k (k)}{#if k}{' '}{/if}{#if aur}<span class="cle"><span class="w" style="--k:{k}">{m}</span></span>{:else}<span class="w" style="--k:{k}">{m}</span>{/if}{/each}</p>
+				<p class="m-texte" use:editar={'acuelh.manifest.tèxt'}>{#each manifest as { m, aur }, k (k)}{#if k}{' '}{/if}{#if aur}<span class="cle"><span class="w" style="--k:{k}">{m}</span></span>{:else}<span class="w" style="--k:{k}">{m}</span>{/if}{/each}</p>
 				<div lang="fr" style="display:contents">{@html crotz}</div>
 			</div>
 		</section>
@@ -1221,8 +1223,8 @@
 				{#each XIFRAS as x, n (x.num)}
 					<div class="chiffre">
 						<p class="ch-num">{#if x.environ}<span class="appr" aria-hidden="true">≈</span><span class="vh">{tr(T.environ)} </span>{/if}{x.num}</p>
-						<p class="ch-lib">{t(`acuelh.nou.xifra.${n + 1}.lib`)}</p>
-						<p class="ch-note">{@render marcat(t(`acuelh.nou.xifra.${n + 1}.nota`))}</p>
+						<p class="ch-lib" use:editar={`acuelh.nou.xifra.${n + 1}.lib`}>{t(`acuelh.nou.xifra.${n + 1}.lib`)}</p>
+						<p class="ch-note" use:editar={`acuelh.nou.xifra.${n + 1}.nota`}>{@render marcat(t(`acuelh.nou.xifra.${n + 1}.nota`))}</p>
 						<p class="ch-font">{tr(T.font)} {#if x.avans}<span lang="fr">{x.avans}</span>{/if}<a href={x.ligam} rel="noopener" lang="fr">{x.titol}</a></p>
 					</div>
 				{/each}
@@ -1237,8 +1239,8 @@
 					<div class="bloc-fons" aria-hidden="true"></div>
 					<div class="bloc-txt">
 						<p class="bloc-num">{r.num}</p>
-						<h2 id="t-{r.id}" class="lime monta">{@render monta(t(`acuelh.sec.${r.clau}.titol`))}</h2>
-						<p class="bloc-sota">{#each so as m, k (k)}{#if k}{' '}{/if}<span class="w" style="--k:{k}">{m}</span>{/each}</p>
+						<h2 id="t-{r.id}" class="lime monta" use:editar={`acuelh.sec.${r.clau}.titol`}>{@render monta(t(`acuelh.sec.${r.clau}.titol`))}</h2>
+						<p class="bloc-sota" use:editar={`acuelh.mondes.${r.clau}.sota`}>{#each so as m, k (k)}{#if k}{' '}{/if}<span class="w" style="--k:{k}">{m}</span>{/each}</p>
 						<ul class="portes">
 							{#each pòrtas(r) as po (po.oc)}
 								{@const nom = nomPorta(po)}
@@ -1255,15 +1257,15 @@
 		<!-- VI. Citation : la photo du site en pleine largeur, la citation dessous, sur le fond uni -->
 		<section class="citation" data-id="fin" aria-label={tr(T.citacion)}>
 			<figure class="cit-photo"><img src="/acuelh/erau.webp" srcset="/acuelh/erau-800.webp 800w, /acuelh/erau-1200.webp 1200w, /acuelh/erau.webp 1500w" sizes="100vw" alt={tr(T.altFalaisa)} lang={lgDe(T.altFalaisa)} width="1500" height="2173" loading="lazy" decoding="async" /></figure>
-			<blockquote><p lang="oc"><span class="vers">{txt('acuelh.trobador.vers.1').oc}</span><span class="vers">{txt('acuelh.trobador.vers.2').oc}</span></p><cite class="vers-cite" lang={tl('acuelh.trobador.cita')}>{@render marcat(t('acuelh.trobador.cita'))}</cite></blockquote>
+			<blockquote><p lang="oc"><span class="vers" use:editar={'acuelh.trobador.vers.1'}>{txt('acuelh.trobador.vers.1').oc}</span><span class="vers" use:editar={'acuelh.trobador.vers.2'}>{txt('acuelh.trobador.vers.2').oc}</span></p><cite class="vers-cite" lang={tl('acuelh.trobador.cita')} use:editar={'acuelh.trobador.cita'}>{@render marcat(t('acuelh.trobador.cita'))}</cite></blockquote>
 		</section>
 
 		<!-- VII. Appel : le visage du professeur arrive ici, au moment de réserver -->
 		<section class="crida" data-id="fin" id="crida" aria-labelledby="t-crida" lang={tl('acuelh.crida.titol.1')}>
-			<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption>{t('acuelh.manifest.legenda')}</figcaption></figure>
+			<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
 			<div>
-				<h2 id="t-crida" class="lime monta">{@render monta(`${t('acuelh.crida.titol.1')} ${t('acuelh.crida.titol.2')}`)}</h2>
-				<div class="crida-acts"><a class="bt" href={VISIO}>{t('acuelh.crida.reservar')}</a>{@render lien('acuelh.crida.sol', 'lk')}</div>
+				<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
+				<div class="crida-acts"><a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}</a>{@render lien('acuelh.crida.sol', 'lk')}</div>
 			</div>
 		</section>
 	</main>
@@ -1285,7 +1287,7 @@
 					<li>
 						<span class="rub-n lime" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
 						<p class="rub-nom">{#if po.aviat}<span class="bientot" lang={nom.l}>{nom.v}</span>{:else}<a href={po.href} lang={nom.l}>{nom.v}</a>{/if}{#if po.sota}{' '}<small>{tr(T.pichons)}</small>{/if}</p>
-						{#if po.desc}<p class="rub-desc">{t(`acuelh.nou.porta.${po.desc}`)}</p>{/if}
+						{#if po.desc}<p class="rub-desc" use:editar={`acuelh.nou.porta.${po.desc}`}>{t(`acuelh.nou.porta.${po.desc}`)}</p>{/if}
 					</li>
 				{/each}
 			</ol>
