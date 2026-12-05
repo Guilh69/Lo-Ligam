@@ -12,7 +12,10 @@
 {#if bocins}{#each bocins as b, i (i)}{#if b.oc}<span class="oc-mot" lang="oc">{insecable(b.t)}</span>{:else}{insecable(b.t)}{/if}{/each}{:else}{insecable(texte)}{/if}
 
 <style>
+	/* l'occitan glissé dans une phrase française : en italique, comme un mot
+	   d'une autre langue (et comme les *…* des anciens modules, rich.js) */
 	.oc-mot {
 		white-space: nowrap;
+		font-style: italic;
 	}
 </style>

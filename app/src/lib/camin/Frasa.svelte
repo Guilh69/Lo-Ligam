@@ -241,13 +241,16 @@
 		outline: 3px solid var(--t-aur);
 		outline-offset: 2px;
 	}
+	/* la page defile avec le site : le voile et la feuille tiennent a l ecran */
 	.vel {
-		position: absolute;
+		position: fixed;
+		z-index: 80;
 		inset: 0;
 		background: var(--t-vel);
 	}
 	.fuelha {
-		position: absolute;
+		position: fixed;
+		z-index: 81;
 		right: 0;
 		bottom: 0;
 		left: 0;

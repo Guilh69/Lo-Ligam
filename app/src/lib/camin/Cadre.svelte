@@ -11,7 +11,7 @@
 </script>
 
 {#if bandeau}
-	<div class="ap-page">
+	<div class="ap-page ap-flux">
 		<div class="ap-capçal"><AppHeader /></div>
 		<main class="ap-zona" id="contengut">
 			<div class="ap-racina">{@render children()}</div>

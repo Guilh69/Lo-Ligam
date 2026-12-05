@@ -14,6 +14,8 @@
 	import { contenuDe, scenaDe } from './escenas.js';
 	import { progression, demarrerProgression, noterDefi } from './progression.svelte.js';
 	import { defiDe } from './progression.js';
+	import { tria } from '#lib/stores/lang.svelte.js';
+	import { T } from './textes.js';
 
 	/** unitat : le numéro de l'unité (déjà validé par la page) */
 	let { unitat } = $props();
@@ -92,7 +94,7 @@
 						</label>
 					{/each}
 				</div>
-				<p class="ap-petit">Proposé d’après l’unité : {marches.find((m) => m.id === u.defi.parDefaut).nivel.toLowerCase()}. Tu peux changer.</p>
+				<p class="ap-petit">Proposé pour commencer : {marches.find((m) => m.id === u.defi.parDefaut).nivel.toLowerCase()}. Tu peux changer.</p>
 			</fieldset>
 			<p class="ap-petit">Rien ne compte : c’est pour toi.</p>
 		{:else if etat === 2}
@@ -111,7 +113,7 @@
 	</div>
 	<div class="ap-pe">
 		{#if etat === 0}
-			<button type="button" class="pc pc-2" onclick={() => (etat = 1)}>Continuer</button>
+			<button type="button" class="pc pc-2" onclick={() => (etat = 1)}>{tria(T.contunhar)}</button>
 		{:else if etat === 1}
 			<div class="dos">
 				<button type="button" class="pc pc-2" onclick={tenter}>Je le tente</button>

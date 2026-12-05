@@ -46,9 +46,16 @@
 		if (presa) URL.revokeObjectURL(presa);
 	});
 
+	// sans son de modèle (lot 1 du parcours), rien ne parle d'un modèle entendu
 	const retorn = $derived(
 		estat === 'presa'
-			? { just: true, titol: { oc: 'Òsca !', fr: 'bravo' }, explic: 'Réécoute le modèle, puis ta voix : ton oreille fait la différence. Tu peux recommencer autant que tu veux.' }
+			? {
+					just: true,
+					titol: { oc: 'Òsca !', fr: 'bravo' },
+					explic: son
+						? 'Réécoute le modèle, puis ta voix : ton oreille fait la différence. Tu peux recommencer autant que tu veux.'
+						: 'Réécoute ta voix : ton oreille fait la différence. Tu peux recommencer autant que tu veux.'
+				}
 			: null
 	);
 </script>
@@ -60,7 +67,7 @@
 		<p class="frasa" lang="oc">{insecable(frasa.oc)}</p>
 		{#if frasa.sound}<p class="sona">{insecable(`« ${frasa.sound} »`)}</p>{/if}
 		<p class="fr">({insecable(frasa.fr)})</p>
-		{#if facultatiu}<p class="indic">Dis la phrase à voix haute, comme tu l’as entendue. Le micro est là si tu veux te réécouter.</p>{/if}
+		{#if facultatiu}<p class="indic">{son ? 'Dis la phrase à voix haute, comme tu l’as entendue. Le micro est là si tu veux te réécouter.' : 'Dis la phrase à voix haute. Le micro est là si tu veux t’entendre.'}</p>{/if}
 
 		<div class="gestes">
 			<BotonSon src={son} pila />

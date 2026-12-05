@@ -235,3 +235,30 @@
 	container: ecran / inline-size;
 	height: 100%;
 }
+
+/* Pages avec le bandeau du site (chemin, accueil, phrase) : elles defilent
+   comme le reste du site, d un seul tenant, le pied de page a la suite. Seules
+   la lecon, le bilan et la revision gardent le cadre a la hauteur de l ecran,
+   comme une appli (relecture du 05-12 : un cadre fixe sous le bandeau faisait
+   deux defilements sur telephone). */
+.ap-page.ap-flux {
+	height: auto;
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+.ap-flux .ap-zona,
+.ap-flux .ap-racina {
+	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
+	height: auto;
+}
+.ap-flux .ap-ecran {
+	flex: 1 0 auto;
+	height: auto;
+	overflow: visible;
+}
+.ap-flux .ap-corps {
+	flex: 1 0 auto;
+	overflow: visible;
+}

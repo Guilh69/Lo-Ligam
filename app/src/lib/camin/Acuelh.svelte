@@ -30,11 +30,13 @@
 	function causir(i) {
 		etat = i + 1;
 		choisirPorte(PÒRTAS[i].id);
+		// téléphone et tablette : l'accueil remplace les tuiles, on le lit depuis son début
+		if (!etendut) window.scrollTo({ top: 0, behavior: 'instant' });
 	}
 </script>
 
 <div class="ap-ecran b-racina" use:mesurar={(w) => (larg = w)}>
-	<div class="ap-corps b-question" inert={!!pòrta && !etendut}>
+	<div class={['ap-corps', 'b-question', !!pòrta && !etendut && 'cacha']} inert={!!pòrta && !etendut}>
 		<p class="ap-gros salut" lang="oc">Adieu !</p>
 		<h1 class="ap-titol">Qu’est-ce qui t’amène à l’occitan ?</h1>
 		<ul class="teulas">
@@ -147,10 +149,15 @@
 		font-weight: 700;
 		line-height: 1.25;
 	}
-	/* la tuile choisie grandit et devient la page : position et opacite seulement */
+	/* la tuile choisie grandit et devient la page : position et opacite seulement.
+	   La page defile avec le site : l accueil prend la place des tuiles (cachees),
+	   dans le flux, au moins presque haut comme l ecran. */
+	.b-question.cacha {
+		display: none;
+	}
 	.creis {
-		position: absolute;
-		inset: 0;
+		position: relative;
+		min-height: min(40rem, calc(100dvh - 9rem));
 		display: flex;
 		flex-direction: column;
 		transform-origin: var(--orig);
