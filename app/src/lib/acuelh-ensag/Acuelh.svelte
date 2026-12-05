@@ -15,7 +15,7 @@
 	// et complète. Aussi : le thème forcé et la visite par l'adresse (pour les captures), « qui revient », les filets
 	// du bandeau, et la tuile qui s'agrandit en page de sa rubrique.
 	// Adresse : ?t=clair ou ?t=brun force le thème ; ?v=revient ou ?v=premiere force la visite ; ?reduit=1 montre
-	// la page fixe.
+	// la page fixe ; ?photo=a, b ou c essaie un effet d’ouverture de la photo (essai du 2026-12-05).
 	import { onMount, flushSync } from 'svelte';
 	import { page } from '$app/state';
 	import AppHeader from '#lib/components/AppHeader.svelte';
@@ -109,6 +109,11 @@
 	/** @type {'premiere' | 'revient'} */
 	let visita = $state('premiere');
 	let reduit = $state(false);
+	// Essai du 2026-12-05 (Romain : « un effet qui ouvre sur la photo, avec le mot qui apparaît dans la photo ») : trois
+	// ouvertures à comparer, ?photo=a (la fenêtre qui s’ouvre), b (le zoom entre les mots), c (le mot en creux) ; les
+	// vers se posent dans la photo. Sans réglage : la photo et les vers dessous, comme sur l’accueil public.
+	let fotoVar = $state('');
+	const FOTO_MS = 3600;
 	// l'en-tête : transparent sur la carte de nuit, plein dès qu'elle est passée
 	let capçalSolid = $state(false);
 	/** @param {Rubrica} r @returns {Pòrta[]} */
@@ -135,6 +140,8 @@
 		const th = q.get('t');
 		if (th === 'clair' || th === 'brun') tema = th;
 		reduit = q.get('reduit') === '1';
+		const ph = q.get('photo');
+		if (ph === 'a' || ph === 'b' || ph === 'c') fotoVar = ph;
 		const v = q.get('v');
 		let mode = v === 'revient' || v === 'premiere' ? v : html.dataset.acuelhVisita;
 		if (!v) {
@@ -948,6 +955,7 @@
 						const fi = +(/** @type {HTMLElement} */ (en.target).dataset.fi ?? 0);
 						d = Math.max(d, Math.round((t0 + Math.max((Math.max(0, ...ks) / n) * 1.4 + 0.65, fi + 0.1)) * 1000));
 					}
+					if (fotoVar && en.target.matches('.cit-photo')) d = FOTO_MS;
 					planifica(en.target, d);
 					ioSortida.observe(en.target);
 				}
@@ -957,7 +965,9 @@
 		// 15 % du bas, on n'en voyait que la lisière, cachée par la barre d'onglets, et la bande paraissait arrivée d'un
 		// coup (Romain, 2026-12-05)
 		const ioBloc = telefon.matches ? new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -40% 0px' }) : io;
-		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => (sel === '.bloc' ? ioBloc : io).observe(el));
+		// les essais de la photo : l’ouverture attend que la photo soit à moitié montée dans l’écran
+		const ioFoto = fotoVar ? new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -50% 0px' }) : io;
+		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => (sel === '.bloc' ? ioBloc : sel === '.cit-photo' ? ioFoto : io).observe(el));
 		return () => {
 			removeEventListener('scroll', surDefil);
 			removeEventListener('resize', surTalha);
@@ -975,6 +985,7 @@
 			clearTimeout(minuta);
 			io.disconnect();
 			ioBloc.disconnect();
+			ioFoto.disconnect();
 			roCarta.disconnect();
 			telefon.removeEventListener('change', ajustaCarta);
 			ioSortida.disconnect();
@@ -1396,8 +1407,10 @@
 		</div>
 
 		<!-- VI. Citation : la photo du site en pleine largeur, la citation dessous, sur le fond uni -->
-		<section class="citation" data-id="fin" aria-label={tr(T.citacion)}>
+		<section class="citation {fotoVar ? 'foto foto-' + fotoVar : ''}" data-id="fin" aria-label={tr(T.citacion)}>
 			<figure class="cit-photo"><img src="/acuelh/erau.webp" srcset="/acuelh/erau-800.webp 800w, /acuelh/erau-1200.webp 1200w, /acuelh/erau.webp 1500w" sizes="100vw" alt={tr(T.altFalaisa)} lang={lgDe(T.altFalaisa)} width="1500" height="2173" loading="lazy" decoding="async" /></figure>
+			{#if fotoVar === 'b'}<div class="cit-mitat" aria-hidden="true"><span>Espinchas</span><span>solelhada</span></div>{/if}
+			{#if fotoVar === 'c'}<div class="cit-creux" aria-hidden="true">solelhada</div>{/if}
 			<blockquote><p lang="oc"><span class="vers" use:editar={'acuelh.trobador.vers.1'}>{txt('acuelh.trobador.vers.1').oc}</span><span class="vers" use:editar={'acuelh.trobador.vers.2'}>{txt('acuelh.trobador.vers.2').oc}</span></p><cite class="vers-cite" lang={tl('acuelh.trobador.cita')} use:editar={'acuelh.trobador.cita'}>{@render marcat(t('acuelh.trobador.cita'))}</cite></blockquote>
 		</section>
 
