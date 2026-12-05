@@ -819,6 +819,10 @@
 		/** @type {Aparicion | null} */
 		let encors = null;
 		let minuta = 0;
+		// presque partie par le haut : il n’en reste qu’un bord (moins d’un cinquième d’écran, et moins de la moitié
+		// d’elle-même, pour qu’un petit élément entier à l’écran ne compte pas comme parti)
+		/** @param {DOMRect} b */
+		const presquePartie = (b) => b.top < 0 && Math.min(b.bottom, innerHeight) < Math.min(innerHeight * 0.2, b.height * 0.5);
 		const seguenta = () => {
 			if (encors) return;
 			clearTimeout(minuta);
@@ -835,7 +839,9 @@
 			// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres. Une
 			// tuile dont le haut est déjà sorti par le haut aussi : sa croissance ne se lirait plus (au téléphone, lancé
 			// avec élan, elle grandissait une fois passée)
-			if (b.bottom < 0 || b.top > innerHeight || (telefon.matches && a.el.matches('.bloc') && b.top < 0)) {
+			// Presque partie aussi (2026-12-05 : descendu d’un coup, la tuile 01 dont on ne voyait plus que le bas jouait
+			// encore 4 s et la 02 restait vide)
+			if (b.bottom < 0 || b.top > innerHeight || presquePartie(b) || (telefon.matches && a.el.matches('.bloc') && b.top < 0)) {
 				a.net();
 				seguenta();
 				return;
@@ -849,8 +855,8 @@
 			a.joga(); // en dernier : elle peut s'arrêter tout de suite (copa)
 		};
 		// Descendu vite, rien n’attend ce qu’on ne voit plus (Romain, 2026-12-05) : en attente du geste de la carte, la file
-		// repart dès qu’on la quitte ; une apparition qui joue encore mais n’a plus qu’un bord à l’écran (moins d’un
-		// cinquième de sa hauteur) finit d’un coup, et la suivante part.
+		// repart dès qu’on la quitte ; une apparition qui joue encore mais n’a plus qu’un bord à l’écran (presque partie
+		// par le haut) finit d’un coup, et la suivante part.
 		let rafFila = 0;
 		const surDefilFila = () => {
 			if (rafFila || !fila.length) return;
@@ -858,8 +864,7 @@
 				rafFila = 0;
 				if (!fila.length) return;
 				if (!encors) return seguenta();
-				const b = encors.el.getBoundingClientRect();
-				if (Math.min(b.bottom, innerHeight) - Math.max(b.top, 0) < innerHeight * 0.2) {
+				if (presquePartie(encors.el.getBoundingClientRect())) {
 					encors.net();
 					copa(encors);
 				}
