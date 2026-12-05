@@ -11,6 +11,13 @@
 //
 // Source des données au moment de l'affichage : lo Congrès permanent de la
 // lenga occitana (lo Basic).
+//
+// « Absent du Basic » ne veut pas dire « faux » : dicodòc réunit d'autres
+// dictionnaires (Laux, Lagarde, Faure, Per Noste…) que l'API ne donne pas
+// (« escagaròl » : chez Laux, pas au Basic). Ses conditions d'utilisation
+// interdisent d'y accéder autrement que par sa page web : le script ne
+// l'interroge donc pas, il donne un lien de recherche par mot, à ouvrir dans
+// un navigateur avant de dire qu'un mot est faux (choix de Romain, 2026-12-01).
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,6 +36,28 @@ function legirClau() {
 		/* pas de .env : message clair ci-dessous */
 	}
 	return '';
+}
+
+// Lien de recherche dicodòc (tous dictionnaires, toutes variétés) : à ouvrir
+// à la main, jamais à interroger par script (conditions d'utilisation).
+function ligamDicodoc(mot, sens = 'oc-fr') {
+	const url = new URL('https://dicodoc.eu/oc/diccionaris');
+	url.searchParams.set('option', 'com_dicodoc');
+	url.searchParams.set('view', 'search');
+	url.searchParams.set('Itemid', '168');
+	url.searchParams.set('type', sens);
+	url.searchParams.set('q', mot);
+	url.searchParams.set('submit', 'Cercar');
+	return url.href;
+}
+
+function listaDicodoc(titol, mots, sens) {
+	if (!mots.length) return;
+	console.log(`\n${titol} :`);
+	for (const mot of mots) console.log(`  ${mot} → ${ligamDicodoc(mot, sens)}`);
+	console.log(
+		'Laux, Lagarde, Faure, Per Noste… ne sont que sur dicodòc : ouvrir chaque lien avant de dire qu’un mot est faux.'
+	);
 }
 
 const clau = legirClau();
@@ -92,6 +121,7 @@ let mots;
 // Del francés cap a l'occitan : las traduccions del Basic, amb lor varietat
 //   node scripts/verificar-oc.mjs --fr vers « revenir à »
 if (args[0] === '--fr' && args.length > 1) {
+	const sensTrad = [];
 	for (const term of args.slice(1)) {
 		const url = new URL('https://api.locongres.org/basic.php');
 		url.searchParams.set('key', clau);
@@ -101,11 +131,14 @@ if (args[0] === '--fr' && args.length > 1) {
 			const data = await (await fetch(url)).json();
 			const trads = (data?.query ?? []).flatMap((e) => (e.trads ?? []).map((t) => `${t.orth} (${t.var})`));
 			console.log(`  ${term} → ${trads.length ? [...new Set(trads)].join(', ') : 'pas de traduction dans lo Basic'}`);
+			if (!trads.length) sensTrad.push(term);
 		} catch (e) {
 			console.log(`  ${term} → erreur : ${e.message}`);
+			sensTrad.push(term);
 		}
 		await new Promise((r) => setTimeout(r, 400));
 	}
+	listaDicodoc('Sans traduction du Basic, à chercher sur dicodòc', sensTrad, 'fr-oc');
 	process.exit(0);
 }
 // Los noms de luòcs (API top'Òc de lo Congrès) : vila o país, del francés cap a l'occitan
@@ -152,6 +185,9 @@ console.log(`Vérification de ${mots.length} mots contre lo Basic (variété lan
 // mais voulues telles quelles ; on le dit au lieu de les signaler absentes.
 // La liste est partagée avec Revirar : src/lib/data/formas-assumidas.js.
 const absents = [];
+// « Erreur d'appel » ≠ absence (le serveur plante sur certains mots,
+// « qualqu'un ») : ces mots partent aussi vers dicodòc au lieu de disparaître.
+const errors = [];
 for (const mot of mots) {
 	if (esAssumida(mot)) {
 		console.log(`  ✓ ${mot}  (forme locale assumée : ${FORMAS_ASSUMIDAS[mot]})`);
@@ -180,7 +216,8 @@ for (const mot of mots) {
 			console.log(`  ⚠️  ${mot} — absent du Basic (languedocien)`);
 		}
 	} catch (e) {
-		console.log(`  ✗ ${mot} — erreur d'appel : ${e.message}`);
+		errors.push(mot);
+		console.log(`  ✗ ${mot} — erreur d'appel : ${e.message.split('\n')[0]}`);
 	}
 	await new Promise((r) => setTimeout(r, 400));
 }
@@ -222,8 +259,11 @@ if (absents.length) {
 	}
 }
 
-console.log(
-	inconeguts.length
-		? `\n${inconeguts.length} mot(s) à vérifier à la main sur dicodoc.eu : ${inconeguts.join(', ')}`
-		: '\nTout le lexique est connu du Basic ou de vèrb’Òc. (Un ✓ ne valide pas le sens ni l’usage : relecture humaine toujours nécessaire.)'
-);
+const aVerificar = [...inconeguts, ...errors];
+if (aVerificar.length) {
+	listaDicodoc(`${aVerificar.length} mot(s) inconnu(s) de l'API, à chercher sur dicodòc`, aVerificar, 'oc-fr');
+} else {
+	console.log(
+		'\nTout le lexique est connu du Basic ou de vèrb’Òc. (Un ✓ ne valide pas le sens ni l’usage : relecture humaine toujours nécessaire.)'
+	);
+}

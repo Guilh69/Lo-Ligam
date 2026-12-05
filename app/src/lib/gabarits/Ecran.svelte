@@ -20,6 +20,7 @@
 	import { animat } from '#lib/actions/animarText.js';
 	import { colorUnitat, tintaPer } from '#lib/parcors/colors.js';
 	import { insecable } from '#lib/lesson/rich.js';
+	import Marques from './Marques.svelte';
 
 	/**
 	 * avança : 0 à 1 ; consigna : { oc, fr } ; retorn : null ou { just, titol, explic } ;
@@ -29,7 +30,11 @@
 	 */
 	let { avança = 0, consigna, retorn = null, boton, onpassar = null, media, accion, reserva = null } = $props();
 
-	// la leçon qui porte l'écran, donnée par la page : { unitat, leiçon, total }
+	// la leçon qui porte l'écran, donnée par la page : { unitat, leiçon, total } ;
+	// dans le nouveau parcours (/aprene/<unité>/<leçon>, 2026-12-05), aussi
+	// fermer (l'adresse où mène la croix) et sons + reglerSons (l'interrupteur des
+	// sons d'interface, réglage gardé sur l'appareil) : sans eux, la croix reste
+	// un simple dessin, comme sur la page d'essai.
 	const ctx = getContext('gabarit') ?? {};
 	const total = $derived(ctx.total ?? 5);
 	const pas = $derived(Math.min(total, Math.max(1, Math.round(avança * total))));
@@ -41,12 +46,21 @@
 <div class="ecran" style:--g-color={color} style:--g-tinta={tinta}>
 	<div class="cap">
 		<div class="naut">
-			<span class="tancar" aria-hidden="true"><Icona nom="fermer" size="1.25rem" /></span>
+			{#if ctx.fermer}
+				<a class="tancar bot" href={ctx.fermer} aria-label="Quitter la leçon"><Icona nom="fermer" size="1.25rem" /></a>
+			{:else}
+				<span class="tancar" aria-hidden="true"><Icona nom="fermer" size="1.25rem" /></span>
+			{/if}
 			<div class="granas" role="progressbar" aria-valuemin="1" aria-valuemax={total} aria-valuenow={pas} aria-valuetext="écran {pas} sur {total}" aria-label="Avancement de la leçon">
 				{#each Array.from({ length: total }, (_, i) => i) as i (i)}
 					<span class:fach={i < pas - 1} class:ara={i === pas - 1}></span>
 				{/each}
 			</div>
+			{#if ctx.reglerSons}
+				<button type="button" class="sons bot" aria-pressed={ctx.sons} aria-label={ctx.sons ? 'Couper les sons de l’interface' : 'Remettre les sons de l’interface'} onclick={ctx.reglerSons}>
+					<Icona nom={ctx.sons ? 'son' : 'muet'} size="1.25rem" />
+				</button>
+			{/if}
 		</div>
 		<p class="consigna">
 			<span class="num"><span class="sr">leçon </span>{ctx.leiçon ?? '1.1'}</span>
@@ -69,7 +83,7 @@
 					<span class="glosa">({retorn.titol.fr})</span>
 				</p>
 				<span class="filet" aria-hidden="true"></span>
-				{#if retorn.explic}<p class="r-explic">{insecable(retorn.explic)}</p>{/if}
+				{#if retorn.explic}<p class="r-explic"><Marques texte={retorn.explic} /></p>{/if}
 			</div>
 		{:else if reserva}
 			<div class="reserva">{@render reserva()}</div>
@@ -111,6 +125,26 @@
 	}
 	.tancar {
 		display: inline-flex;
+	}
+	/* la croix et l'interrupteur des sons, quand ils se touchent : 44 px, sans fond */
+	.bot {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		margin: -10px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+	}
+	.bot:focus-visible {
+		outline: 3px solid currentColor;
+		outline-offset: 2px;
 	}
 	/* les petits carrés des jeux : un par écran, celui du moment est soulevé */
 	.granas {
@@ -254,6 +288,35 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+	/* Dans le nouveau parcours (le cadre ecran de la page, seuils 600 et 840 px de
+	   la maquette 3B), la tete reste en aplat de bord a bord et le reste tient dans
+	   une colonne de 36 rem, centree ; sur la page d essai, aucun cadre ne porte ce
+	   nom : rien ne change. */
+	@container ecran (min-width: 600px) {
+		.ecran {
+			--px: max(1.1rem, calc((100cqw - 36rem) / 2));
+			padding-inline: var(--px);
+			font-size: 1.05rem;
+		}
+		.cap {
+			margin-inline: calc(-1 * var(--px));
+			padding-inline: var(--px);
+			padding-top: 1.4rem;
+			padding-bottom: 1.5rem;
+		}
+		.num {
+			font-size: 3rem;
+		}
+		.oc {
+			font-size: 1.25rem;
+		}
+		.r-mot {
+			font-size: 2.1rem;
+		}
+		.r-explic {
+			font-size: 1.05rem;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.granas span {

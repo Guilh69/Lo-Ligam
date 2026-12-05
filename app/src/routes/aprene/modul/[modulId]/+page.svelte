@@ -247,6 +247,7 @@
 
 <svelte:head>
 	<title>{[typeof view === 'number' ? modul?.sessions?.[view]?.title : null, modul?.oc, 'Lo Ligam'].filter(Boolean).join(' · ')}</title>
+	<meta name="robots" content="noindex" />
 </svelte:head>
 
 {#snippet speakerIcon(active)}
@@ -273,7 +274,8 @@
 				<Icona nom="precedent" size="1em" /> {tria({ oc: 'Somari', fr: 'Sommaire', es: 'Índice', en: 'Contents', ca: 'Índex', ar: 'الفهرس' })}
 			</button>
 		{:else}
-			<a class="pc pc-2 tornar" href="/apren"><Icona nom="precedent" size="1em" /> S’apren</a>
+			<!-- l'ancien parcours est aux archives depuis le 2026-12-05 : le sommaire de ses modules est /aprene/archius -->
+			<a class="pc pc-2 tornar" href="/aprene/archius"><Icona nom="precedent" size="1em" /> {tria({ oc: 'Somari', fr: 'Sommaire', es: 'Índice', en: 'Contents', ca: 'Índex', ar: 'الفهرس' })}</a>
 		{/if}
 		<span class="espaci"></span>
 		{#if modul}

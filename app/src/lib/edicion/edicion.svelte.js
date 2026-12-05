@@ -81,7 +81,8 @@ export function lista(clauLista) {
 // (Sur le serveur, iniciar() écrit dans ce singleton juste avant le rendu de
 // la page, qui est synchrone : deux requêtes ne s'y croisent pas. Une page
 // appelle quitar() en partant : le bouton « Editar » ne la suit pas ailleurs.)
-export function iniciar(pagina, publicats) {
+// { lectura: true } : les textes seulement, jamais l'éditeur (une page d'essai qui lit les textes d'une autre page)
+export function iniciar(pagina, publicats, { lectura = false } = {}) {
 	edicion.pagina = pagina;
 	edicion.publicats = Object.fromEntries((publicats ?? []).map((e) => [e.clau, { ...e, estat: 'publicat' }]));
 	edicion.brolhons = {};
@@ -90,6 +91,7 @@ export function iniciar(pagina, publicats) {
 	edicion.actiu = false;
 	edicion.messatge = null;
 	if (!browser) return;
+	if (lectura) return quitar;
 	simulacion = import.meta.env.DEV && new URLSearchParams(location.search).get('edicion') === 'simular';
 	if (simulacion) {
 		edicion.admin = true;

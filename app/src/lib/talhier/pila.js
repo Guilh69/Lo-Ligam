@@ -37,7 +37,7 @@ export const CAMINS = {
 	premsa: '/medias/premsa',
 	radios: '/medias/radios',
 	television: '/medias/television',
-	parcors: '/aprene',
+	parcors: '/aprene/archius', // l'ancien parcours, aux archives depuis le 2026-12-05
 	anem: '/anem',
 	jocs: '/apren/jocs',
 	mots: '/mots',

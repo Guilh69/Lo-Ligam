@@ -60,16 +60,24 @@ async function synchroniser(s) {
 		}
 		return;
 	}
+	// Rattaché tout de suite, avant même de joindre le compte (relecture de
+	// Rodrigo, 05-12) : hors ligne, la déconnexion videra quand même l'appareil,
+	// et la personne suivante ne récupérera pas ce carnet dans son compte. Un
+	// carnet déjà rattaché à un autre compte ne se mélange pas : on repart de vide.
+	if (carnet.proprietaire !== uid) {
+		if (carnet.proprietaire) remplacer(carnetVide());
+		carnet.proprietaire = uid;
+		ecrireLocal();
+	}
 	try {
 		const { data, error } = await supabase.from(TABLE).select('carte_id, etat');
 		if (error) return;
 		const distant = Object.fromEntries((data ?? []).map((l) => [l.carte_id, l.etat]));
-		// Un carnet déjà rattaché à un autre compte ne se mélange pas.
-		const local = carnet.proprietaire && carnet.proprietaire !== uid ? {} : $state.snapshot(carnet.cartes);
-		const { cartes, aEnvoyer } = fusionner(local, distant);
-		remplacer({ proprietaire: carnet.proprietaire, cartes });
-		if (await envoyer(aEnvoyer, uid)) carnet.proprietaire = uid;
+		const { cartes, aEnvoyer } = fusionner($state.snapshot(carnet.cartes), distant);
+		remplacer({ proprietaire: uid, cartes });
 		ecrireLocal();
+		// si l'envoi échoue, la prochaine synchronisation renverra les cartes
+		await envoyer(aEnvoyer, uid);
 	} catch (e) {
 		/* réseau ou table absente : le carnet reste dans le navigateur */
 	}

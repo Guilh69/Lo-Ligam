@@ -1,17 +1,33 @@
 <script>
-	// La page du parcours (refonte du 2026-11-02) : Romain a choisi « Lo camin »,
-	// le plateau de jeu, parmi les propositions relues par Joan. Le cadre (résumé,
-	// niveaux, note du compte) et la logique sont dans #lib/parcors. Le titre et
-	// la note du compte sont modifiables sur place (2026-11-15, page « parcors »).
-	import ParcorsPagina from '#lib/parcors/ParcorsPagina.svelte';
-	import CaminAuca from '#lib/parcors/CaminAuca.svelte';
-	import { iniciar } from '#lib/edicion/edicion.svelte.js';
+	// Le chemin du nouveau parcours (écran 2B, lot 1 du 2026-12-05) : « Tu en
+	// étais là » en grand, puis les douze scènes de l'A1. Première visite : un
+	// appareil qui n'a ni porte choisie ni leçon faite est envoyé vers l'accueil
+	// (/aprene/acuelh). L'ancien parcours (38 modules) est aux archives,
+	// /aprene/archius. Avec un compte (lot 2), on attend d'abord la progression
+	// du compte : un nouvel appareil n'est pas une première visite.
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { tria } from '#lib/stores/lang.svelte.js';
+	import Cadre from '#lib/camin/Cadre.svelte';
+	import Chemin from '#lib/camin/Chemin.svelte';
+	import { T } from '#lib/camin/textes.js';
+	import { progression, demarrerProgression } from '#lib/camin/progression.svelte.js';
+	import { premiereVisite } from '#lib/camin/progression.js';
 
-	let { data } = $props();
-	const lèvaEdicion = iniciar('parcors', data.elements);
-	$effect(() => () => lèvaEdicion?.());
+	onMount(() => {
+		let ici = true;
+		demarrerProgression().then(() => {
+			if (ici && premiereVisite(progression)) goto('/aprene/acuelh', { replace: true });
+		});
+		// partie entre-temps vers une autre page : ne pas l'en arracher
+		return () => (ici = false);
+	});
 </script>
 
-<ParcorsPagina>
-	{#snippet children(p)}<CaminAuca {...p} />{/snippet}
-</ParcorsPagina>
+<svelte:head>
+	<title>{tria(T.camin)} · Lo Ligam</title>
+</svelte:head>
+
+<Cadre>
+	<Chemin />
+</Cadre>

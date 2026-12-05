@@ -119,11 +119,24 @@ async function verificarLectura(supabase) {
 		['grop_membres', 'Les membres des groupes sont illisibles'],
 		['senhalaments', 'Les signalements sont illisibles'],
 		['mots_defenduts', 'La liste des mots interdits est illisible'],
-		['bandiments', 'Les suspensions sont illisibles']
+		['bandiments', 'Les suspensions sont illisibles'],
+		// la progression des élèves (carnet de révision, ancien et nouveau parcours)
+		['carnet_cartes', 'Les carnets de révision sont illisibles'],
+		['lesson_progress', 'La progression de l’ancien parcours est illisible']
 	]) {
 		const r = await supabase.from(taula).select('*').limit(1);
-		verificar(nom, !!r.error || r.data?.length === 0, r.data?.length ? 'données exposées !' : '');
+		// une table absente répond aussi par une erreur : elle ne prouve rien (relecture de Rodrigo, 05-12)
+		const absenta = ['PGRST205', '42P01'].includes(r.error?.code);
+		verificar(nom, !absenta && (!!r.error || r.data?.length === 0), absenta ? 'table absente : le contrôle ne prouve rien' : r.data?.length ? 'données exposées !' : '');
 	}
+	// La progression du nouveau parcours (lot 2) : fermée aux visiteurs par les
+	// droits eux-mêmes, pas seulement filtrée (« permission denied », code 42501)
+	const camin = await supabase.from('camin_progression').select('clau').limit(1);
+	verificar(
+		'La progression du nouveau parcours est fermée aux visiteurs',
+		camin.error?.code === '42501',
+		camin.error ? `réponse ${camin.error.code}` : `${camin.data?.length ?? 0} ligne(s) lisible(s) !`
+	);
 
 	const admin = await supabase.rpc('is_admin');
 	verificar("Un anonyme n'est pas administrateur", admin.data === false, `réponse : ${admin.data}`);
@@ -167,6 +180,12 @@ async function verificarEscritura(supabase) {
 	// un anonyme ne peut pas lire la table)
 	const idea = await supabase.from('ideas').insert({ tèxte: 'Idée envoyée sans compte' });
 	verificar('ENVOYER une idée sans compte est refusé', !!idea.error);
+
+	// La progression du nouveau parcours (lot 2, 2026-12-05) : rien sans compte
+	const camin = await supabase
+		.from('camin_progression')
+		.insert({ user_id: '00000000-0000-0000-0000-000000000000', clau: 'porte', valor: 'parli' });
+	verificar('ÉCRIRE une progression sans compte est refusé', camin.error?.code === '42501', camin.error ? `réponse ${camin.error.code}` : 'écriture acceptée !');
 
 	// Rejoindre un groupe, y écrire ou ouvrir une proposition sans compte : refusé
 	const rejonher = await supabase.rpc('rejonher_grop', { g: 'vila-marselha' });

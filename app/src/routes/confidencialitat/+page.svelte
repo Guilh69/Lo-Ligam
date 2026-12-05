@@ -15,8 +15,10 @@
 	let lang = $derived(langStore.current);
 
 	// Contenu établi à partir de ce que le site collecte RÉELLEMENT :
-	// table profiles, table lesson_progress, authentification Supabase et
-	// stockage local. Rien n'est déclaré « au cas où ».
+	// table profiles, progression (lesson_progress pour l'ancien parcours,
+	// camin_progression pour le nouveau, carnet_cartes pour le carnet de
+	// révision), authentification Supabase et stockage local. Rien n'est
+	// déclaré « au cas où ».
 	const titre = { oc: 'Politica de confidencialitat', fr: 'Politique de confidentialité', es: 'Política de privacidad', en: 'Privacy policy', ca: 'Política de privadesa', ar: 'سياسة الخصوصية' };
 	// Deux paragraphes gardent l'adresse de courriel en ligne : ils restent dans le code.
 	const fixes = {

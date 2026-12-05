@@ -82,8 +82,8 @@ const COMUNS = [
 
 // --- les noms des couleurs de la palette ---------------------------------------
 const NOMS_TEINTES = {
-	brique: 'Brique (le rouge du logo)',
-	rougeAction: 'Rouge des boutons',
+	brique: 'Brique (le rouge du logo et des boutons)',
+	rougeAction: 'Rouge foncé des cases et du jeu d’adresse',
 	ocreAction: 'Ocre des boutons',
 	rougeVif: 'Rouge vif',
 	or: 'Or',

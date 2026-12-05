@@ -324,7 +324,7 @@ const FAMILLES_BRUT = [
 				'Bouton « Continuer » d’une leçon',
 				'Le bouton qui fait avancer d’un écran de leçon à l’autre.',
 				'« Acabada » apparaît sous les exercices une fois tous faits : centré, pièce rouge en Limelight 1,05 rem, pas collé en bas. Sur le parcours, « Contunhar » est un grand bloc rouge à coins de 6 px, hors papier.',
-				['src/routes/aprene/modul/[modulId]/+page.svelte:400-411,789-797', 'src/lib/parcors/ParcorsPagina.svelte:378-386'],
+				['src/routes/aprene/modul/[modulId]/+page.svelte:402-413,791-799', 'src/lib/parcors/ParcorsPagina.svelte:378-386'],
 				{
 					inspirations: [
 						{ source: BUSUU, note: 'Toujours au même endroit, en bas, très large et arrondi. Sa couleur change selon l’état : bleu pour continuer, vert quand la réponse est juste.' }
@@ -580,7 +580,7 @@ const FAMILLES_BRUT = [
 				'Récompenses animées',
 				'Ce qui s’anime quand on réussit : quel dessin, quelle durée.',
 				'Aucune animation Lottie sur le site. La récompense réelle : une fougasse vole vers le compteur « fogaças » à chaque bonne réponse, et « Modul acabat, òsca ! » s’affiche en fin de module.',
-				['src/routes/aprene/modul/[modulId]/+page.svelte:190-225,277,337', 'package.json:37 (lottie-web, seul usage : l’essai)'],
+				['src/routes/aprene/modul/[modulId]/+page.svelte:190-225,279,339', 'package.json:37 (lottie-web, seul usage : l’essai)'],
 				{
 					avis: 'La bibliothèque lottie-web est dans les dépendances du site uniquement pour l’essai du 12-10 : si on garde la fougasse, on peut retirer la dépendance et l’essai.'
 				}
@@ -621,7 +621,7 @@ const FAMILLES_BRUT = [
 				'Écran de leçon',
 				'Combien de choses par écran, quelle mise en page, où sont les actions.',
 				'Une page qui défile : barre en haut (Acuèlh, Somari, compteur de fogaças, son), titre « Étape x/n », puis plusieurs exercices dévoilés un à un dans des cartes de 20 px. Pas de croix de sortie ni de barre fine en haut.',
-				['src/routes/aprene/modul/[modulId]/+page.svelte:263-290,361-411', 'src/lib/lesson/QcmBlock.svelte:80-90'],
+				['src/routes/aprene/modul/[modulId]/+page.svelte:264-292,363-413', 'src/lib/lesson/QcmBlock.svelte:80-90'],
 				{
 					inspirations: [
 						{
@@ -649,7 +649,7 @@ const FAMILLES_BRUT = [
 				'Progression dans une leçon',
 				'Comment on voit qu’on avance dans une leçon.',
 				'Pas de barre fine en haut. Un compteur « n/N » par exercice, « Étape x/n » dans l’en-tête, le compteur de fogaças ; le parcours /aprene a une vraie barre de progression et « N modules sur M ».',
-				['src/lib/lesson/QcmBlock.svelte:51-54', 'src/routes/aprene/modul/[modulId]/+page.svelte:277,361', 'src/lib/parcors/ParcorsPagina.svelte:124-134'],
+				['src/lib/lesson/QcmBlock.svelte:51-54', 'src/routes/aprene/modul/[modulId]/+page.svelte:279,363', 'src/lib/parcors/ParcorsPagina.svelte:124-134'],
 				{ inspirations: [{ source: BUSUU, note: 'Barre fine en haut, bleue sur gris clair, sans pourcentage.' }] }
 			),
 			E('jauges', 'Jauges de maîtrise', 'Montrer ce qui est à travailler, à revoir, acquis.', {

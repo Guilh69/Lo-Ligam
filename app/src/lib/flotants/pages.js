@@ -7,12 +7,15 @@
 //  - les pages d'essai (/ensag), qui s'en occupent elles-mêmes ;
 //  - les pages légales et d'accessibilité, et les livres : à lire sans rien autour.
 export const SANS_CONFETIS = [
+	'/', // l'accueil : son fond est plein, les confettis derrière ne se verraient pas et coûteraient
 	'/admin',
 	'/carta',
 	'/anem',
 	'/apren/remira',
 	'/apren/jocs',
 	'/aprene/modul',
+	'/aprene/[unitat]', // la leçon et le bilan du nouveau parcours (2026-12-05)
+	'/aprene/revision', // le carnet du jour, plein écran comme la leçon (2026-12-05)
 	'/ensag',
 	'/compte',
 	'/medias/livres', // la lecture d'un livre (Romain, 2026-11-08 : « sur les livres, pas de confettis, ça c'est sûr »)

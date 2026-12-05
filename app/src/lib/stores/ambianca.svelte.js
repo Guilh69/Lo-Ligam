@@ -22,7 +22,7 @@ import { browser } from '$app/env';
 
 // Pages harmonisées avec la charte (les autres restent en clair). COPIE dans
 // src/app.html (script de départ), à tenir identique.
-export const ARMONIZADAS = ['/', '/mots', '/carta', '/istoria', '/parla', '/apren', '/apren/visio', '/ensag/parcors', '/ensag/gabarits', '/amassa', '/imagina', '/ideas', '/illustracions', '/obras', '/obras/literatura', '/obras/cinema', '/obras/afichas', '/medias', '/medias/radios', '/medias/television', '/medias/premsa', '/medias/livres', '/medias/livres/pastre-1913', '/aprene', '/apren/jocs', '/ensag/ligams', '/compte/perfil']; // Parlar amassa (essai) le 2026-11-14 ; harmonisées le 2026-10-07 : accueil, mots, carte ; Mon istòria, S'apren et sa page visio le 2026-10-24 ; Se parla, Amassa, la boîte à idées et Òbras le 2026-10-25, puis Òbras par art et Médias, branchés sur le site le même jour ; le parcours (/aprene) le 2026-11-02 ; les jeux le 2026-11-04 (essai sur /ensag/jocs, allure « Teula » adoptée puis rubrique de S'apren, /apren/jocs, le 2026-11-05)
+export const ARMONIZADAS = ['/', '/mots', '/carta', '/istoria', '/parla', '/apren', '/apren/visio', '/ensag/parcors', '/ensag/gabarits', '/ensag/acuelh', '/ensag/acuelh-ancian', '/amassa', '/imagina', '/ideas', '/illustracions', '/obras', '/obras/literatura', '/obras/cinema', '/obras/afichas', '/medias', '/medias/radios', '/medias/television', '/medias/premsa', '/medias/livres', '/medias/livres/pastre-1913', '/aprene', '/aprene/acuelh', '/aprene/archius', '/aprene/revision', '/apren/jocs', '/ensag/ligams', '/compte/perfil']; // le nouveau parcours (/aprene, accueil, archives, révision) le 2026-12-05 ; Parlar amassa (essai) le 2026-11-14 ; harmonisées le 2026-10-07 : accueil, mots, carte ; Mon istòria, S'apren et sa page visio le 2026-10-24 ; Se parla, Amassa, la boîte à idées et Òbras le 2026-10-25, puis Òbras par art et Médias, branchés sur le site le même jour ; le parcours (/aprene) le 2026-11-02 ; les jeux le 2026-11-04 (essai sur /ensag/jocs, allure « Teula » adoptée puis rubrique de S'apren, /apren/jocs, le 2026-11-05)
 
 // Les modules de leçon (/aprene/modul/1-1…) le 2026-10-25 : une famille de
 // pages, reconnue par son début (adresse réelle ou route de SvelteKit) ;
@@ -33,6 +33,9 @@ export const ARMONIZADAS = ['/', '/mots', '/carta', '/istoria', '/parla', '/apre
 export const armonizada = (cami) =>
 	ARMONIZADAS.includes(cami) ||
 	cami.startsWith('/aprene/modul/') ||
+	// le nouveau parcours (2026-12-05) : une leçon ou un bilan (/aprene/1/2, /aprene/1/bilanc) et « D'où ça vient ? » (/aprene/frasa/…)
+	/^\/aprene\/(\d+\/(\d+|bilanc)|frasa\/[^/]+)$/.test(cami) ||
+	/^\/aprene\/(\[unitat\]\/(\[leicon\]|bilanc)|frasa\/\[id\])$/.test(cami) ||
 	cami.startsWith('/grops') ||
 	cami.startsWith('/wiki') ||
 	cami.startsWith('/cultura') ||
