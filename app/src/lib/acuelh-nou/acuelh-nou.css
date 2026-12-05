@@ -1,3 +1,4 @@
+/* COPIE D’ESSAI (2026-12-05) pour /ensag/acuelh : voir l’en-tête de Acuelh.svelte de ce dossier. */
 /* Essai du nouvel accueil (2026-12-04), porté de la maquette validée par Romain
    (Lo_cap\Per_Romain\DA_et_socle\Maquettes_accueil_Lo_Ligam\accueil.html).
    Tout est rangé sous .acn : rien ne déborde sur le reste du site, même quand cette feuille reste chargée après
@@ -18,7 +19,8 @@
 @keyframes acn-masque{from{transform:translateY(125%)}to{transform:none}}
 @keyframes acn-fond-in{from{opacity:0}to{opacity:1}}
 @keyframes acn-apparait{from{opacity:0}to{opacity:1}}
-@keyframes acn-flux{0%,100%{opacity:.32}6%{opacity:1}20%{opacity:.32}}
+@keyframes acn-trait{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes acn-coula{to{stroke-dashoffset:calc(-1 * var(--pas))}}
 @keyframes acn-alluma{from{transform:scale(.28);opacity:.55}to{transform:scale(1);opacity:1}}
 @keyframes acn-creis{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes acn-entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -123,7 +125,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.corps{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(1.5rem,4vw,4rem);padding:0 var(--marge)}
 	.zone-texte{display:flex;flex-direction:column;min-width:0}
 	.haut{min-height:calc(100svh - 5.2rem);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:clamp(1.5rem,4vh,3rem)}
-	.hero-titol{font-size:clamp(3.2rem,min(7.4vw,22svh),9rem);line-height:1.04;letter-spacing:-.01em}
+	/* --titol-fs : posé par le script seulement si un verbe dépasse sa colonne (titolALaColonna) */
+	.hero-titol{font-size:var(--titol-fs,clamp(3.2rem,min(7.4vw,22svh),9rem));line-height:1.04;letter-spacing:-.01em}
 	.hero-titol .cache{display:block;width:max-content;max-width:100%}
 	.hero-titol .cache:nth-child(2){margin-left:.9em}
 	.hero-titol a{display:block;text-decoration:none;width:max-content;max-width:100%;transition:translate .5s cubic-bezier(.22,1,.36,1)}
@@ -179,7 +182,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.carte-svg .reg path{fill:var(--k-fill);stroke:var(--k-or);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 	@media (max-width:1100px){
 		.corps{grid-template-columns:minmax(0,1fr)}
-		.hero-titol{font-size:clamp(3.2rem,min(14vw,18svh),7.5rem)}
+		.hero-titol{font-size:var(--titol-fs,clamp(3.2rem,min(14vw,18svh),7.5rem))}
 		.zone-carte{order:-1;height:46svh;z-index:2;background:#2A130B;margin-inline:calc(-1 * var(--marge));padding-inline:var(--marge)}
 		/* version fixe : la carte est directement à sa grande taille, comme à la fin de l'agrandissement */
 		.carte-svg{--fs:24px;max-height:42svh;transform:scale(var(--grande))}
@@ -281,8 +284,12 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.fig-reseau .silh{transform-box:fill-box}
 	.fig-reseau .silh path{fill:var(--b3-carte);stroke:var(--b3-carte);stroke-width:1.6px;stroke-linejoin:round}
 	/* les liens : de petits points blancs le long de chaque arc (fabrica-ligams.mjs) ; fixes sans animation */
-	.fig-reseau .ligam circle{fill:var(--b3-trait);opacity:.7}
-	@media (max-width:820px){.fig-reseau .ligam circle{r:4px}}
+	/* les liens (Romain, 2026-12-05 : la forme de l’ancien accueil) : un trait fin, et des pointillés ronds qui y coulent */
+	/* traits et points en pixels d’écran (vector-effect, plus haut) : au téléphone, la carte fait 350 px de large, donc des points plus petits et plus serrés (2026-12-05 : 5 px tous les 17 px y faisaient un chapelet) */
+	.fig-reseau :is(.liam,.flux){fill:none;stroke:var(--b3-trait);stroke-linecap:round}
+	.fig-reseau .liam{stroke-width:1.2px;opacity:.45}
+	.fig-reseau .flux{--pas:15px;stroke-width:4px;stroke-dasharray:0 var(--pas);opacity:.85}
+	@media (max-width:820px){.fig-reseau .liam{stroke-width:1px}.fig-reseau .flux{--pas:10px;stroke-width:3px}}
 	.fig-reseau .vila{fill:var(--b3-vila);stroke:var(--b3-vila-bord);stroke-width:1.7px;transform-box:fill-box;transform-origin:center}
 	@media (max-width:820px){.bloc{grid-template-columns:minmax(0,1fr);min-height:0;gap:2.5rem}.bloc>*{min-width:0}.bloc-fig{width:100%;max-width:20rem;justify-self:start}.bloc-fig.fig-reseau{max-width:100%}.portes{grid-template-columns:1fr}}
 
@@ -325,12 +332,31 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.citation blockquote{margin:0;padding-inline:var(--marge)}
 	.vers{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:clamp(2rem,5vw,5rem);line-height:1.15;display:block}
 	.vers-cite{display:block;margin-top:2rem;font-size:1rem;color:var(--encre2);font-style:normal}
+	/* la photo et les vers dans la même case (choix A de Romain, 2026-12-05) : les vers posés en bas de la photo, sur
+	   une ombre douce ; page fixe (mouvement réduit) : cet état final */
+	.citation.foto{display:grid;overflow:hidden}
+	.citation.foto>*{grid-area:1/1;min-width:0}
+	.foto .cit-photo{margin:0;position:relative}
+	.foto .cit-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0/.55),rgb(0 0 0/0) 62%);pointer-events:none}
+	.foto blockquote{align-self:end;position:relative;padding-bottom:clamp(2rem,7svh,4.5rem);color:var(--p-creme)}
+	.foto .vers{text-shadow:0 1px 1.2rem rgb(0 0 0/.35)}
+	.foto .vers-cite{color:var(--p-creme);opacity:.85}
 
 	/* ——— VII. Appel, avec le portrait de Romain ——— */
-	.crida{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,1fr);gap:clamp(2rem,6vw,7rem);align-items:center;padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
-	.crida img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px}
-	.crida figcaption{margin-top:.6rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.15rem;color:var(--mot)}
-	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:2rem;text-wrap:balance}
+	/* la fin : deux portes à égalité (choix C de Romain, 2026-12-05), même cadre, même hauteur, chacune son action */
+	.crida{padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
+	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:clamp(2rem,4vw,3.5rem);text-wrap:balance}
+	.portas2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.25rem,3vw,2.5rem)}
+	.porta2{display:flex;flex-direction:column;gap:.9rem;padding:clamp(1.25rem,2.5vw,2rem);border:1px solid var(--filet);border-radius:6px;min-width:0}
+	.porta2 figure,.porta2-fig{height:clamp(11rem,20vw,16rem);margin:0 0 .4rem;position:relative}
+	.porta2 img{display:block;width:100%;height:100%;object-fit:cover;object-position:70% 50%;border-radius:4px}
+	.porta2 figcaption{position:absolute;left:.8rem;bottom:.5rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.1rem;color:var(--p-creme);text-shadow:0 1px .6rem rgb(0 0 0/.5)}
+	/* le dessin du parcours (celui de la tuile S'apren), à l'encre du thème : en clair, le blanc de la tuile disparaissait */
+	.porta2 .porta2-fig .bloc-fig{position:absolute;inset:0;width:100%;height:100%;max-width:none;--cx-trait:var(--encre)}
+	.porta2 h3{font-size:clamp(1.6rem,2.4vw,2.2rem)}
+	.porta2-desc{margin:0;color:var(--encre2)}
+	.porta2 .crida-acts{margin-top:auto;padding-top:.6rem}
+	.bt-2{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 	.crida-acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem}
 	/* les places du premier cours : une pastille crème dans le bouton (brique sur crème 5,76 : 1) ; « cours complet » :
 	   un contour crème sans fond, moins lourd ; au téléphone, la pastille passe sous le texte du bouton */
@@ -338,7 +364,19 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.places.buit{opacity:.65}
 	.places.complet{background:transparent;color:var(--action-t);box-shadow:inset 0 0 0 1.5px var(--action-t)}
 	@media (max-width:30em){.crida-acts .bt:has(>.places){flex-wrap:wrap;justify-content:center;row-gap:.5rem;padding-block:1rem}}
-	@media (max-width:760px){.crida{grid-template-columns:1fr}.crida figure{max-width:15rem}}
+	/* au téléphone aussi, les deux portes côte à côte (Romain, 2026-12-05 : « même sur le tel, sur la même ligne ») :
+	   cartes resserrées, bouton sur toute la largeur de la carte */
+	@media (max-width:760px){
+		.portas2{gap:.75rem}
+		.porta2{padding:.8rem;gap:.55rem}
+		.porta2 figure,.porta2-fig{height:6.5rem;margin:0}
+		.porta2 figcaption{left:.45rem;bottom:.3rem;font-size:.9rem}
+		.porta2 h3{font-size:1.2rem}
+		.porta2-desc{font-size:.88rem;line-height:1.35}
+		.porta2 .crida-acts{padding-top:.3rem}
+		.porta2 .crida-acts .bt{width:100%;justify-content:center;text-align:center;min-height:2.75rem;padding:.55rem .5rem;font-size:.9rem}
+		.porta2 .crida-acts .bt:has(>.places){flex-wrap:wrap;row-gap:.2rem}
+	}
 
 	/* « Qui revient » : la même carte de nuit, une seule action en tête (Contunhar) ; « Reservar un cors » devient un lien */
 	html[data-acuelh-visita='revient'] & .pe-nou{display:none}
@@ -392,6 +430,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.calque{display:flex;flex-direction:column;height:100%}
 		.corps{flex:1;min-height:0;padding-bottom:clamp(1rem,3svh,2rem)}
 		.haut{min-height:0;padding-bottom:clamp(.5rem,2svh,1.5rem)}
+		/* ordinateur : les trois verbes et les actions un peu plus haut (Romain, 2026-12-05 : « remonter légèrement ») */
+		@media (min-width:1101px){.haut{padding-bottom:clamp(1.5rem,8svh,5rem)}}
 		.zone-texte{display:grid;align-content:end;position:relative;z-index:1}
 		.zone-texte>*{grid-area:1/1}
 		.pas{min-height:0;justify-content:flex-end;padding-bottom:clamp(.5rem,2svh,1.5rem)}
@@ -447,6 +487,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			.pas{transition:opacity .4s ease,transform .4s var(--doux)}
 			.pas[data-e='a']{transition:opacity .6s ease .1s,transform .6s var(--doux) .1s}
 			.pas-intro[data-e='a']{transition-delay:1.8s}
+			/* vers les mots : la carte s’efface dans un fondu lent (Romain, 2026-12-05), et revient en remontant */
+			.plateau{transition:opacity 1.4s cubic-bezier(.4,0,.2,1)}
+			&.carta-quita .plateau{opacity:0}
 		}
 
 		/* la caméra, ordinateur : vue d'ensemble dans la colonne de droite ; chaque parler cadré au centre-droit, loin du
@@ -478,6 +521,10 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			}
 		}
 
+		/* 03 : les pointillés coulent le long des liens, sans fin ; à l’arrêt hors de l’écran (.joga, posé par la page) */
+		.fig-reseau .flux{animation:acn-coula 1.3s linear var(--o) infinite paused}
+		.fig-reseau.joga .flux{animation-play-state:running}
+
 		/* ——— Les apparitions (première visite) : état de départ, puis .vu les joue ——— */
 		html:not([data-acuelh-visita='revient']) &{
 			:is(.manifeste,.bloc,.crida) h2 .rev{transform:translateY(125%);transition:transform .8s var(--ressort)}
@@ -503,33 +550,46 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			   elle touchait presque les bords et sa croissance ne se voyait pas */
 			@media (max-width:40rem){.bloc{--sx:.84}}
 			/* les dessins 02 et 03 : chaque trait part à son --d (inscrit dans le SVG), après le titre, et va au bout */
-			.bloc:not(.vu) :is(.fig-croix :is(.seg,.arc,.but),.fig-reseau .ligam){opacity:0}
+			.bloc:not(.vu) .fig-croix :is(.seg,.arc,.but){opacity:0}
 			/* 03 : la carte entre en douceur, puis ses villes, puis les liens par vagues (opacité seulement) */
 			.bloc:not(.vu) .fig-reseau .silh{opacity:0;transform:scale(.96)}
 			.bloc.vu .fig-reseau .silh{animation:acn-entra var(--u) var(--doux) calc(var(--t0) + var(--d)) both}
 			.bloc:not(.vu) .fig-croix .pt:not(.off){transform:scale(.28);opacity:.55}
 			.bloc:not(.vu) :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){transform:scale(0)}
-			.bloc.vu .fig-croix :is(.seg,.arc,.but){animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
-			.bloc.vu .fig-reseau .ligam{animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
-			/* puis le flux : les points s'allument l'un après l'autre, d'une ville à l'autre, lentement ; chaque lien a sa phase
-			   (--o), plusieurs à la fois ; opacité seulement ; à l'arrêt hors de l'écran (.joga, posé par la page) */
-			.fig-reseau .ligam circle{opacity:.32;animation:acn-flux 5.4s linear calc(var(--i) * .11s + var(--o)) infinite;animation-play-state:paused}
-			.fig-reseau.joga .ligam circle{animation-play-state:running}
-			.bloc.vu .fig-croix .pt:not(.off){animation:acn-alluma var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
-			.bloc.vu :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){animation:acn-creis var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
+			/* 02 : chaque morceau prend deux fois et demie son temps et chevauche les suivants : la croix se remplit d’un
+			   mouvement continu, sans à-coup (Romain, 2026-12-05 : « elle pourrait être plus fluide ») */
+			.bloc.vu .fig-croix :is(.seg,.arc,.but){animation:acn-apparait calc(var(--u) * 2.5) cubic-bezier(.4,0,.2,1) calc(var(--t0) + var(--d)) both}
+			/* le trait se tire d’une ville à l’autre, vague après vague ; puis ses pointillés s’allument et coulent, sans fin, à
+			   l’arrêt hors de l’écran (.joga, posé par la page) ; immobiles en mouvement réduit (version statique) */
+			.fig-reseau .liam{stroke-dasharray:1}
+			.bloc:not(.vu) .fig-reseau .liam{stroke-dashoffset:1}
+			.bloc:not(.vu) .fig-reseau .flux{opacity:0}
+			.bloc.vu .fig-reseau .liam{animation:acn-trait var(--u) cubic-bezier(.4,0,.2,1) calc(var(--t0) + var(--d)) both}
+			.fig-reseau .flux{transition:opacity .8s ease calc(var(--t0) + var(--d) + var(--u))}
+			.bloc.vu .fig-croix .pt:not(.off){animation:acn-alluma calc(var(--u) * 2.5) cubic-bezier(.33,1,.68,1) calc(var(--t0) + var(--d)) both}
+			.bloc.vu .fig-croix :is(.hub,.ray,.via){animation:acn-creis calc(var(--u) * 2.5) cubic-bezier(.33,1,.68,1) calc(var(--t0) + var(--d)) both}
+			.bloc.vu .fig-reseau .vila{animation:acn-creis var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
 			/* les chiffres : le filet se tire, puis le nombre, puis sa phrase et sa source ; pas de décompte */
 			.chiffre::before{transform:scaleX(0);opacity:0;transition:transform .6s var(--doux),opacity .3s ease}
 			.chiffre>*{opacity:0;transform:translateY(2.2rem);transition:opacity .7s ease .15s,transform .7s var(--doux) .15s}
 			.chiffre .ch-lib{transition-delay:.25s}
 			.chiffre :is(.ch-note,.ch-font){transition-delay:.35s}
 			.chiffre.vu::before,.chiffre.vu>*{opacity:1;transform:none}
-			/* la citation : la photo, puis un vers après l'autre */
-			.cit-photo img{opacity:0;transition:opacity .9s ease}
-			.cit-photo.vu img{opacity:1}
-			.citation blockquote :is(.vers,.vers-cite){opacity:0;transform:translateY(2.2rem);transition:opacity .7s ease,transform .7s var(--doux)}
-			.citation blockquote .vers:nth-child(2){transition-delay:.25s}
-			.citation blockquote .vers-cite{transform:none;transition-delay:.5s}
-			.citation blockquote.vu :is(.vers,.vers-cite){opacity:1;transform:none}
+			/* la fenêtre qui s'ouvre (FOTO_MS, 3,6 s) : une petite fenêtre aux coins ronds grandit jusqu'aux bords, la photo y
+			   recule ; puis les vers s'y posent (--fv : leur départ). Seuls transform et opacity bougent, et le bord de la fenêtre. */
+			.citation.foto{--fv:1.5s}
+			.foto .cit-photo::after{opacity:0;transition:opacity 1s ease calc(var(--fv) - .3s)}
+			.foto .cit-photo.vu::after{opacity:1}
+			.citation.foto blockquote :is(.vers,.vers-cite){opacity:0;transform:translateY(1.2rem);transition:opacity .8s ease var(--fv),transform .8s var(--doux) var(--fv)}
+			.citation.foto blockquote .vers:nth-child(2){transition-delay:calc(var(--fv) + .25s)}
+			.citation.foto blockquote .vers-cite{transform:none;transition-delay:calc(var(--fv) + .5s)}
+			.citation.foto .cit-photo.vu ~ blockquote :is(.vers,.vers-cite){opacity:.999;transform:none}
+			.citation.foto .cit-photo.vu ~ blockquote .vers-cite{opacity:.85}
+			.foto .cit-photo{clip-path:inset(24% 33% round 1.25rem);transition:clip-path 1.6s var(--doux)}
+			.foto .cit-photo img{opacity:1;transform:scale(1.18);transition:transform 2.2s var(--doux)}
+			.foto .cit-photo.vu{clip-path:inset(0 round 0)}
+			.foto .cit-photo.vu img{transform:none}
+			@media (max-width:820px){.foto .cit-photo{clip-path:inset(26% 14% round 1rem)}}
 		}
 
 		/* téléphone et tablette */
@@ -594,7 +654,6 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.hero-sub{text-wrap:pretty}
 		:is(.hero-acts,.crida-acts) .bt{width:100%;justify-content:center;text-align:center}
 		.croix{justify-self:center}
-		.crida figure{max-width:none}
 		/* deux colonnes égales ; le filet entre les deux (le script repère toujours les débuts de ligne) au milieu de l'écart */
 		.bandeau-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;--gb:1.25rem;gap:1.9rem var(--gb)}
 		.bm{font-size:clamp(1.3rem,6.2vw,1.65rem)}

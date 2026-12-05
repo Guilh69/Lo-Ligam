@@ -87,6 +87,9 @@
 		const p = PORTAS_PLAN.find((x) => x.oc === po.oc || (po.href && x.href === po.href && !/^Anem/.test(x.oc)));
 		return p ? { v: tr(p), l: lgDe(p) } : { v: po.oc, l: 'oc' };
 	};
+	// les deux portes de la fin (choix C de Romain, 2026-12-05) : leurs noms, ceux du plan du site
+	let pVisio = $derived(nomPorta({ oc: 'Corses en visio', href: VISIO }));
+	let pParcors = $derived(nomPorta({ oc: 'Lo parcors', href: '/aprene' }));
 	// le bandeau : la liste choisie par Romain (francitan ou Max Roqueta), comme l'ancien accueil
 	let bandelCausida = $derived(/roquet|rouquet/i.test(String(txt('acuelh.bandel.causida').oc || txt('acuelh.bandel.causida').fr || '')) ? 'roqueta' : 'francitan');
 	// la forme française d'usage d'où part l'apparition : entre parenthèses, sinon le mot sans son article
@@ -104,6 +107,9 @@
 	/** @type {'premiere' | 'revient'} */
 	let visita = $state('premiere');
 	let reduit = $state(false);
+	// La photo s’ouvre comme une fenêtre, puis les vers s’y posent (choix A de Romain, 2026-12-05, entre trois essais :
+	// la fenêtre, le zoom entre les mots, le mot en creux) : 3,6 s dans la file
+	const FOTO_MS = 3600;
 	// l'en-tête : transparent sur la carte de nuit, plein dès qu'elle est passée
 	let capçalSolid = $state(false);
 	/** @param {Rubrica} r @returns {Pòrta[]} */
@@ -140,6 +146,7 @@
 		visita = mode === 'revient' ? 'revient' : 'premiere';
 		html.dataset.acuelhVisita = visita;
 		const plegaFilets = filets();
+		const plegaTitol = titolALaColonna();
 		// l'en-tête : sa hauteur réserve sa place en haut de la carte ; plein dès que la carte est passée. Version fixe
 		// (mouvement réduit, ?reduit=1) : le texte défile sous l'en-tête, qui devient plein dès qu'on quitte le haut
 		const piste = racina?.querySelector('.carte-piste');
@@ -176,6 +183,7 @@
 		return () => {
 			partit = true;
 			plegaFilets();
+			plegaTitol();
 			removeEventListener('scroll', mesuraCapçal);
 			removeEventListener('resize', mesuraCapçal);
 			animat.removeEventListener('change', mesuraCapçal);
@@ -185,6 +193,46 @@
 			delete html.dataset.acuelhVisita;
 		};
 	});
+
+	// ——— Les trois verbes du haut de page tiennent dans leur colonne ———
+	// (Romain, 2026-12-05 : en français, « S'apprend. » et « Rassemble. » mordaient sur la carte.) La taille de la
+	// feuille reste celle de l'occitan ; seulement si le verbe le plus large dépasse la colonne, la police se réduit
+	// d'autant (--titol-fs). Relu quand la colonne change de largeur, quand le texte change (langue, édition) et une
+	// fois les polices chargées.
+	function titolALaColonna() {
+		const h1 = /** @type {HTMLElement | null} */ (racina?.querySelector('.hero-titol') ?? null);
+		// la colonne : celle de la grille du haut de page (le titre, lui, s'élargit à son contenu)
+		const col = /** @type {HTMLElement | null} */ (h1?.closest('.zone-texte') ?? null);
+		if (!h1 || !col) return () => {};
+		let raf = 0;
+		const mesura = () => {
+			raf = 0;
+			h1.style.removeProperty('--titol-fs');
+			const dispo = col.clientWidth;
+			const fs = parseFloat(getComputedStyle(h1).fontSize);
+			const rg = document.createRange();
+			let max = 0;
+			for (const a of h1.querySelectorAll('a')) {
+				rg.selectNodeContents(a);
+				max = Math.max(max, rg.getBoundingClientRect().width);
+			}
+			if (dispo && max > dispo) h1.style.setProperty('--titol-fs', Math.floor(fs * (dispo / max) * 0.97) + 'px');
+		};
+		const demanda = () => {
+			if (!raf) raf = requestAnimationFrame(mesura);
+		};
+		mesura();
+		const ro = new ResizeObserver(demanda);
+		ro.observe(col);
+		const mo = new MutationObserver(demanda);
+		mo.observe(h1, { subtree: true, childList: true, characterData: true });
+		document.fonts?.ready.then(demanda);
+		return () => {
+			ro.disconnect();
+			mo.disconnect();
+			cancelAnimationFrame(raf);
+		};
+	}
 
 	// ——— Le ciel : les étoiles des villages quittent la carte et restent derrière la bande des mots ———
 	// (Romain, 2026-12-05 : garder un ciel étoilé de la carte à la bande, comme sur l'accueil public, lib/acuelh/motor.js)
@@ -367,7 +415,10 @@
 		const regs = [...r.querySelectorAll('.carte-svg .reg')];
 		let etapa = -1;
 		let raf = 0;
-		let fin = 0; // fin du geste en cours (file des apparitions)
+		let fin = 0; // fin de l’apparition en cours (file des apparitions)
+		// fin du geste de la carte en cours : la file ne l’attend que si la carte est encore à l’écran (Romain, 2026-12-05 :
+		// descendu vite, le manifeste restait éteint, sans sa croix, le temps que la carte finisse un geste qu’on ne voyait plus)
+		let finCarta = 0;
 		// Aux étapes des parlers (2 à 7), le parler allumé reste seul au premier plan : relief, rivières et noms des autres
 		// villes s'atténuent (acuelh-nou.css, data-parlar, opacité seulement) ; ses villes restent nettes. Tout revient
 		// à l'étape 8. Posé à l'arrivée de la caméra, jamais en vol : la bascule repeint toute la carte, et en plein
@@ -381,8 +432,7 @@
 		// secousse minimale) qui finit en DURADA_CAM au cadrage de l'étape, à vitesse nulle, sans dépasser ni rebondir.
 		// Quand l'étape change en chemin, une nouvelle trajectoire part de la position, de la vitesse et de l'accélération
 		// du moment : la caméra garde son élan et infléchit sa course au lieu de repartir de zéro. Si elle est déjà en
-		// train de se poser (dernier cinquième du trajet), elle se pose, marque un temps, puis repart : jamais de freinage
-		// presque à l'arrêt suivi d'une relance. Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
+		// train de se poser, elle infléchit aussi sa course, sans pause (caméra continue, 2026-12-05). Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
 		// retiré. will-change reste permanent (CSS) : promouvoir la carte à chaque départ coûtait une image de 0,1 s, et
 		// Chrome la retrame nette à l'arrêt (comparée au même cadrage sans transform : même netteté). Le premier plan, le parler et son texte
 		// arrivent quand elle est posée : une seule chose bouge à la fois (le crochet cam.noms, aux trois quarts du
@@ -427,11 +477,13 @@
 		telefon.addEventListener('change', ajustaCarta);
 		// secondes : assez long pour que les étapes enchaînées à la molette la trouvent encore en route
 		const DURADA_CAM = 1.7;
-		const PAUSA = 450; // ms : le temps marqué entre une course qui se pose et la suivante
+		// Caméra continue (Romain, 2026-12-05) : une étape qui arrive pendant une course l’infléchit, même quand la caméra se
+		// pose déjà ; plus de pause marquée entre deux courses. Elle ne se pose qu’au bout de la dernière.
 		// Défilement rapide (Romain, 2026-12-05 : « afficher les dialectes rapidement plutôt que de faire un freeze ») :
 		// quand les étapes s'enchaînent vite (moins de RAPIDA_MS entre deux, ou plusieurs d'un coup), la caméra part tout
 		// de suite, sans attente ni pause, en une course plus courte, et le parler s'allume sans attendre qu'elle se pose.
 		const DURADA_RAPIDA = 0.85;
+		const ENCHAINA_MS = 1200; // posée depuis moins que ça, elle repart sans attendre que le texte s’efface
 		const RAPIDA_MS = 450; // à la molette posée (un cran toutes les 0,1 à 0,2 s) les étapes viennent toutes les 0,5 à 1,2 s
 		const RAPIDA_SUITA_MS = 700; // juste après une course rapide, le parler s'allume encore tout de suite
 		const RAPIDA_HAUT_MS = 700; // au sortir du haut (étapes 0 et 1), plus large : la caméra y attend le départ du haut
@@ -604,17 +656,15 @@
 			if (cam.bolega && p) {
 				// déjà en route vers ce cadrage (aller-retour d'étape) : elle garde sa course
 				if (distància(p.fi, cadratge()) < 0.006) p.id = cam.id;
-				// en route : elle infléchit sa course ; en train de se poser : elle se pose, puis repart
-				else if ((ara - p.t0) / 1000 / DURADA_CAM < 0.8) part();
-				else cam.minuta = window.setTimeout(part, Math.max(p.t0 + DURADA_CAM * 1000 + PAUSA, ara + dc * 1000) - ara);
+				// en route ou en train de se poser : elle infléchit sa course vers le nouveau cadrage (vitesse et élan gardés)
+				else part();
 				return;
 			}
 			if (distància(cam.x, cadratge()) < 4e-4) {
 				arrèsta();
 				return;
 			}
-			const attente = Math.max(dc * 1000, cam.posada + PAUSA - ara);
-			if (attente > 0) cam.minuta = window.setTimeout(part, attente);
+			if (dc > 0) cam.minuta = window.setTimeout(part, dc * 1000);
 			else part();
 		};
 
@@ -629,10 +679,11 @@
 			const ara = performance.now();
 			const ancian = etapa;
 			// --dc : quand la caméra part. Elle attend que le texte précédent se soit effacé (0,45 s), sauf si elle est
-			// déjà en route (elle infléchit sa course tout de suite), et toujours que
+			// déjà en route (elle infléchit sa course tout de suite) ou posée depuis peu (on défile : pas de pause entre deux
+			// courses, Romain, 2026-12-05), et toujours que
 			// le haut de page et les limites aient fini leur geste. --dh : au retour en haut, quand les limites se replient
 			// (le haut de page suit), après la caméra si elle revient de loin.
-			let dc = cam.bolega ? 0 : 0.45;
+			let dc = cam.bolega || ara - cam.posada < ENCHAINA_MS ? 0 : 0.45;
 			let dh = 0.4;
 			if (ancian === 0 && k >= 1) finHaut = ara + 1750;
 			if (k >= 2) dc = Math.max(dc, (finHaut - ara) / 1000);
@@ -673,13 +724,13 @@
 				// (la vue d'ensemble, étape 8, n'a pas de texte à elle)
 				if (k >= 1 && pas[k - 1]) pas[k - 1].dataset.e = 'a';
 				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
-				fin = Math.max(fin, performance.now() + 800);
+				finCarta = Math.max(finCarta, performance.now() + 800);
 			};
 			// défilement rapide : le parler et son texte tout de suite (la caméra les repose en arrivant)
 			if (tot && r.classList.contains('pret')) cam.arribada?.();
 			vira(dc, !r.classList.contains('pret'), rapida);
 			// le geste finit quand le texte de l'étape est entré ; l'arrivée de la caméra peut le prolonger
-			fin = Math.max(fin, ara + Math.max(rapida ? 0 : DURADA_ETAPA, (dc + (rapida ? duradaRapida : DURADA_CAM) + 0.75) * 1000));
+			finCarta = Math.max(finCarta, ara + Math.max(rapida ? 0 : DURADA_ETAPA, (dc + (rapida ? duradaRapida : DURADA_CAM) + 0.75) * 1000));
 		};
 		const mesura = () => {
 			raf = 0;
@@ -691,6 +742,10 @@
 				while (k > 0 && s < BORNAS[k - 1] - ISTERESI) k--;
 			}
 			if (k !== etapa) posa(k);
+			// la carte s’efface dans un fondu lent quand on descend vers les mots (Romain, 2026-12-05) ; elle revient en remontant
+			const bas = piste.getBoundingClientRect().bottom;
+			if (bas < innerHeight * 0.9) r.classList.add('carta-quita');
+			else if (bas > innerHeight * 0.95) r.classList.remove('carta-quita');
 		};
 		const surDefil = () => {
 			if (!raf) raf = requestAnimationFrame(mesura);
@@ -701,7 +756,7 @@
 			surDefil();
 		};
 		mesura();
-		fin = 0;
+		fin = finCarta = 0;
 		// l'étape de départ est posée sans mouvement ; les transitions ensuite
 		requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('pret')));
 		addEventListener('scroll', surDefil, { passive: true });
@@ -770,12 +825,18 @@
 		/** @type {Aparicion | null} */
 		let encors = null;
 		let minuta = 0;
+		// presque partie par le haut : il n’en reste qu’un bord (moins d’un cinquième d’écran, et moins de la moitié
+		// d’elle-même, pour qu’un petit élément entier à l’écran ne compte pas comme parti)
+		/** @param {DOMRect} b */
+		const presquePartie = (b) => b.top < 0 && Math.min(b.bottom, innerHeight) < Math.min(innerHeight * 0.2, b.height * 0.5);
 		const seguenta = () => {
 			if (encors) return;
 			clearTimeout(minuta);
 			const ara = performance.now();
-			if (ara < fin) {
-				minuta = window.setTimeout(seguenta, fin - ara);
+			// la carte encore à l’écran : on attend aussi la fin de son geste ; partie, on ne l’attend plus
+			const f = piste.getBoundingClientRect().bottom > innerHeight * 0.25 ? Math.max(fin, finCarta) : fin;
+			if (ara < f) {
+				minuta = window.setTimeout(seguenta, f - ara);
 				return;
 			}
 			const a = fila.shift();
@@ -784,7 +845,9 @@
 			// passé hors de l'écran avant son tour : il se montre sans mouvement et ne fait pas attendre les autres. Une
 			// tuile dont le haut est déjà sorti par le haut aussi : sa croissance ne se lirait plus (au téléphone, lancé
 			// avec élan, elle grandissait une fois passée)
-			if (b.bottom < 0 || b.top > innerHeight || (telefon.matches && a.el.matches('.bloc') && b.top < 0)) {
+			// Presque partie aussi (2026-12-05 : descendu d’un coup, la tuile 01 dont on ne voyait plus que le bas jouait
+			// encore 4 s et la 02 restait vide)
+			if (b.bottom < 0 || b.top > innerHeight || presquePartie(b) || (telefon.matches && a.el.matches('.bloc') && b.top < 0)) {
 				a.net();
 				seguenta();
 				return;
@@ -797,6 +860,23 @@
 			}, a.d);
 			a.joga(); // en dernier : elle peut s'arrêter tout de suite (copa)
 		};
+		// Descendu vite, rien n’attend ce qu’on ne voit plus (Romain, 2026-12-05) : en attente du geste de la carte, la file
+		// repart dès qu’on la quitte ; une apparition qui joue encore mais n’a plus qu’un bord à l’écran (presque partie
+		// par le haut) finit d’un coup, et la suivante part.
+		let rafFila = 0;
+		const surDefilFila = () => {
+			if (rafFila || !fila.length) return;
+			rafFila = requestAnimationFrame(() => {
+				rafFila = 0;
+				if (!fila.length) return;
+				if (!encors) return seguenta();
+				if (presquePartie(encors.el.getBoundingClientRect())) {
+					encors.net();
+					copa(encors);
+				}
+			});
+		};
+		addEventListener('scroll', surDefilFila, { passive: true });
 		/** une apparition arrêtée avant sa fin (sortie de l'écran) libère la file @param {Aparicion} a */
 		const copa = (a) => {
 			if (encors !== a) return;
@@ -858,7 +938,7 @@
 				for (const en of entradas) {
 					if (!en.isIntersecting) continue;
 					obs.unobserve(en.target);
-					let d = DURADAS.find(([sel]) => en.target.matches(sel))?.[1] ?? 900;
+					let d = /** @type {number} */ (DURADAS.find(([sel]) => en.target.matches(sel))?.[1] ?? 900);
 					// une scène dure jusqu'à son dernier mot ou trait : titre 0,8 s, puis la lecture sur 1,4 s, puis 0,6 s
 					const sc = en.target.matches('.scene') ? en.target : en.target.querySelector('.scene');
 					if (sc) {
@@ -869,6 +949,7 @@
 						const fi = +(/** @type {HTMLElement} */ (en.target).dataset.fi ?? 0);
 						d = Math.max(d, Math.round((t0 + Math.max((Math.max(0, ...ks) / n) * 1.4 + 0.65, fi + 0.1)) * 1000));
 					}
+					if (en.target.matches('.cit-photo')) d = FOTO_MS;
 					planifica(en.target, d);
 					ioSortida.observe(en.target);
 				}
@@ -878,12 +959,16 @@
 		// 15 % du bas, on n'en voyait que la lisière, cachée par la barre d'onglets, et la bande paraissait arrivée d'un
 		// coup (Romain, 2026-12-05)
 		const ioBloc = telefon.matches ? new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -40% 0px' }) : io;
-		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => (sel === '.bloc' ? ioBloc : io).observe(el));
+		// la photo : son ouverture attend qu’elle soit à moitié montée dans l’écran
+		const ioFoto = new IntersectionObserver(surEntrada, { rootMargin: '0px 0px -50% 0px' });
+		for (const [sel] of DURADAS) r.querySelectorAll(sel).forEach((el) => (sel === '.bloc' ? ioBloc : sel === '.cit-photo' ? ioFoto : io).observe(el));
 		return () => {
 			removeEventListener('scroll', surDefil);
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
 			removeEventListener('scroll', surDefilAmont);
+			removeEventListener('scroll', surDefilFila);
+			cancelAnimationFrame(rafFila);
 			r.removeEventListener('transitionend', surCreis);
 			cancelAnimationFrame(rafAmont);
 			clearTimeout(minutaAmont);
@@ -894,6 +979,7 @@
 			clearTimeout(minuta);
 			io.disconnect();
 			ioBloc.disconnect();
+			ioFoto.disconnect();
 			roCarta.disconnect();
 			telefon.removeEventListener('change', ajustaCarta);
 			ioSortida.disconnect();
@@ -1314,27 +1400,37 @@
 			{/each}
 		</div>
 
-		<!-- VI. Citation : la photo du site en pleine largeur, la citation dessous, sur le fond uni -->
-		<section class="citation" data-id="fin" aria-label={tr(T.citacion)}>
+		<!-- VI. Citation : la photo du site en pleine largeur, qui s’ouvre comme une fenêtre ; les vers posés dedans -->
+		<section class="citation foto" data-id="fin" aria-label={tr(T.citacion)}>
 			<figure class="cit-photo"><img src="/acuelh/erau.webp" srcset="/acuelh/erau-800.webp 800w, /acuelh/erau-1200.webp 1200w, /acuelh/erau.webp 1500w" sizes="100vw" alt={tr(T.altFalaisa)} lang={lgDe(T.altFalaisa)} width="1500" height="2173" loading="lazy" decoding="async" /></figure>
 			<blockquote><p lang="oc"><span class="vers" use:editar={'acuelh.trobador.vers.1'}>{txt('acuelh.trobador.vers.1').oc}</span><span class="vers" use:editar={'acuelh.trobador.vers.2'}>{txt('acuelh.trobador.vers.2').oc}</span></p><cite class="vers-cite" lang={tl('acuelh.trobador.cita')} use:editar={'acuelh.trobador.cita'}>{@render marcat(t('acuelh.trobador.cita'))}</cite></blockquote>
 		</section>
 
-		<!-- VII. Appel : le visage du professeur arrive ici, au moment de réserver -->
+		<!-- VII. Appel : deux portes à égalité (choix C de Romain, 2026-12-05) : en visio avec Romain, ou seul·e avec le
+		     parcours ; chacune dit ce qu'elle donne (textes des portes de S'apren) et mène à son action -->
 		<section class="crida" data-id="fin" id="crida" aria-labelledby="t-crida" lang={tl('acuelh.crida.titol.1')}>
-			<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
-			<div>
-				<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
-				<div class="crida-acts">
-					{#if complet && !edicion.actiu}
-						{@const e = ligam('acuelh.crida.espera')}
-						<a class="bt" href={e.href} lang={lgDe(e)}>{tr(e)}{' '}<span class="places complet" lang={lgDe(T.corsComplet)}>{tr(T.corsComplet)}</span></a>
-					{:else}
-						<a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}{#if nbPlaces !== null || edicion.actiu}{' '}<span class="places" class:buit={nbPlaces === null} class:complet use:editar={'acuelh.crida.places'}>{#if nbPlaces === null}plaças ?{:else if complet}{tr(T.corsComplet)}{:else}{tr(T.places(nbPlaces))}{/if}</span>{/if}</a>
-					{/if}
-					{#if edicion.actiu}{@render lien('acuelh.crida.espera', 'lk')}{/if}
-					{@render lien('acuelh.crida.sol', 'lk')}
-				</div>
+			<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
+			<div class="portas2">
+				<article class="porta2">
+					<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
+					<h3 class="lime" lang={pVisio.l}>{pVisio.v}</h3>
+					<p class="porta2-desc" use:editar={'acuelh.nou.porta.visio'}>{t('acuelh.nou.porta.visio')}</p>
+					<div class="crida-acts">
+						{#if complet && !edicion.actiu}
+							{@const e = ligam('acuelh.crida.espera')}
+							<a class="bt" href={e.href} lang={lgDe(e)}>{tr(e)}{' '}<span class="places complet" lang={lgDe(T.corsComplet)}>{tr(T.corsComplet)}</span></a>
+						{:else}
+							<a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}{#if nbPlaces !== null || edicion.actiu}{' '}<span class="places" class:buit={nbPlaces === null} class:complet use:editar={'acuelh.crida.places'}>{#if nbPlaces === null}plaças ?{:else if complet}{tr(T.corsComplet)}{:else}{tr(T.places(nbPlaces))}{/if}</span>{/if}</a>
+						{/if}
+						{#if edicion.actiu}{@render lien('acuelh.crida.espera', 'lk')}{/if}
+					</div>
+				</article>
+				<article class="porta2">
+					<div class="porta2-fig" aria-hidden="true">{@html figApren}</div>
+					<h3 class="lime" lang={pParcors.l}>{pParcors.v}</h3>
+					<p class="porta2-desc" use:editar={'acuelh.nou.porta.parcors'}>{t('acuelh.nou.porta.parcors')}</p>
+					<div class="crida-acts">{@render lien('acuelh.crida.sol', 'bt bt-2')}</div>
+				</article>
 			</div>
 		</section>
 	</main>
