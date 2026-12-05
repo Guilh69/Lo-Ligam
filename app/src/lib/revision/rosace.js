@@ -19,6 +19,23 @@ export function rosace(n, rayon = 100) {
 	});
 }
 
+/**
+ * Le point le plus proche de (x, y), ou -1 s'il y en a un plus loin que `portee`.
+ * Sert à toucher la rosace : on vise « à peu près », le point le plus proche répond.
+ */
+export function plusProche(points, x, y, portee = Infinity) {
+	let meilleur = -1;
+	let dist = portee;
+	for (let i = 0; i < points.length; i += 1) {
+		const d = Math.hypot(points[i].x - x, points[i].y - y);
+		if (d <= dist) {
+			dist = d;
+			meilleur = i;
+		}
+	}
+	return meilleur;
+}
+
 /** La plus petite distance entre deux points : sert à régler la taille des feuilles. */
 export function ecartMinimal(points) {
 	let mini = Infinity;

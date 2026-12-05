@@ -58,9 +58,9 @@ export function compter(mots) {
 	return { total: mots.length, ...n };
 }
 
-/** Garde les mots de l'état et de l'unité demandés ('tout' ou 0 : pas de filtre). */
+/** Garde les mots de l'état et de l'unité demandés ('tout' ou 0 : pas de filtre). Un mot vu dans plusieurs unités (`unitats`) répond à chacune. */
 export function filtrer(mots, { etat = 'tout', unitat = 0 } = {}) {
-	return mots.filter((m) => (etat === 'tout' || m.etat === etat) && (!unitat || m.unitat === unitat));
+	return mots.filter((m) => (etat === 'tout' || m.etat === etat) && (!unitat || m.unitat === unitat || m.unitats?.includes(unitat)));
 }
 
 /** Les mots du même module qu'un mot, hors lui-même : ses voisins d'apprentissage. */

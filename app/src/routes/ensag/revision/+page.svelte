@@ -132,7 +132,7 @@
 
 		<section id="bibliotheque" aria-labelledby="t-bibliotheque">
 			<h2 id="t-bibliotheque">Bibliothèque des mots</h2>
-			<p>Les 260 mots des modules, retrouvables. Tape « cossi », « solelh » ou « maison » ; essaie les filtres, la réglette « j'en suis à l'unité », et la rosace.</p>
+			<p>Les mots des modules (environ 440) et les 260 phrases où on les rencontre, retrouvables. Tape « cossi », « solelh » ou « maison » ; ouvre la fiche d'un mot pour voir ses phrases ; essaie les filtres, la réglette « j'en suis à l'unité », et la rosace.</p>
 			<div class="scene"><Bibliotheque /></div>
 			<h3>Les propositions</h3>
 			{@render liste('B')}
@@ -184,6 +184,7 @@
 						<h3>{ph.phase} · {ph.titre}</h3>
 						<p class="meta">{ph.duree} · {ph.modele} · effort {ph.effort}</p>
 						<p>{ph.livrable}</p>
+						{#if ph.avancement}<p class="note"><b>Où on en est :</b> {ph.avancement}</p>{/if}
 						<p class="ou">Propositions : {ph.items.join(', ')}</p>
 					</li>
 				{/each}
@@ -196,6 +197,7 @@
 			{#each DECISIONS as d (d.id)}
 				<div class="decision">
 					<h3>{d.id} · {d.question}</h3>
+					{#if d.tranche}<p class="note"><b>Tranché :</b> {d.tranche}</p>{/if}
 					<ul>
 						{#each d.options as o (o.nom)}<li><b>{o.nom}</b> : {o.effet}</li>{/each}
 					</ul>
