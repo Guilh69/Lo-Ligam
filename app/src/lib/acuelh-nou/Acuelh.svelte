@@ -944,8 +944,9 @@
 				m.l.replaceChildren(fr);
 				const wo = m.txt.getBoundingClientRect().width;
 				const rf = fr.getBoundingClientRect();
-				const w = Math.ceil(Math.max(wo, rf.width));
-				m.mot.style.width = w + 'px';
+				// le mot garde sa largeur (celle de l'occitan) : la mise en page est la même avec ou sans apparition
+				// (mouvement réduit, qui revient) ; le mot français, plus large, déborde un peu de part et d'autre
+				const w = wo;
 				const x0 = m.mot.getBoundingClientRect().left;
 				const x1 = fr.getBoundingClientRect().left;
 				m.xo = abscissas(m.txt, m.o).map((x) => x - x0);

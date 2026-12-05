@@ -129,6 +129,10 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.hero-titol a{display:block;text-decoration:none;width:max-content;max-width:100%;transition:translate .5s cubic-bezier(.22,1,.36,1)}
 	.hero-titol a:hover{translate:.12em 0}
 	.rev{display:block}
+	/* un titre qui monte (snippet monta) : un cache par mot, en ligne ; sans lui, chaque mot (.rev en bloc) prenait sa ligne
+	   dans la version fixe (mouvement réduit, sans script) */
+	/* un cache par mot : en haut la place de l’accent ; en bas 2 px seulement (l’encre de ç et de p tient dans la ligne de Limelight, mesuré le 2026-12-04), pour que le mot sorte de sa propre ligne et laisse un vrai blanc au-dessus de ce qui suit */
+	.monta .cache{display:inline-block;vertical-align:top;padding-block:.24em 2px;margin-block:-.24em -2px}
 	/* une lettre prend l'or de bas en haut au survol, comme une braise qu'on attise : la lettre d'or sort de derrière
 	   un cache (deux translations opposées), seule la position bouge */
 	.lt{position:relative;display:inline-block;color:var(--k-encre)}
@@ -375,8 +379,8 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		--dc:.45s;--dh:.4s;
 		/* le cache : un cadre qui rogne ; le texte reste dans la page, seulement derrière le cadre avant son tour */
 		.cache{overflow:clip;padding-block:.16em;margin-block:-.16em}
-		/* un cache par mot : en haut la place de l’accent ; en bas 2 px seulement (l’encre de ç et de p tient dans la ligne de Limelight, mesuré le 2026-12-04), pour que le mot sorte de sa propre ligne et laisse un vrai blanc au-dessus de ce qui suit */
-		.monta .cache{display:inline-block;vertical-align:top;padding-block:.24em 2px;margin-block:-.24em -2px}
+		/* (le cache par mot garde la place de la règle commune, plus haut, au lieu de celle-ci) */
+		.monta .cache{padding-block:.24em 2px;margin-block:-.24em -2px}
 		.cache:focus-within{overflow:visible}
 		/* changement sans mouvement (classe net) : un texte resté invisible, ou une apparition passée hors de l'écran
 		   avant son tour */
