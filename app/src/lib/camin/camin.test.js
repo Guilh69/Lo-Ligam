@@ -26,6 +26,9 @@ import {
 	libelleRetour,
 	libelleVue,
 	phrasesDuCarnet,
+	versLignes,
+	fusionnerProgression,
+	lignesChangees,
 	CLE,
 	VERSION
 } from './progression.js';
@@ -205,7 +208,7 @@ describe('le son', () => {
 
 describe('progression : l’état de départ et le stockage', () => {
 	it('une progression vide a la forme attendue', () => {
-		expect(progressionVide()).toEqual({ version: VERSION, porte: null, sons: true, lecons: {}, defis: {} });
+		expect(progressionVide()).toEqual({ version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, proprietaire: null });
 		expect(CLE).toBe('lo-ligam-camin');
 	});
 
@@ -329,6 +332,102 @@ describe('progression : le défi et les sons', () => {
 		expect(p.sons).toBe(false);
 		expect(avecSons(p, true).sons).toBe(true);
 		expect(relire(JSON.stringify(p)).sons).toBe(false);
+	});
+});
+
+describe('progression : le compte (lot 2)', () => {
+	const UID = '0b9e4f7a-1c2d-4e5f-8a9b-0c1d2e3f4a5b';
+	const J1 = new Date('2026-12-05T08:00:00Z');
+	const J2 = new Date('2026-12-06T08:00:00Z');
+	// une ligne telle que la base la renvoie (date au format de Postgres)
+	const ligne = (clau, valor, maj) => ({ clau, valor, maj: new Date(maj).toISOString().replace('.000Z', '+00:00') });
+
+	it('la porte et les sons gardent la date de leur changement ; relus tels quels', () => {
+		const p = avecSons(avecPorte(progressionVide(), 'pais', J1), false, J2);
+		expect(p.majs).toEqual({ porte: J1.toISOString(), sons: J2.toISOString() });
+		expect(relire(JSON.stringify({ ...p, proprietaire: UID }))).toEqual({ ...p, proprietaire: UID });
+	});
+
+	it('une progression du lot 1 (sans dates de changement ni propriétaire) se relit', () => {
+		const t = JSON.stringify({ version: 1, porte: 'curios', sons: true, lecons: { '1.1': '2026-12-05T08:00:00.000Z' }, defis: {} });
+		const p = relire(t);
+		expect(p.porte).toBe('curios');
+		expect(p.majs).toEqual({});
+		expect(p.proprietaire).toBeNull();
+	});
+
+	it('un propriétaire qui n’est pas un identifiant de compte est ignoré', () => {
+		expect(relire(JSON.stringify({ version: 1, proprietaire: 'moi' })).proprietaire).toBeNull();
+	});
+
+	it('en lignes : porte, sons s’ils ont changé, leçons, défis ; rien que la base refuserait', () => {
+		let p = avecLeconFinie(avecPorte(progressionVide(), 'parli', J1), 1, 2, J2);
+		p = avecDefi(p, 1, 'mot', 'passe', J2);
+		expect(versLignes(p)).toEqual([
+			{ clau: 'porte', valor: 'parli', maj: J1.toISOString() },
+			{ clau: 'lecon:1.2', valor: J2.toISOString(), maj: J2.toISOString() },
+			{ clau: 'defi:1', valor: { niveau: 'mot', etat: 'passe', date: J2.toISOString() }, maj: J2.toISOString() }
+		]);
+		// les sons restés comme au départ ne partent pas ; une clé hors des règles de la base non plus
+		expect(versLignes(progressionVide())).toEqual([]);
+		expect(versLignes({ ...progressionVide(), lecons: { '0.1': J1.toISOString(), '100.1': J1.toISOString() } })).toEqual([]);
+	});
+
+	it('une porte notée avant le lot 2 cède devant celle du compte', () => {
+		const ici = relire(JSON.stringify({ version: 1, porte: 'curios', sons: true, lecons: {}, defis: {} }));
+		const { progression, aEnvoyer } = fusionnerProgression(ici, [ligne('porte', 'familha', J1)]);
+		expect(progression.porte).toBe('familha');
+		expect(aEnvoyer).toEqual([]);
+	});
+
+	it('un appareil sans compte rejoint un compte vide : tout part au compte', () => {
+		const ici = avecLeconFinie(avecPorte(progressionVide(), 'arribat', J1), 1, 1, J1);
+		const { progression, aEnvoyer } = fusionnerProgression(ici, []);
+		expect(progression.lecons).toEqual(ici.lecons);
+		expect(progression.porte).toBe('arribat');
+		expect(aEnvoyer.map((l) => l.clau)).toEqual(['porte', 'lecon:1.1']);
+	});
+
+	it('deux appareils : les leçons s’additionnent, la porte la plus récente gagne', () => {
+		const ici = avecLeconFinie(avecPorte(progressionVide(), 'pais', J2), 1, 3, J2);
+		const compte = [ligne('porte', 'parli', J1), ligne('lecon:1.1', J1.toISOString(), J1), ligne('lecon:1.2', J1.toISOString(), J1), ligne('sons', false, J1)];
+		const { progression, aEnvoyer } = fusionnerProgression(ici, compte);
+		expect(Object.keys(progression.lecons).sort()).toEqual(['1.1', '1.2', '1.3']);
+		expect(progression.porte).toBe('pais');
+		expect(progression.sons).toBe(false);
+		expect(aEnvoyer.map((l) => l.clau).sort()).toEqual(['lecon:1.3', 'porte']);
+	});
+
+	it('à égalité, rien ne repart : le compte a déjà la ligne', () => {
+		const ici = avecLeconFinie(progressionVide(), 1, 1, J1);
+		const { aEnvoyer } = fusionnerProgression(ici, [ligne('lecon:1.1', J1.toISOString(), J1)]);
+		expect(aEnvoyer).toEqual([]);
+	});
+
+	it('les lignes abîmées du compte sont ignorées une à une', () => {
+		const compte = [
+			ligne('porte', 'inconnue', J1),
+			ligne('sons', 'oui', J1),
+			ligne('lecon:1.1', 'pas une date', J1),
+			ligne('lecon:x', J1.toISOString(), J1),
+			ligne('defi:1', { niveau: 'mot', etat: 'gagne', date: J1.toISOString() }, J1),
+			{ clau: 'lecon:1.2', valor: J1.toISOString(), maj: 'jamais' },
+			null,
+			ligne('lecon:1.3', J1.toISOString(), J1)
+		];
+		const { progression } = fusionnerProgression(progressionVide(), compte);
+		expect(progression.porte).toBeNull();
+		expect(progression.sons).toBe(true);
+		expect(Object.keys(progression.lecons)).toEqual(['1.3']);
+		expect(progression.defis).toEqual({});
+		expect(fusionnerProgression(progressionVide(), null).progression).toEqual(progressionVide());
+	});
+
+	it('après un geste, seule la ligne touchée part au compte', () => {
+		const avant = avecLeconFinie(avecPorte(progressionVide(), 'parli', J1), 1, 1, J1);
+		expect(lignesChangees(avant, avecLeconFinie(avant, 1, 2, J2)).map((l) => l.clau)).toEqual(['lecon:1.2']);
+		expect(lignesChangees(avant, avecSons(avant, false, J2)).map((l) => l.clau)).toEqual(['sons']);
+		expect(lignesChangees(avant, avant)).toEqual([]);
 	});
 });
 

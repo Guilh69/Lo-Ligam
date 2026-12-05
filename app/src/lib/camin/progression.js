@@ -2,14 +2,18 @@
 // sans navigateur ni base, testées à part (camin.test.js). L'état vivant
 // (gardé sur l'appareil) est dans progression.svelte.js.
 //
-// Progression sur l'appareil seulement (décision du 24-10 : sans compte, tout
-// reste dans le navigateur) ; elle rejoindra le compte au lot 2, d'où un format
-// simple à fusionner :
+// Sans compte, la progression reste sur l'appareil (décision du 24-10) ; avec
+// un compte, elle y est aussi gardée (lot 2, table camin_progression, une
+// ligne par élément : voir « Le compte » plus bas). Le format de l'appareil :
 //   { version: 1,
 //     porte: null | 'parli' | …,               la porte choisie à l'accueil
 //     sons: true | false,                      les sons d'interface
 //     lecons: { '1.2': '2026-12-05T08:00:00.000Z' },   leçon finie → date
-//     defis:  { '1': { niveau: 'mot', etat: 'tente' | 'passe', date } } }
+//     defis:  { '1': { niveau: 'mot', etat: 'tente' | 'passe', date } },
+//     majs:   { porte?: date, sons?: date },   quand la porte, les sons ont changé
+//     proprietaire: null | id du compte }      le compte auquel elle est rattachée
+// (« majs » et « proprietaire » sont arrivés avec le lot 2 : une progression
+// du lot 1 qui ne les a pas se relit sans peine.)
 import { CONTENUS, contenuDe } from './escenas.js';
 import { aRevoir, jourLocal } from '#lib/carnet/regles.js';
 
@@ -20,11 +24,17 @@ export const ETATS_DEFI = ['tente', 'passe'];
 export const PREFIXE_CARNET = 'camin/';
 
 export function progressionVide() {
-	return { version: VERSION, porte: null, sons: true, lecons: {}, defis: {} };
+	return { version: VERSION, porte: null, sons: true, lecons: {}, defis: {}, majs: {}, proprietaire: null };
 }
 
-const estTexteDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+const ID_COMPTE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CLE_LECON = /^[1-9]\d?\.[1-9]\d?$/;
+const CLE_UNITAT = /^[1-9]\d?$/;
+
+const estTexteDate = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 const estObjet = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// le niveau d'un défi vient du code (« mot », « expression ») : court
+const defiBienForme = (d) => estObjet(d) && ETATS_DEFI.includes(d.etat) && typeof d.niveau === 'string' && d.niveau.length > 0 && d.niveau.length <= 40 && estTexteDate(d.date);
 
 /** Relit une progression gardée ; tout ce qui n'a pas la bonne forme est ignoré. */
 export function relire(texte) {
@@ -35,15 +45,15 @@ export function relire(texte) {
 		if (PORTES.includes(c.porte)) p.porte = c.porte;
 		if (typeof c.sons === 'boolean') p.sons = c.sons;
 		if (estObjet(c.lecons)) {
-			for (const [cle, date] of Object.entries(c.lecons)) if (/^\d+\.\d+$/.test(cle) && estTexteDate(date)) p.lecons[cle] = date;
+			for (const [cle, date] of Object.entries(c.lecons)) if (CLE_LECON.test(cle) && estTexteDate(date)) p.lecons[cle] = date;
 		}
 		if (estObjet(c.defis)) {
-			for (const [u, d] of Object.entries(c.defis)) {
-				if (/^\d+$/.test(u) && estObjet(d) && ETATS_DEFI.includes(d.etat) && typeof d.niveau === 'string' && estTexteDate(d.date)) {
-					p.defis[u] = { niveau: d.niveau, etat: d.etat, date: d.date };
-				}
-			}
+			for (const [u, d] of Object.entries(c.defis)) if (CLE_UNITAT.test(u) && defiBienForme(d)) p.defis[u] = { niveau: d.niveau, etat: d.etat, date: d.date };
 		}
+		if (estObjet(c.majs)) {
+			for (const k of ['porte', 'sons']) if (estTexteDate(c.majs[k])) p.majs[k] = c.majs[k];
+		}
+		if (typeof c.proprietaire === 'string' && ID_COMPTE.test(c.proprietaire)) p.proprietaire = c.proprietaire;
 		return p;
 	} catch {
 		/* texte abîmé : on repart d'une progression vide */
@@ -129,8 +139,8 @@ export function adresseSuivante(unitat, lecon) {
 // --- Les changements d'état : chacun renvoie une nouvelle progression, l'ancienne
 // n'est pas touchée. La date arrive en paramètre (testable) ; l'appelant donne « maintenant ».
 
-export function avecPorte(p, porte) {
-	return PORTES.includes(porte) ? { ...p, porte } : p;
+export function avecPorte(p, porte, date = new Date()) {
+	return PORTES.includes(porte) ? { ...p, porte, majs: { ...p.majs, porte: new Date(date).toISOString() } } : p;
 }
 
 export function avecLeconFinie(p, unitat, lecon, date = new Date()) {
@@ -143,9 +153,86 @@ export function avecDefi(p, unitat, niveau, etat, date = new Date()) {
 	return { ...p, defis: { ...p.defis, [String(unitat)]: { niveau, etat, date: new Date(date).toISOString() } } };
 }
 
-export const avecSons = (p, actif) => ({ ...p, sons: !!actif });
+export const avecSons = (p, actif, date = new Date()) => ({ ...p, sons: !!actif, majs: { ...p.majs, sons: new Date(date).toISOString() } });
 
 export const defiDe = (p, unitat) => p.defis[String(unitat)] ?? null;
+
+// --- Le compte (lot 2, 2026-12-05) : la progression en lignes de la table
+// camin_progression (supabase/supabase-camin.sql), une par élément :
+//   porte → "parli", sons → false, lecon:1.2 → date, defi:1 → { niveau, etat, date } ;
+// « maj » dit quand l'élément a changé. L'appareil et le compte se rejoignent
+// clé par clé, le plus récent gagne (comme le carnet de révision). Rien ne
+// s'efface : une leçon faite reste faite.
+
+// une porte notée avant le lot 2 n'a pas de date : elle cède devant celle du compte
+const DEBUT = new Date(0).toISOString();
+const versDate = (v) => new Date(v).toISOString();
+
+/** Les lignes de la table pour une progression : [{ clau, valor, maj }], seulement des lignes que la base accepte. */
+export function versLignes(p) {
+	const lignes = [];
+	if (PORTES.includes(p.porte)) lignes.push({ clau: 'porte', valor: p.porte, maj: p.majs?.porte ?? DEBUT });
+	if (p.majs?.sons) lignes.push({ clau: 'sons', valor: !!p.sons, maj: p.majs.sons });
+	for (const [cle, date] of Object.entries(p.lecons ?? {})) if (CLE_LECON.test(cle) && estTexteDate(date)) lignes.push({ clau: `lecon:${cle}`, valor: date, maj: date });
+	for (const [u, d] of Object.entries(p.defis ?? {})) if (CLE_UNITAT.test(u) && defiBienForme(d)) lignes.push({ clau: `defi:${u}`, valor: { niveau: d.niveau, etat: d.etat, date: d.date }, maj: d.date });
+	return lignes;
+}
+
+/** Relit les lignes venues du compte : { clau: { clau, valor, maj } } ; ce qui n'a pas la bonne forme est ignoré. */
+function relireLignes(lignes) {
+	const bonnes = {};
+	for (const l of Array.isArray(lignes) ? lignes : []) {
+		if (!estObjet(l) || typeof l.clau !== 'string' || !estTexteDate(l.maj)) continue;
+		const { clau, valor } = l;
+		const [genre, cle] = clau.split(':');
+		const valable =
+			(clau === 'porte' && PORTES.includes(valor)) ||
+			(clau === 'sons' && typeof valor === 'boolean') ||
+			(genre === 'lecon' && CLE_LECON.test(cle ?? '') && estTexteDate(valor)) ||
+			(genre === 'defi' && CLE_UNITAT.test(cle ?? '') && defiBienForme(valor));
+		if (valable) bonnes[clau] = { clau, valor, maj: versDate(l.maj) };
+	}
+	return bonnes;
+}
+
+function depuisLignes(lignes) {
+	const p = progressionVide();
+	for (const { clau, valor, maj } of Object.values(lignes)) {
+		const [genre, cle] = clau.split(':');
+		if (clau === 'porte' || clau === 'sons') {
+			p[clau] = valor;
+			p.majs[clau] = maj;
+		} else if (genre === 'lecon') p.lecons[cle] = valor;
+		else p.defis[cle] = { niveau: valor.niveau, etat: valor.etat, date: valor.date };
+	}
+	return p;
+}
+
+/**
+ * Rejoint la progression de l'appareil et les lignes lues dans le compte, clé
+ * par clé : la plus récente gagne (à égalité, celle du compte). Renvoie la
+ * progression rejointe (sans propriétaire : c'est à l'appelant de le dire) et
+ * les lignes que le compte n'a pas, ou a plus anciennes, à lui envoyer.
+ */
+export function fusionnerProgression(p, lignes) {
+	const compte = relireLignes(lignes);
+	const jointes = { ...compte };
+	const aEnvoyer = [];
+	for (const l of versLignes(p)) {
+		const c = compte[l.clau];
+		if (!c || new Date(l.maj) > new Date(c.maj)) {
+			jointes[l.clau] = l;
+			aEnvoyer.push(l);
+		}
+	}
+	return { progression: depuisLignes(jointes), aEnvoyer };
+}
+
+/** Les lignes qui ont changé d'une progression à l'autre (à envoyer au compte après un geste). */
+export function lignesChangees(avant, apres) {
+	const vues = new Map(versLignes(avant).map((l) => [l.clau, JSON.stringify(l)]));
+	return versLignes(apres).filter((l) => vues.get(l.clau) !== JSON.stringify(l));
+}
 
 // --- Le carnet du jour : les phrases du nouveau parcours dans le carnet de révision
 

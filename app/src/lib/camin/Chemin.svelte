@@ -13,7 +13,9 @@
 	import Scena from './Scena.svelte';
 	import { UNITATS, contenuDe, scenaDe } from './escenas.js';
 	import { T } from './textes.js';
-	import { progression, demarrerProgression } from './progression.svelte.js';
+	import { session, authReady } from '#lib/authStore.js';
+	import { NOTA_COMPTE } from '#lib/parcors/textes.js';
+	import { progression, lecture, demarrerProgression } from './progression.svelte.js';
 	import { carteReprise, etatScene, leconsFaites, leconAReprendre, phrasesDuCarnet } from './progression.js';
 
 	onMount(() => {
@@ -113,6 +115,14 @@
 				<a class="ap-lien discret" href="/aprene/acuelh">{tria(T.revoirAccueil)}</a>
 				<a class="ap-lien discret" href="/aprene/archius">{tria(T.ancienParcours)}</a>
 			</nav>
+
+			<!-- sans compte, la progression reste sur l'appareil (lot 2) : le dire, sans insister -->
+			{#if lecture.pret && $authReady && !$session}
+				<p class="ap-petit nota-compte">
+					{tria(NOTA_COMPTE)}
+					<a class="ap-lien" href="/compte?tornar=%2Faprene">Créer un compte ou se connecter</a>
+				</p>
+			{/if}
 		</div>
 	</div>
 </div>
@@ -249,6 +259,15 @@
 	.liens .discret {
 		color: var(--t-tinta-2);
 		font-size: 0.9rem;
+	}
+	.nota-compte {
+		max-width: 34rem;
+		color: var(--t-tinta-2);
+		line-height: 1.5;
+	}
+	.nota-compte .ap-lien {
+		display: inline;
+		padding: 0;
 	}
 
 	/* tablette debout : la reprise reste en grand, en tete (le choix 2B), et les

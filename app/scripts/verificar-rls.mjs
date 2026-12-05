@@ -119,7 +119,11 @@ async function verificarLectura(supabase) {
 		['grop_membres', 'Les membres des groupes sont illisibles'],
 		['senhalaments', 'Les signalements sont illisibles'],
 		['mots_defenduts', 'La liste des mots interdits est illisible'],
-		['bandiments', 'Les suspensions sont illisibles']
+		['bandiments', 'Les suspensions sont illisibles'],
+		// la progression des élèves (carnet de révision, ancien et nouveau parcours)
+		['carnet_cartes', 'Les carnets de révision sont illisibles'],
+		['lesson_progress', 'La progression de l’ancien parcours est illisible'],
+		['camin_progression', 'La progression du nouveau parcours est illisible']
 	]) {
 		const r = await supabase.from(taula).select('*').limit(1);
 		verificar(nom, !!r.error || r.data?.length === 0, r.data?.length ? 'données exposées !' : '');
@@ -167,6 +171,12 @@ async function verificarEscritura(supabase) {
 	// un anonyme ne peut pas lire la table)
 	const idea = await supabase.from('ideas').insert({ tèxte: 'Idée envoyée sans compte' });
 	verificar('ENVOYER une idée sans compte est refusé', !!idea.error);
+
+	// La progression du nouveau parcours (lot 2, 2026-12-05) : rien sans compte
+	const camin = await supabase
+		.from('camin_progression')
+		.insert({ user_id: '00000000-0000-0000-0000-000000000000', clau: 'porte', valor: 'parli' });
+	verificar('ÉCRIRE une progression sans compte est refusé', !!camin.error);
 
 	// Rejoindre un groupe, y écrire ou ouvrir une proposition sans compte : refusé
 	const rejonher = await supabase.rpc('rejonher_grop', { g: 'vila-marselha' });

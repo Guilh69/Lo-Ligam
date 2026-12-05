@@ -9,7 +9,9 @@
 	import { T } from '#lib/camin/textes.js';
 	import { demarrerProgression } from '#lib/camin/progression.svelte.js';
 
-	onMount(demarrerProgression);
+	onMount(() => {
+		demarrerProgression();
+	});
 </script>
 
 <svelte:head>

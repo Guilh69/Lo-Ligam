@@ -1,13 +1,28 @@
-// L'état vivant du nouveau parcours (lot 1, 2026-12-05) : la progression gardée
-// sur l'appareil seulement (clé « lo-ligam-camin », format dans progression.js),
-// lue dans le navigateur, jamais au rendu serveur, et robuste à un JSON abîmé
-// ou à une mémoire du navigateur indisponible (navigation privée) : le parcours
-// marche alors le temps de la page. Elle rejoindra le compte au lot 2.
+// L'état vivant du nouveau parcours : la progression gardée sur l'appareil
+// (clé « lo-ligam-camin », format dans progression.js), lue dans le
+// navigateur, jamais au rendu serveur, et robuste à un JSON abîmé ou à une
+// mémoire du navigateur indisponible (navigation privée) : le parcours marche
+// alors le temps de la page.
+// Lot 2 (2026-12-05) : avec un compte, elle est aussi gardée dans le compte
+// (table camin_progression, supabase/supabase-camin.sql), comme le carnet de
+// révision (lib/carnet/carnet.svelte.js), avec les mêmes règles : à la
+// connexion, l'appareil et le compte se rejoignent (rien ne se perd) ; à la
+// déconnexion, l'appareil repart d'une progression vide (un autre élève peut
+// s'en servir), la sienne reste à l'abri dans le compte ; une progression déjà
+// rattachée à un autre compte ne se mélange pas. Sans réseau, rien ne bloque :
+// le compte rattrape à la visite suivante.
 import { browser } from '$app/env';
-import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons } from './progression.js';
+import { get } from 'svelte/store';
+import { supabase } from '#lib/supabaseClient.js';
+import { session, authReady } from '#lib/authStore.js';
+import { CLE, progressionVide, relire, avecPorte, avecLeconFinie, avecDefi, avecSons, fusionnerProgression, lignesChangees } from './progression.js';
+
+const TABLE = 'camin_progression';
+// au-delà, on décide avec ce que sait l'appareil (le compte rattrapera)
+const ATTENTE_MAX = 4000;
 
 export const progression = $state(progressionVide());
-/** « pret » passe à vrai une fois la mémoire de l'appareil lue (avant, on ne sait pas : ne rien décider). */
+/** « pret » passe à vrai une fois la mémoire de l'appareil lue et, pour un compte, le compte rejoint (ou l'attente passée). */
 export const lecture = $state({ pret: false });
 
 function lire() {
@@ -31,18 +46,95 @@ function remplacer(suite) {
 	progression.sons = suite.sons;
 	progression.lecons = suite.lecons;
 	progression.defis = suite.defis;
+	progression.majs = suite.majs;
+	progression.proprietaire = suite.proprietaire;
 }
 
-/** À appeler par les pages, une fois montées. */
+async function envoyer(lignes, uid) {
+	if (!lignes.length) return true;
+	const { error } = await supabase.from(TABLE).upsert(lignes.map((l) => ({ user_id: uid, ...l })));
+	return !error;
+}
+
+// Rattache la progression au compte connecté, ou la détache à la déconnexion.
+async function synchroniser(s) {
+	const uid = s?.user?.id ?? null;
+	if (!uid) {
+		if (progression.proprietaire) {
+			remplacer(progressionVide());
+			ecrire();
+		}
+		return;
+	}
+	try {
+		const { data, error } = await supabase.from(TABLE).select('clau, valor, maj');
+		if (error) return;
+		// lue après la réponse : une leçon finie pendant l'attente n'est pas perdue
+		const ici = progression.proprietaire && progression.proprietaire !== uid ? progressionVide() : $state.snapshot(progression);
+		const { progression: jointe, aEnvoyer } = fusionnerProgression(ici, data);
+		remplacer({ ...jointe, proprietaire: progression.proprietaire });
+		ecrire();
+		if (await envoyer(aEnvoyer, uid)) {
+			progression.proprietaire = uid;
+			ecrire();
+		}
+	} catch {
+		/* réseau ou table absente : la progression reste sur l'appareil */
+	}
+}
+
+let demarrage = null;
+
+/**
+ * À appeler par les pages, une fois montées (plusieurs appels : un seul
+ * démarrage). Renvoie une promesse tenue quand `lecture.pret` passe à vrai :
+ * la page du chemin l'attend avant d'envoyer une première visite à l'accueil
+ * (sur un nouvel appareil, la progression du compte n'est pas encore là).
+ */
 export function demarrerProgression() {
-	if (!browser) return;
+	if (!browser) return Promise.resolve();
+	if (demarrage) return demarrage;
 	remplacer(lire());
-	lecture.pret = true;
+	demarrage = new Promise((tenir) => {
+		const pret = () => {
+			lecture.pret = true;
+			tenir();
+		};
+		const minuterie = setTimeout(pret, ATTENTE_MAX);
+		// une synchronisation à la fois, dans l'ordre des changements de session
+		let file = Promise.resolve();
+		const suivre = () =>
+			session.subscribe((s) => {
+				file = file.then(() => synchroniser(s));
+				file.then(() => {
+					clearTimeout(minuterie);
+					pret();
+				});
+			});
+		if (get(authReady)) suivre();
+		else {
+			const arreter = authReady.subscribe((ok) => {
+				if (ok) {
+					queueMicrotask(() => arreter());
+					suivre();
+				}
+			});
+		}
+	});
+	return demarrage;
 }
 
+// Un geste de l'élève : noté sur l'appareil, puis envoyé au compte s'il y est rattaché.
 function appliquer(suite) {
+	const avant = $state.snapshot(progression);
 	remplacer(suite);
 	ecrire();
+	const uid = get(session)?.user?.id;
+	if (uid && progression.proprietaire === uid) {
+		envoyer(lignesChangees(avant, suite), uid).catch(() => {
+			/* pas grave : la prochaine synchronisation renverra la ligne */
+		});
+	}
 }
 
 export const choisirPorte = (porte) => appliquer(avecPorte($state.snapshot(progression), porte));
