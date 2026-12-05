@@ -18,7 +18,8 @@
 @keyframes acn-masque{from{transform:translateY(125%)}to{transform:none}}
 @keyframes acn-fond-in{from{opacity:0}to{opacity:1}}
 @keyframes acn-apparait{from{opacity:0}to{opacity:1}}
-@keyframes acn-flux{0%,100%{opacity:.32}6%{opacity:1}20%{opacity:.32}}
+@keyframes acn-trait{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes acn-coula{to{stroke-dashoffset:calc(-1 * var(--pas))}}
 @keyframes acn-alluma{from{transform:scale(.28);opacity:.55}to{transform:scale(1);opacity:1}}
 @keyframes acn-creis{from{transform:scale(0)}to{transform:scale(1)}}
 @keyframes acn-entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -282,8 +283,11 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.fig-reseau .silh{transform-box:fill-box}
 	.fig-reseau .silh path{fill:var(--b3-carte);stroke:var(--b3-carte);stroke-width:1.6px;stroke-linejoin:round}
 	/* les liens : de petits points blancs le long de chaque arc (fabrica-ligams.mjs) ; fixes sans animation */
-	.fig-reseau .ligam circle{fill:var(--b3-trait);opacity:.7}
-	@media (max-width:820px){.fig-reseau .ligam circle{r:4px}}
+	/* les liens (Romain, 2026-12-05 : la forme de l’ancien accueil) : un trait fin, et des pointillés ronds qui y coulent */
+	.fig-reseau :is(.liam,.flux){fill:none;stroke:var(--b3-trait);stroke-linecap:round}
+	.fig-reseau .liam{stroke-width:1.5px;opacity:.4}
+	.fig-reseau .flux{--pas:13px;stroke-width:5.5px;stroke-dasharray:0 var(--pas);opacity:.85}
+	@media (max-width:820px){.fig-reseau .liam{stroke-width:2.2px}.fig-reseau .flux{--pas:17px;stroke-width:5px}}
 	.fig-reseau .vila{fill:var(--b3-vila);stroke:var(--b3-vila-bord);stroke-width:1.7px;transform-box:fill-box;transform-origin:center}
 	@media (max-width:820px){.bloc{grid-template-columns:minmax(0,1fr);min-height:0;gap:2.5rem}.bloc>*{min-width:0}.bloc-fig{width:100%;max-width:20rem;justify-self:start}.bloc-fig.fig-reseau{max-width:100%}.portes{grid-template-columns:1fr}}
 
@@ -450,6 +454,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			.pas{transition:opacity .4s ease,transform .4s var(--doux)}
 			.pas[data-e='a']{transition:opacity .6s ease .1s,transform .6s var(--doux) .1s}
 			.pas-intro[data-e='a']{transition-delay:1.8s}
+			/* vers les mots : la carte s’efface dans un fondu lent (Romain, 2026-12-05), et revient en remontant */
+			.plateau{transition:opacity 1.4s cubic-bezier(.4,0,.2,1)}
+			&.carta-quita .plateau{opacity:0}
 		}
 
 		/* la caméra, ordinateur : vue d'ensemble dans la colonne de droite ; chaque parler cadré au centre-droit, loin du
@@ -481,6 +488,10 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			}
 		}
 
+		/* 03 : les pointillés coulent le long des liens, sans fin ; à l’arrêt hors de l’écran (.joga, posé par la page) */
+		.fig-reseau .flux{animation:acn-coula 1.3s linear var(--o) infinite paused}
+		.fig-reseau.joga .flux{animation-play-state:running}
+
 		/* ——— Les apparitions (première visite) : état de départ, puis .vu les joue ——— */
 		html:not([data-acuelh-visita='revient']) &{
 			:is(.manifeste,.bloc,.crida) h2 .rev{transform:translateY(125%);transition:transform .8s var(--ressort)}
@@ -506,20 +517,25 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			   elle touchait presque les bords et sa croissance ne se voyait pas */
 			@media (max-width:40rem){.bloc{--sx:.84}}
 			/* les dessins 02 et 03 : chaque trait part à son --d (inscrit dans le SVG), après le titre, et va au bout */
-			.bloc:not(.vu) :is(.fig-croix :is(.seg,.arc,.but),.fig-reseau .ligam){opacity:0}
+			.bloc:not(.vu) .fig-croix :is(.seg,.arc,.but){opacity:0}
 			/* 03 : la carte entre en douceur, puis ses villes, puis les liens par vagues (opacité seulement) */
 			.bloc:not(.vu) .fig-reseau .silh{opacity:0;transform:scale(.96)}
 			.bloc.vu .fig-reseau .silh{animation:acn-entra var(--u) var(--doux) calc(var(--t0) + var(--d)) both}
 			.bloc:not(.vu) .fig-croix .pt:not(.off){transform:scale(.28);opacity:.55}
 			.bloc:not(.vu) :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){transform:scale(0)}
-			.bloc.vu .fig-croix :is(.seg,.arc,.but){animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
-			.bloc.vu .fig-reseau .ligam{animation:acn-apparait var(--u) ease-out calc(var(--t0) + var(--d)) both}
-			/* puis le flux : les points s'allument l'un après l'autre, d'une ville à l'autre, lentement ; chaque lien a sa phase
-			   (--o), plusieurs à la fois ; opacité seulement ; à l'arrêt hors de l'écran (.joga, posé par la page) */
-			.fig-reseau .ligam circle{opacity:.32;animation:acn-flux 5.4s linear calc(var(--i) * .11s + var(--o)) infinite;animation-play-state:paused}
-			.fig-reseau.joga .ligam circle{animation-play-state:running}
-			.bloc.vu .fig-croix .pt:not(.off){animation:acn-alluma var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
-			.bloc.vu :is(.fig-croix :is(.hub,.ray,.via),.fig-reseau .vila){animation:acn-creis var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
+			/* 02 : chaque morceau prend deux fois et demie son temps et chevauche les suivants : la croix se remplit d’un
+			   mouvement continu, sans à-coup (Romain, 2026-12-05 : « elle pourrait être plus fluide ») */
+			.bloc.vu .fig-croix :is(.seg,.arc,.but){animation:acn-apparait calc(var(--u) * 2.5) cubic-bezier(.4,0,.2,1) calc(var(--t0) + var(--d)) both}
+			/* le trait se tire d’une ville à l’autre, vague après vague ; puis ses pointillés s’allument et coulent, sans fin, à
+			   l’arrêt hors de l’écran (.joga, posé par la page) ; immobiles en mouvement réduit (version statique) */
+			.fig-reseau .liam{stroke-dasharray:1}
+			.bloc:not(.vu) .fig-reseau .liam{stroke-dashoffset:1}
+			.bloc:not(.vu) .fig-reseau .flux{opacity:0}
+			.bloc.vu .fig-reseau .liam{animation:acn-trait var(--u) cubic-bezier(.4,0,.2,1) calc(var(--t0) + var(--d)) both}
+			.fig-reseau .flux{transition:opacity .8s ease calc(var(--t0) + var(--d) + var(--u))}
+			.bloc.vu .fig-croix .pt:not(.off){animation:acn-alluma calc(var(--u) * 2.5) cubic-bezier(.33,1,.68,1) calc(var(--t0) + var(--d)) both}
+			.bloc.vu .fig-croix :is(.hub,.ray,.via){animation:acn-creis calc(var(--u) * 2.5) cubic-bezier(.33,1,.68,1) calc(var(--t0) + var(--d)) both}
+			.bloc.vu .fig-reseau .vila{animation:acn-creis var(--u) cubic-bezier(.16,1,.3,1) calc(var(--t0) + var(--d)) both}
 			/* les chiffres : le filet se tire, puis le nombre, puis sa phrase et sa source ; pas de décompte */
 			.chiffre::before{transform:scaleX(0);opacity:0;transition:transform .6s var(--doux),opacity .3s ease}
 			.chiffre>*{opacity:0;transform:translateY(2.2rem);transition:opacity .7s ease .15s,transform .7s var(--doux) .15s}

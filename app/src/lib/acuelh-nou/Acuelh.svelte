@@ -409,7 +409,10 @@
 		const regs = [...r.querySelectorAll('.carte-svg .reg')];
 		let etapa = -1;
 		let raf = 0;
-		let fin = 0; // fin du geste en cours (file des apparitions)
+		let fin = 0; // fin de l’apparition en cours (file des apparitions)
+		// fin du geste de la carte en cours : la file ne l’attend que si la carte est encore à l’écran (Romain, 2026-12-05 :
+		// descendu vite, le manifeste restait éteint, sans sa croix, le temps que la carte finisse un geste qu’on ne voyait plus)
+		let finCarta = 0;
 		// Aux étapes des parlers (2 à 7), le parler allumé reste seul au premier plan : relief, rivières et noms des autres
 		// villes s'atténuent (acuelh-nou.css, data-parlar, opacité seulement) ; ses villes restent nettes. Tout revient
 		// à l'étape 8. Posé à l'arrivée de la caméra, jamais en vol : la bascule repeint toute la carte, et en plein
@@ -423,8 +426,7 @@
 		// secousse minimale) qui finit en DURADA_CAM au cadrage de l'étape, à vitesse nulle, sans dépasser ni rebondir.
 		// Quand l'étape change en chemin, une nouvelle trajectoire part de la position, de la vitesse et de l'accélération
 		// du moment : la caméra garde son élan et infléchit sa course au lieu de repartir de zéro. Si elle est déjà en
-		// train de se poser (dernier cinquième du trajet), elle se pose, marque un temps, puis repart : jamais de freinage
-		// presque à l'arrêt suivi d'une relance. Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
+		// train de se poser, elle infléchit aussi sa course, sans pause (caméra continue, 2026-12-05). Le cadrage vient du CSS (on le lit) ; à l'arrêt le style posé ici est
 		// retiré. will-change reste permanent (CSS) : promouvoir la carte à chaque départ coûtait une image de 0,1 s, et
 		// Chrome la retrame nette à l'arrêt (comparée au même cadrage sans transform : même netteté). Le premier plan, le parler et son texte
 		// arrivent quand elle est posée : une seule chose bouge à la fois (le crochet cam.noms, aux trois quarts du
@@ -716,13 +718,13 @@
 				// (la vue d'ensemble, étape 8, n'a pas de texte à elle)
 				if (k >= 1 && pas[k - 1]) pas[k - 1].dataset.e = 'a';
 				regs.forEach((g, i) => g.classList.toggle('on', k === i + 2 || k === 8));
-				fin = Math.max(fin, performance.now() + 800);
+				finCarta = Math.max(finCarta, performance.now() + 800);
 			};
 			// défilement rapide : le parler et son texte tout de suite (la caméra les repose en arrivant)
 			if (tot && r.classList.contains('pret')) cam.arribada?.();
 			vira(dc, !r.classList.contains('pret'), rapida);
 			// le geste finit quand le texte de l'étape est entré ; l'arrivée de la caméra peut le prolonger
-			fin = Math.max(fin, ara + Math.max(rapida ? 0 : DURADA_ETAPA, (dc + (rapida ? duradaRapida : DURADA_CAM) + 0.75) * 1000));
+			finCarta = Math.max(finCarta, ara + Math.max(rapida ? 0 : DURADA_ETAPA, (dc + (rapida ? duradaRapida : DURADA_CAM) + 0.75) * 1000));
 		};
 		const mesura = () => {
 			raf = 0;
@@ -734,6 +736,10 @@
 				while (k > 0 && s < BORNAS[k - 1] - ISTERESI) k--;
 			}
 			if (k !== etapa) posa(k);
+			// la carte s’efface dans un fondu lent quand on descend vers les mots (Romain, 2026-12-05) ; elle revient en remontant
+			const bas = piste.getBoundingClientRect().bottom;
+			if (bas < innerHeight * 0.9) r.classList.add('carta-quita');
+			else if (bas > innerHeight * 0.95) r.classList.remove('carta-quita');
 		};
 		const surDefil = () => {
 			if (!raf) raf = requestAnimationFrame(mesura);
@@ -744,7 +750,7 @@
 			surDefil();
 		};
 		mesura();
-		fin = 0;
+		fin = finCarta = 0;
 		// l'étape de départ est posée sans mouvement ; les transitions ensuite
 		requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('pret')));
 		addEventListener('scroll', surDefil, { passive: true });
@@ -817,8 +823,10 @@
 			if (encors) return;
 			clearTimeout(minuta);
 			const ara = performance.now();
-			if (ara < fin) {
-				minuta = window.setTimeout(seguenta, fin - ara);
+			// la carte encore à l’écran : on attend aussi la fin de son geste ; partie, on ne l’attend plus
+			const f = piste.getBoundingClientRect().bottom > innerHeight * 0.25 ? Math.max(fin, finCarta) : fin;
+			if (ara < f) {
+				minuta = window.setTimeout(seguenta, f - ara);
 				return;
 			}
 			const a = fila.shift();
@@ -840,6 +848,24 @@
 			}, a.d);
 			a.joga(); // en dernier : elle peut s'arrêter tout de suite (copa)
 		};
+		// Descendu vite, rien n’attend ce qu’on ne voit plus (Romain, 2026-12-05) : en attente du geste de la carte, la file
+		// repart dès qu’on la quitte ; une apparition qui joue encore mais n’a plus qu’un bord à l’écran (moins d’un
+		// cinquième de sa hauteur) finit d’un coup, et la suivante part.
+		let rafFila = 0;
+		const surDefilFila = () => {
+			if (rafFila || !fila.length) return;
+			rafFila = requestAnimationFrame(() => {
+				rafFila = 0;
+				if (!fila.length) return;
+				if (!encors) return seguenta();
+				const b = encors.el.getBoundingClientRect();
+				if (Math.min(b.bottom, innerHeight) - Math.max(b.top, 0) < innerHeight * 0.2) {
+					encors.net();
+					copa(encors);
+				}
+			});
+		};
+		addEventListener('scroll', surDefilFila, { passive: true });
 		/** une apparition arrêtée avant sa fin (sortie de l'écran) libère la file @param {Aparicion} a */
 		const copa = (a) => {
 			if (encors !== a) return;
@@ -927,6 +953,8 @@
 			removeEventListener('resize', surTalha);
 			haut?.removeEventListener('focusin', surFocus);
 			removeEventListener('scroll', surDefilAmont);
+			removeEventListener('scroll', surDefilFila);
+			cancelAnimationFrame(rafFila);
 			r.removeEventListener('transitionend', surCreis);
 			cancelAnimationFrame(rafAmont);
 			clearTimeout(minutaAmont);

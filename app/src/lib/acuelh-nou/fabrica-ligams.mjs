@@ -1,10 +1,9 @@
-// Les liens de la carte 03 « Amassa » (Romain, 2026-12-05 : liens refaits avec soin) : chaque lien joint deux vraies
-// villes voisines ; un arbre (aucun double chemin), aucun croisement, au plus trois liens par ville ; même courbure
-// pour tous les arcs (flèche = 14 % de la corde, côté choisi pour s'écarter du bord) ; chaque lien s'arrête au bord
-// de son point ; rien ne colle au bord de la silhouette (contrôlé ici, le script s'arrête sinon) : Marselha et Niça,
-// sur la côte même, cèdent la place à Ais de Provença et à Grassa.
-// Le lien n'est plus un trait : de petits points blancs posés le long de l'arc, qui s'allument à tour de rôle
-// (opacité seulement, voir .flux dans acuelh-nou.css).
+// Les liens de la carte 03 « Amassa ». Refait le 2026-12-05 à la demande de Romain : « reprendre la forme de l’ancien »,
+// des pointillés qui circulent entre les villes, des liens qui se croisent, une vraie densité de connexion, et des villes
+// au milieu, pas seulement sur les bords. Chaque ville est reliée à ses deux plus proches voisines, et quelques grandes
+// lignes traversent tout le pays, comme des lignes aériennes ; tous les arcs ont la même courbure (flèche = 14 % de la
+// corde), du côté qui reste dans la silhouette ; chaque lien s’arrête au bord de ses deux points. Le dessin : un trait
+// fin qui se tire d’une ville à l’autre, puis des pointillés ronds qui y coulent (.liam et .flux dans acuelh-nou.css).
 // Usage, depuis app/ : node src/lib/acuelh-nou/fabrica-ligams.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -15,29 +14,17 @@ const LUOCS = JSON.parse(estelas.match(/export const LUOCS = (\[.*?\]);/s)[1]);
 // la projection de carta.svg (fabrica-limits.mjs)
 const proj = (lon, lat) => [(lon - -1.607) * 108.2368, (46.549 - lat) * 151.9087];
 
-const VILAS = ['Tolosa', 'Pau', 'Bordèu', 'Limòtges', 'Clarmont-Ferrand', 'Carcassona', 'Montpelhièr', 'Ais de Provença', 'Grassa', 'Valença'];
-// [ville, ville, vague] : la vague donne le départ (les liens partent de Tolosa, de proche en proche)
-const LIGAMS = [
-	['Tolosa', 'Pau', 0],
-	['Tolosa', 'Bordèu', 0],
-	['Tolosa', 'Carcassona', 0],
-	['Bordèu', 'Limòtges', 1],
-	['Carcassona', 'Montpelhièr', 1],
-	['Limòtges', 'Clarmont-Ferrand', 2],
-	['Montpelhièr', 'Ais de Provença', 2],
-	['Clarmont-Ferrand', 'Valença', 3],
-	['Ais de Provença', 'Grassa', 3]
-];
-const R_VILA = 9, BORD_VILA = 1.7, ECART = 5; // le lien s'arrête à 5 unités du bord du point
-const FLECHA = 0.14, PAS = 15, MARGE_BORD = 9;
-
-const P = Object.fromEntries(
-	VILAS.map((n) => {
-		const l = LUOCS.find((q) => q[2] === n);
-		if (!l) throw new Error('lieu absent : ' + n);
-		return [n, proj(l[0], l[1])];
-	})
-);
+// les villes, par ordre d’importance : une ville trop près d’une autre déjà prise (moins de ECART_VILAS) ou du bord de
+// la silhouette est laissée de côté (dit à l’écran) ; celles du milieu (Rodés, Milhau, Albi, Lo Puèi…) gardent leur place
+const CANDIDATAS = ['Tolosa', 'Bordèu', 'Montpelhièr', 'Clarmont-Ferrand', 'Limòtges', 'Pau', 'Ais de Provença', 'Rodés', 'Agen', 'Carcassona', 'Nimes', 'Valença', 'Lo Puèi de Velai', 'Milhau', 'Albi', 'Gap', 'Grassa', 'Brageirac', 'Mende', 'Tula'];
+const ECART_VILAS = 95;
+// quelques grandes lignes qui traversent le pays et croisent les autres (en plus de la plus proche voisine)
+const LONGAS = [['Bordèu', 'Clarmont-Ferrand'], ['Tolosa', 'Montpelhièr'], ['Limòtges', 'Rodés'], ['Pau', 'Carcassona'], ['Rodés', 'Nimes'], ['Clarmont-Ferrand', 'Valença'], ['Montpelhièr', 'Ais de Provença']];
+const VOISINAS_MAX = 3;
+const ANGLE_MIN = Math.PI / 5; // deux liens d’une même ville s’écartent d’au moins 36° : pas de liens en double
+const R_VILA = 8, BORD_VILA = 1.7, ECART = 5; // le lien s’arrête à 5 unités du bord du point
+const FLECHA = 0.14, MARGE_BORD = 6;
+const ORIGINA = 'Tolosa'; // les liens partent d’ici, de proche en proche
 
 // le bord de la silhouette, en segments
 const silh = svg.match(/<g class="silh"[^>]*>([\s\S]*?)<\/g>/)[1];
@@ -75,75 +62,98 @@ function arc(a, b, sens) {
 	let a1 = Math.atan2(by - cy, bx - cx), da = a1 - a0;
 	while (da > Math.PI) da -= 2 * Math.PI;
 	while (da < -Math.PI) da += 2 * Math.PI;
-	return { long: Math.abs(da) * R, pt: (t) => [cx + R * Math.cos(a0 + da * t), cy + R * Math.sin(a0 + da * t)] };
+	return { R, sweep: da > 0 ? 1 : 0, long: Math.abs(da) * R, pt: (t) => [cx + R * Math.cos(a0 + da * t), cy + R * Math.sin(a0 + da * t)] };
 }
 const coupe = (s1, s2) => {
 	const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
 	return o(s1[0], s1[1], s2[0]) * o(s1[0], s1[1], s2[1]) < 0 && o(s2[0], s2[1], s1[0]) * o(s2[0], s2[1], s1[1]) < 0;
 };
 
-const deg = {};
+const r1 = (v) => Math.round(v * 10) / 10;
+// les villes retenues
+const P = {};
+for (const n of CANDIDATAS) {
+	const l = LUOCS.find((q) => q[2] === n);
+	if (!l) throw new Error('lieu absent : ' + n);
+	const p = proj(l[0], l[1]);
+	const m = distBord(p);
+	const proche = Object.entries(P).find(([, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]) < ECART_VILAS);
+	if (!dins(p) || m < R_VILA + 4) console.log(`${n} laissée de côté (trop près du bord : ${m.toFixed(1)})`);
+	else if (proche) console.log(`${n} laissée de côté (trop près de ${proche[0]})`);
+	else P[n] = p;
+}
+const VILAS = Object.keys(P);
+const dist = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
+// les paires
+const cle = (a, b) => [a, b].sort().join('|');
+const paires = new Map();
+const voisinas = (a) => VILAS.filter((b) => b !== a).sort((b, c) => dist(a, b) - dist(a, c));
+const dir = (a, b) => Math.atan2(P[b][1] - P[a][1], P[b][0] - P[a][0]);
+const ecartA = (u, v) => Math.abs(((u - v + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+const serra = (a, b) => [...paires.values()].some(([x, y]) => { const o = x === a ? y : y === a ? x : null; return o && o !== b && ecartA(dir(a, o), dir(a, b)) < ANGLE_MIN; });
+const degre = (a) => [...paires.values()].filter((p) => p.includes(a)).length;
+// d’abord les grandes lignes ; puis, du plus court au plus long, les voisines : trois liens au plus par ville, jamais
+// plus de deux fois la distance à sa plus proche voisine, jamais presque dans la direction d’un lien déjà là
+for (const [a, b] of LONGAS) if (P[a] && P[b]) paires.set(cle(a, b), [a, b]);
+const proche = Object.fromEntries(VILAS.map((a) => [a, dist(a, voisinas(a)[0])]));
+const toutes = VILAS.flatMap((a, i) => VILAS.slice(i + 1).map((b) => [a, b])).sort((p, q) => dist(...p) - dist(...q));
+for (const [a, b] of toutes)
+	if (!paires.has(cle(a, b)) && degre(a) < VOISINAS_MAX && degre(b) < VOISINAS_MAX && dist(a, b) < 2.4 * Math.min(proche[a], proche[b]) && !serra(a, b) && !serra(b, a))
+		paires.set(cle(a, b), [a, b]);
+// tout se tient : tant que des villes restent à part, le lien le plus court qui les rattache
+const groupe = (a) => { const vu = new Set([a]); for (let f = [a]; f.length; ) { const x = f.shift(); for (const [u, v] of paires.values()) for (const [p, q] of [[u, v], [v, u]]) if (p === x && !vu.has(q)) (vu.add(q), f.push(q)); } return vu; };
+for (let g = groupe(ORIGINA); g.size < VILAS.length; g = groupe(ORIGINA)) {
+	let best = null;
+	for (const a of g) for (const b of VILAS) if (!g.has(b) && (!best || dist(a, b) < dist(...best))) best = [a, b];
+	paires.set(cle(...best), best);
+}
+// la vague de chaque ville : sa distance (en liens) depuis l'origine
+const vaga = { [ORIGINA]: 0 };
+for (let file = [ORIGINA]; file.length; ) {
+	const a = file.shift();
+	for (const [x, y] of paires.values())
+		for (const [u, v] of [[x, y], [y, x]]) if (u === a && vaga[v] === undefined) ((vaga[v] = vaga[a] + 1), file.push(v));
+}
+for (const n of VILAS) if (vaga[n] === undefined) throw new Error(n + ' : sans lien vers ' + ORIGINA);
+// chaque lien, orienté de la ville la plus proche de l'origine vers l'autre (les pointillés coulent dans ce sens) ;
+// la courbure du côté qui reste le mieux dans la silhouette
 const traces = [];
-const croise = (A, B) => A.some((p, a) => a < A.length - 1 && B.some((q, b) => b < B.length - 1 && coupe([p, A[a + 1]], [q, B[b + 1]])));
-// la direction d'un lien au départ d'une ville (deux liens d'une même ville restent à 30° au moins : pas de faisceau)
-const depart = (points, deb) => { const [p, q] = deb ? [points[0], points[1]] : [points.at(-1), points.at(-2)]; return Math.atan2(q[1] - p[1], q[0] - p[0]); };
-const ecartAng = (u, v) => Math.abs(((u - v + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-// les deux côtés possibles de la courbure de chaque lien
-const cotes = LIGAMS.map(([na, nb, vaga]) => {
-	deg[na] = (deg[na] || 0) + 1;
-	deg[nb] = (deg[nb] || 0) + 1;
-	return [1, -1].map((s) => {
+for (const [x, y] of paires.values()) {
+	const [na, nb] = vaga[x] < vaga[y] || (vaga[x] === vaga[y] && dist(ORIGINA, x) <= dist(ORIGINA, y)) ? [x, y] : [y, x];
+	const opt = [1, -1].map((s) => {
 		const g = arc(P[na], P[nb], s);
 		const t0 = (R_VILA + BORD_VILA / 2 + ECART) / g.long;
-		const n = Math.max(3, Math.round((g.long * (1 - 2 * t0)) / PAS));
-		const points = Array.from({ length: n + 1 }, (_, i) => g.pt(t0 + ((1 - 2 * t0) * i) / n));
 		const fin = Array.from({ length: 41 }, (_, i) => g.pt(t0 + ((1 - 2 * t0) * i) / 40));
-		return { na, nb, vaga, points, fin, marge: Math.min(...fin.map(distBord)), da: depart(fin, true), db: depart(fin, false) };
+		return { g, t0, marge: Math.min(...fin.map((p) => (dins(p) ? distBord(p) : -distBord(p)))) };
 	});
-});
-// parmi toutes les combinaisons de côtés : aucune ne croise, ne fait faisceau ni ne frôle le bord ; la plus éloignée du bord
-let meilleure = null;
-for (let m = 0; m < 1 << cotes.length; m++) {
-	const t = cotes.map((c, i) => c[(m >> i) & 1]);
-	const marge = Math.min(...t.map((x) => x.marge));
-	if (marge < MARGE_BORD || (meilleure && marge <= meilleure.marge)) continue;
-	let ok = true;
-	for (let i = 0; ok && i < t.length; i++)
-		for (let j = i + 1; ok && j < t.length; j++) {
-			const [a, b] = [t[i], t[j]];
-			for (const [va, da] of [[a.na, a.da], [a.nb, a.db]])
-				for (const [vb, db] of [[b.na, b.da], [b.nb, b.db]]) if (va === vb && ecartAng(da, db) < Math.PI / 6) ok = false;
-			if (ok && croise(a.fin, b.fin)) ok = false;
-		}
-	if (ok) meilleure = { t, marge };
+	const o = opt[0].marge >= opt[1].marge ? opt[0] : opt[1];
+	if (o.marge < MARGE_BORD) {
+		console.log(`${na}–${nb} laissé de côté (sort de la silhouette)`);
+		continue;
+	}
+	const [a, b] = [o.g.pt(o.t0), o.g.pt(1 - o.t0)];
+	const d = `M${r1(a[0])} ${r1(a[1])}A${r1(o.g.R)} ${r1(o.g.R)} 0 0 ${o.g.sweep} ${r1(b[0])} ${r1(b[1])}`;
+	traces.push({ na, nb, v: vaga[na], d, long: o.g.long * (1 - 2 * o.t0) });
 }
-if (!meilleure) throw new Error('aucune combinaison sans croisement, faisceau ni bord');
-traces.push(...meilleure.t);
-for (const n of VILAS) {
-	if ((deg[n] || 0) > 3) throw new Error(n + ' : plus de trois liens');
-	if (!deg[n]) throw new Error(n + ' : sans lien');
-	const m = distBord(P[n]);
-	if (m < R_VILA + 4) throw new Error(`${n} trop près du bord (${m.toFixed(1)})`);
-}
-if (LIGAMS.length !== VILAS.length - 1) throw new Error('pas un arbre');
+traces.sort((p, q) => p.v - q.v || p.long - q.long);
+let croisements = 0;
+const pts = (t) => {
+	const [, ax, ay, , , , bx, by] = t.d.match(/M([\d.-]+) ([\d.-]+)A([\d.-]+) ([\d.-]+) 0 0 (\d) ([\d.-]+) ([\d.-]+)/) || [];
+	return [[+ax, +ay], [+bx, +by]];
+};
+for (let i = 0; i < traces.length; i++) for (let j = i + 1; j < traces.length; j++) if (coupe(pts(traces[i]), pts(traces[j]))) croisements++;
 
-const r1 = (v) => Math.round(v * 10) / 10;
-const VAGAS = [1.35, 2.0, 2.65, 3.3];
+// la vague donne le départ : le trait se tire (0,9 s), puis ses pointillés s'allument et coulent ; chaque lien a sa phase
 const ligams =
 	'<g class="ligams">' +
 	traces
-		.map(({ vaga, points }, k) => {
-			// chaque lien a sa phase : plusieurs liens s'allument en même temps, pas tous ensemble
-			const o = ((k * 1.7) % 5).toFixed(2);
-			const pts = points.map(([x, y], i) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="3" style="--i:${i}"/>`).join('');
-			return `<g class="ligam" style="--d:${VAGAS[vaga].toFixed(2)}s;--u:0.5s;--o:${o}s">${pts}</g>`;
+		.map(({ v, d }, k) => {
+			const dep = (1.2 + v * 0.45 + (k % 3) * 0.08).toFixed(2);
+			return `<g class="ligam" style="--d:${dep}s;--u:.9s;--o:${(-((k * 0.37) % 1.4)).toFixed(2)}s"><path class="liam" d="${d}" pathLength="1"/><path class="flux" d="${d}"/></g>`;
 		})
 		.join('') +
 	'</g>';
-const vilas = VILAS.map(
-	(n, i) => `<circle class="vila" style="--d:${(0.7 + 0.06 * i).toFixed(2)}s;--u:.3s" cx="${r1(P[n][0])}" cy="${r1(P[n][1])}" r="${R_VILA}"/>`
-).join('');
+const vilas = VILAS.map((n) => `<circle class="vila" style="--d:${(0.7 + 0.12 * vaga[n]).toFixed(2)}s;--u:.35s" cx="${r1(P[n][0])}" cy="${r1(P[n][1])}" r="${R_VILA}"/>`).join('');
 svg = svg.replace(/<g class="ligams">[\s\S]*<\/svg>/, ligams + vilas + '</svg>');
 writeFileSync(fichier, svg);
-for (const t of traces) console.log(`${t.na}–${t.nb} : ${t.points.length} points, marge au bord ${t.marge.toFixed(1)}`);
-console.log('fig-amassa.svg :', (Buffer.byteLength(svg) / 1024).toFixed(1), 'Ko');
+console.log(`${VILAS.length} villes, ${traces.length} liens, ${croisements} croisements (cordes) ; fig-amassa.svg : ${(Buffer.byteLength(svg) / 1024).toFixed(1)} Ko`);
