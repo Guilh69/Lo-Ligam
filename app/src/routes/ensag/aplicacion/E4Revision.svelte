@@ -8,14 +8,34 @@
 	import { colorUnitat } from '#lib/parcors/colors.js';
 	import SonFals from './SonFals.svelte';
 	import { VISTAS } from './donadas.js';
+	import { mesurar } from './mesura.js';
 
 	let { version = 'A', etat = $bindable(0) } = $props();
+	// largeur de l ecran : a 840 et plus, la phrase ouverte s affiche a droite
+	let larg = $state(0);
+	const etendut = $derived(larg >= 840);
 
 	const frasa = VISTAS[4];
 	let jutjat = $state(null);
 	let dobèrta = $state(null);
 	let jutjats = $state({});
+	const vistaOberta = $derived(VISTAS.find((v) => v.id === dobèrta));
 </script>
+
+{#snippet detalh(v, gran)}
+	{#if gran}
+		<p class="ap-oc d-oc" lang="oc">{v.oc}</p>
+	{/if}
+	<p class="ap-glosa">{v.fr}</p>
+	{#if gran}
+		<div class="d-escota"><SonFals gran label="Écouter {v.oc}" /></div>
+		<p class="ap-petit">Vue {v.vista}, unité {v.u}.</p>
+	{/if}
+	<div class="dos">
+		<button type="button" class="pc pc-2 pc-chip" onclick={() => ((jutjats[v.id] = 'tornar'), (dobèrta = null))}>À revoir bientôt</button>
+		<button type="button" class="pc pc-2 pc-chip" onclick={() => ((jutjats[v.id] = 'bon'), (dobèrta = null))}>Je l’avais</button>
+	</div>
+{/snippet}
 
 {#if version === 'A'}
 	<div class="ap-ecran" style:--ap-color={colorUnitat(frasa.u)}>
@@ -60,7 +80,7 @@
 		</div>
 	</div>
 {:else}
-	<div class="ap-ecran">
+	<div class="ap-ecran b-racina" use:mesurar={(w) => (larg = w)}>
 		<div class="ap-naut">
 			<button type="button" class="ap-nu" aria-label="Fermer la révision"><Icona nom="fermer" size="1.4rem" /></button>
 		</div>
@@ -80,14 +100,8 @@
 							</button>
 							<SonFals label="Écouter {v.oc}" />
 						</div>
-						{#if dobèrta === v.id}
-							<div class="obrit">
-								<p class="ap-glosa">({v.fr})</p>
-								<div class="dos">
-									<button type="button" class="pc pc-2 pc-chip" onclick={() => ((jutjats[v.id] = 'tornar'), (dobèrta = null))}>À revoir bientôt</button>
-									<button type="button" class="pc pc-2 pc-chip" onclick={() => ((jutjats[v.id] = 'bon'), (dobèrta = null))}>Je l’avais</button>
-								</div>
-							</div>
+						{#if dobèrta === v.id && !etendut}
+							<div class="obrit">{@render detalh(v, false)}</div>
 						{/if}
 					</li>
 				{/each}
@@ -96,6 +110,15 @@
 		<div class="ap-pe">
 			<button type="button" class="pc">Les revoir dans l’ordre</button>
 		</div>
+		{#if etendut}
+			<div class="volet" aria-live="polite">
+				{#if vistaOberta}
+					<div class="d-contengut" style:--ap-color={colorUnitat(vistaOberta.u)}>{@render detalh(vistaOberta, true)}</div>
+				{:else}
+					<p class="vuege">Touche une phrase : elle s’ouvre ici.</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 {/if}
 
@@ -210,5 +233,70 @@
 		flex-direction: column;
 		gap: 0.6rem;
 		padding: 0 0 0.8rem 1.3rem;
+	}
+
+	/* tablette debout : la liste dans la colonne centrale, titre plus grand */
+	@container ecran (min-width: 600px) {
+		.b-titol {
+			font-size: 3.2rem;
+		}
+		.linha {
+			padding: 0.7rem 0;
+		}
+		.l-text {
+			font-size: 1.25rem;
+		}
+		.l-text .ap-petit {
+			font-size: 1rem;
+		}
+	}
+	/* ordinateur : liste-detail. A gauche le carnet du jour, a droite la phrase
+	   ouverte en grand, avec l ecoute et les deux reponses */
+	@container ecran (min-width: 840px) {
+		.b-racina {
+			display: grid;
+			grid-template-columns: minmax(24rem, 30rem) minmax(0, 1fr);
+			grid-template-rows: auto minmax(0, 1fr) auto;
+		}
+		.b-racina > .ap-naut,
+		.b-racina > .ap-corps,
+		.b-racina > .ap-pe {
+			grid-column: 1;
+		}
+		.volet {
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			grid-column: 2;
+			grid-row: 1 / -1;
+			padding: 2rem max(2rem, calc((100% - 28rem) / 2));
+			border-left: 1px solid var(--t-linha);
+		}
+		.d-contengut {
+			display: flex;
+			flex-direction: column;
+			gap: 1.1rem;
+		}
+		.d-oc {
+			font-size: 3.2rem;
+			line-height: 1.1;
+		}
+		.d-contengut .ap-glosa {
+			font-size: 1.25rem;
+		}
+		.vuege {
+			align-self: center;
+			max-width: 20rem;
+			color: var(--t-tinta-2);
+			text-align: center;
+		}
+		.dobèrta .marca {
+			height: 1.4rem;
+		}
+		.dobèrta .ap-oc {
+			text-decoration: underline;
+			text-decoration-thickness: 1px;
+			text-underline-offset: 0.2em;
+		}
 	}
 </style>

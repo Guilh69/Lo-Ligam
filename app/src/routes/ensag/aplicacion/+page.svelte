@@ -18,7 +18,10 @@
 	import './aplicacion.css';
 
 	// les étapes montrées de chaque version (la réglette au-dessus du téléphone)
-	let etats = $state({ '1A': 0, '1B': 0, '3A': 0, '3B': 0, '4A': 0, '5A': 0, '5B': 0, '6A': 0, '6B': 0 });
+	let etats = $state({
+		'1A': 0, '1B': 0, '3A': 0, '3B': 0, '4A': 0, '5A': 0, '5B': 0, '6A': 0, '6B': 0,
+		'1B_t': 0, '1B_o': 0, '3B_t': 0, '3B_o': 0, '5B_t': 0, '5B_o': 0, '6B_t': 0, '6B_o': 0
+	});
 	const ACUELH = ['Question', 'Je parle déjà', 'Famille', 'Arrivée', 'Autre pays', 'Curieux'];
 	const LEIÇON = ['Écouter', 'Répéter', 'Lire', 'Jeu', 'Carte : dicton', 'Carte : lecture', 'Carte : ailleurs'];
 
@@ -50,7 +53,7 @@
 		<header class="cap">
 			<h1>L’appli de leçons</h1>
 			<p class="frasa">
-				Six écrans, deux versions chacun. <b>Romain a choisi le 5 décembre</b> : la version marquée « Retenue » de chaque écran, avec deux réglages (le bilan avant le défi ; pas de source pour le vocabulaire de base).
+				Six écrans, deux versions chacun. <b>Romain a choisi le 5 décembre</b> : la version marquée « Retenue » de chaque écran, avec deux réglages (le bilan avant le défi ; pas de source pour le vocabulaire de base). Les six écrans retenus existent aussi sur tablette et sur ordinateur, et la tablette couchée se comporte comme l’ordinateur.
 			</p>
 			<p class="frasa petita">
 				Les boutons au-dessus d’un téléphone montrent ses étapes ; tout ce qui est dans l’écran se touche, mais rien n’est branché (pas de son, pas de compte).
@@ -72,6 +75,14 @@
 					<E1Acuelh version="B" bind:etat={etats['1B']} />
 				</Telefon>
 			</div>
+			<div class="sota">
+				<Telefon code="1B" format="tauleta" titol="Les tuiles" etats={ACUELH} bind:etat={etats['1B_t']} linha="Les tuiles gagnent en taille, dans une colonne centrée ; l’accueil choisi s’ouvre toujours par-dessus.">
+					<E1Acuelh version="B" bind:etat={etats['1B_t']} />
+				</Telefon>
+				<Telefon code="1B" format="ordenador" titol="Les tuiles" etats={ACUELH} bind:etat={etats['1B_o']} linha="La question et les tuiles à gauche ; l’accueil de la tuile touchée s’ouvre à droite, sans quitter la liste.">
+					<E1Acuelh version="B" bind:etat={etats['1B_o']} />
+				</Telefon>
+			</div>
 		</section>
 
 		<section aria-labelledby="e2">
@@ -81,6 +92,14 @@
 					<E2Camin version="A" />
 				</Telefon>
 				<Telefon code="2B" retenu titol="La grille" linha="« Tu en étais là » en grand, à la couleur de l’unité ; les douze scènes tiennent en une grille qu’on touche.">
+					<E2Camin version="B" />
+				</Telefon>
+			</div>
+			<div class="sota">
+				<Telefon code="2B" format="tauleta" titol="La grille" linha="« Tu en étais là » reste en grand, en tête ; les douze scènes gardent leur grille de quatre, en plus grand.">
+					<E2Camin version="B" />
+				</Telefon>
+				<Telefon code="2B" format="ordenador" titol="La grille" linha="La reprise occupe toute la colonne de gauche ; les douze scènes forment une grande grille de quatre par trois.">
 					<E2Camin version="B" />
 				</Telefon>
 			</div>
@@ -96,6 +115,14 @@
 					<E3Leicon version="B" bind:etat={etats['3B']} />
 				</Telefon>
 			</div>
+			<div class="sota">
+				<Telefon code="3B" format="tauleta" titol="Tête en couleur" etats={LEIÇON} bind:etat={etats['3B_t']} linha="Tête en couleur de bord à bord, exercice au centre ; la carte monte du bas, à la largeur de la colonne.">
+					<E3Leicon version="B" bind:etat={etats['3B_t']} />
+				</Telefon>
+				<Telefon code="3B" format="ordenador" titol="Tête en couleur" etats={LEIÇON} bind:etat={etats['3B_o']} linha="La carte s’ouvre en feuille sur le côté droit, sous un voile ; la touche Échap la referme.">
+					<E3Leicon version="B" bind:etat={etats['3B_o']} />
+				</Telefon>
+			</div>
 		</section>
 
 		<section aria-labelledby="e4">
@@ -105,6 +132,14 @@
 					<E4Revision version="A" bind:etat={etats['4A']} />
 				</Telefon>
 				<Telefon code="4B" retenu titol="Le carnet du jour" linha="Les six phrases du jour en liste ; on les prend dans l’ordre qu’on veut, chacune dit quand elle reviendra.">
+					<E4Revision version="B" />
+				</Telefon>
+			</div>
+			<div class="sota">
+				<Telefon code="4B" format="tauleta" titol="Le carnet du jour" linha="La liste du jour se range dans une colonne centrée, plus aérée.">
+					<E4Revision version="B" />
+				</Telefon>
+				<Telefon code="4B" format="ordenador" titol="Le carnet du jour" linha="La liste à gauche ; la phrase ouverte s’affiche en grand à droite, avec l’écoute et les deux réponses.">
 					<E4Revision version="B" />
 				</Telefon>
 			</div>
@@ -120,6 +155,14 @@
 					<E5Bilanc version="B" bind:etat={etats['5B']} />
 				</Telefon>
 			</div>
+			<div class="sota">
+				<Telefon code="5B" format="tauleta" titol="L’échelle d’audace" etats={['Le bilan', 'Le défi', 'Défi passé']} bind:etat={etats['5B_t']} linha="Même aplat de bord à bord, texte dans une colonne plus étroite et titre plus grand ; le bilan d’abord, puis le défi.">
+					<E5Bilanc version="B" bind:etat={etats['5B_t']} />
+				</Telefon>
+				<Telefon code="5B" format="ordenador" titol="L’échelle d’audace" etats={['Le bilan', 'Le défi', 'Défi passé']} bind:etat={etats['5B_o']} linha="Le bilan « Tu sais dire maintenant » passe sur deux colonnes, et la carte du défi grandit.">
+					<E5Bilanc version="B" bind:etat={etats['5B_o']} />
+				</Telefon>
+			</div>
 		</section>
 
 		<section aria-labelledby="e6">
@@ -130,6 +173,14 @@
 				</Telefon>
 				<Telefon code="6B" retenu titol="Appels de note" etats={['Explication', 'Source', 'Signaler']} bind:etat={etats['6B']} linha="Un chiffre seulement après ce qui n’est pas de base ; sa source monte du bas, et le signalement vise cette phrase-là.">
 					<E6Font version="B" bind:etat={etats['6B']} />
+				</Telefon>
+			</div>
+			<div class="sota">
+				<Telefon code="6B" format="tauleta" titol="Appels de note" etats={['Explication', 'Source', 'Signaler']} bind:etat={etats['6B_t']} linha="Le texte en colonne centrée ; la source monte toujours dans une feuille, à la largeur de la colonne.">
+					<E6Font version="B" bind:etat={etats['6B_t']} />
+				</Telefon>
+				<Telefon code="6B" format="ordenador" titol="Appels de note" etats={['Explication', 'Source', 'Signaler']} bind:etat={etats['6B_o']} linha="Les notes passent dans la marge, comme dans un livre : la source reste à côté de sa phrase, et le signalement s’ouvre sous la note.">
+					<E6Font version="B" bind:etat={etats['6B_o']} />
 				</Telefon>
 			</div>
 		</section>
@@ -193,6 +244,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 3rem 2.5rem;
+	}
+	/* tablette et ordinateur, sous les deux telephones */
+	.sota {
+		display: flex;
+		flex-direction: column;
+		gap: 3.5rem;
+		margin-top: 3.5rem;
 	}
 
 	.reglete {

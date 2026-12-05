@@ -7,8 +7,12 @@
 	import { colorUnitat, tintaPer } from '#lib/parcors/colors.js';
 	import SonFals from './SonFals.svelte';
 	import { PÒRTAS } from './donadas.js';
+	import { mesurar } from './mesura.js';
 
 	let { version = 'A', etat = $bindable(0) } = $props();
+	// largeur de l ecran : a 840 et plus, liste a gauche et accueil a droite
+	let larg = $state(0);
+	const etendut = $derived(larg >= 840);
 
 	const pòrta = $derived(etat > 0 ? PÒRTAS[etat - 1] : null);
 	// les couleurs des tuiles : celles des unités, sans la brique (gardée pour les boutons)
@@ -53,14 +57,21 @@
 		{/if}
 	</div>
 {:else}
-	<div class="ap-ecran">
-		<div class="ap-corps b-question" inert={!!pòrta}>
+	<div class="ap-ecran b-racina" use:mesurar={(w) => (larg = w)}>
+		<div class="ap-corps b-question" inert={!!pòrta && !etendut}>
 			<h2 class="ap-titol">Qu’est-ce qui t’amène à l’occitan ?</h2>
 			<ul class="teulas">
 				{#each PÒRTAS as p, i (p.id)}
 					{@const c = colorDe(i)}
 					<li class={{ larg: i === 4 }}>
-						<button type="button" class="ap-tuile" style:--ap-color={c} style:--ap-tinta={tintaPer(c)} onclick={() => (etat = i + 1)}>
+						<button
+							type="button"
+							class="ap-tuile"
+							style:--ap-color={c}
+							style:--ap-tinta={tintaPer(c)}
+							aria-pressed={etendut ? etat === i + 1 : undefined}
+							onclick={() => (etat = i + 1)}
+						>
 							<span class="ap-gros num">{String(i + 1).padStart(2, '0')}</span>
 							<span class="nom">{p.fr}</span>
 						</button>
@@ -92,6 +103,8 @@
 					</div>
 				</div>
 			{/key}
+		{:else if etendut}
+			<p class="vuege">Touche une tuile : son accueil s’ouvre ici.</p>
 		{/if}
 	</div>
 {/if}
@@ -187,6 +200,88 @@
 	}
 	.num-gran {
 		font-size: 3.4rem;
+	}
+
+	/* tablette debout : tuiles plus grandes, dans une colonne de 40 rem */
+	@container ecran (min-width: 600px) {
+		.b-question {
+			justify-content: safe center;
+			gap: 1.6rem;
+			padding: 2.5rem max(1.5rem, calc((100% - 40rem) / 2)) 2rem;
+		}
+		.b-question .ap-titol {
+			font-size: 2rem;
+		}
+		.teulas {
+			gap: 0.8rem;
+		}
+		.ap-tuile {
+			min-height: 11rem;
+			padding: 1.2rem;
+		}
+		.larg .ap-tuile {
+			min-height: 8rem;
+		}
+		.num {
+			font-size: 2.6rem;
+		}
+		.nom {
+			font-size: 1.15rem;
+		}
+		.num-gran {
+			font-size: 4.4rem;
+		}
+		.texte {
+			font-size: 1.2rem;
+		}
+	}
+	/* ordinateur : liste-detail. A gauche la question et les tuiles, a droite
+	   l accueil de la tuile choisie, qui ne recouvre plus la liste */
+	@container ecran (min-width: 840px) {
+		.b-racina {
+			display: grid;
+			grid-template-columns: minmax(24rem, 38rem) minmax(0, 1fr);
+			grid-template-rows: minmax(0, 1fr);
+		}
+		.b-question {
+			grid-column: 1;
+			padding-inline: 2rem;
+			border-right: 1px solid var(--t-linha);
+		}
+		.creis,
+		.vuege {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.creis {
+			position: static;
+			transform-origin: 0 0;
+			animation: arriba 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		}
+		.creis .ap-naut {
+			display: none;
+		}
+		.creis .ap-corps {
+			justify-content: center;
+		}
+		.vuege {
+			align-self: center;
+			justify-self: center;
+			max-width: 20rem;
+			color: var(--t-tinta-2);
+			font-size: 1.15rem;
+			text-align: center;
+		}
+		.ap-tuile[aria-pressed='true'] {
+			outline: 3px solid var(--t-tinta);
+			outline-offset: 3px;
+		}
+	}
+	@keyframes arriba {
+		from {
+			transform: translateX(1.5rem);
+			opacity: 0;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.creis {

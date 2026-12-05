@@ -32,13 +32,13 @@
 {#snippet reprisa(gran)}
 	<div class={['reprisa', gran && 'gran', gran && 'ap-aplat']} style:--ap-color={color} style:--ap-tinta={tinta}>
 		{#if gran}<Scena n={ara.n} size="5.5rem" label="Dessin de la scène : {ara.fr}" />{/if}
-		<p class="ap-petit">Tu en étais là</p>
+		<p class="ap-petit r-petit">Tu en étais là</p>
 		<p class="r-titol"><span class="ap-gros r-num">{ara.n}</span> {ara.fr} <span class="ap-glosa" lang="oc">{ara.oc}</span></p>
 		<div class="r-barra">
 			<div class="ap-barra" style:--ap-avança={3 / 8}><span></span></div>
 			<span class="ap-petit">phrase 3 sur 8</span>
 		</div>
-		<button type="button" class={['pc', gran && 'pc-2']}>Reprendre</button>
+		<button type="button" class={['pc r-bouton', gran && 'pc-2']}>Reprendre</button>
 	</div>
 {/snippet}
 
@@ -295,5 +295,117 @@
 	.detalh {
 		min-height: 3.2rem;
 		line-height: 1.4;
+	}
+
+	/* tablette debout : la reprise reste en grand, en tete (le choix 2B), et les
+	   douze cases gardent leur grille de quatre, en plus grand */
+	@container ecran (min-width: 600px) {
+		.b-corps {
+			--pad: 2.5rem;
+			gap: 1.4rem;
+			padding: 2rem var(--pad);
+		}
+		.gran {
+			gap: 0.6rem;
+			margin: -2rem calc(-1 * var(--pad)) 0;
+			padding: 2.25rem var(--pad) 2rem;
+		}
+		.gran > :global(svg) {
+			width: 7rem;
+			height: 7rem;
+		}
+		.gran .r-titol {
+			font-size: 1.6rem;
+		}
+		.gran .r-num {
+			font-size: 2.6rem;
+		}
+		.gran .r-bouton {
+			align-self: flex-start;
+			width: auto;
+			min-width: 16rem;
+		}
+		.graela {
+			gap: 0.9rem;
+		}
+		.casa {
+			aspect-ratio: 4 / 3;
+		}
+		.casa :global(svg) {
+			width: 2.8rem;
+			height: 2.8rem;
+		}
+		.c-num {
+			font-size: 1.6rem;
+		}
+		.detalh {
+			font-size: 1.1rem;
+		}
+	}
+	/* ordinateur : panneau d appui. La reprise tient la colonne de gauche sur
+	   toute la hauteur ; a droite, la grande grille 4 x 3 et sa legende */
+	@container ecran (min-width: 840px) {
+		.b-corps {
+			--pad: 3rem;
+			display: grid;
+			grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+			grid-template-rows: auto auto 1fr;
+			gap: 0;
+			padding: 0;
+		}
+		.gran {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			grid-column: 1;
+			grid-row: 1 / span 3;
+			gap: 0.8rem;
+			margin: 0;
+			padding: 2.5rem 2rem;
+		}
+		.gran > :global(svg) {
+			width: 7rem;
+			height: 7rem;
+			margin-bottom: 1rem;
+		}
+		.gran .r-titol {
+			font-size: 1.6rem;
+		}
+		.gran .r-barra {
+			align-self: stretch;
+		}
+		.gran .r-bouton {
+			width: 100%;
+			margin-top: auto;
+		}
+		.b-corps > h2,
+		.graela,
+		.detalh {
+			grid-column: 2;
+			margin-inline: var(--pad);
+		}
+		.b-corps > h2 {
+			margin-top: 2.5rem;
+			margin-bottom: 1rem;
+		}
+		.graela {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 1rem;
+		}
+		.casa {
+			aspect-ratio: 4 / 3;
+		}
+		.casa :global(svg) {
+			width: 3.2rem;
+			height: 3.2rem;
+		}
+		.c-num {
+			font-size: 1.9rem;
+		}
+		.detalh {
+			align-self: start;
+			margin-top: 1.5rem;
+			margin-bottom: 2rem;
+		}
 	}
 </style>

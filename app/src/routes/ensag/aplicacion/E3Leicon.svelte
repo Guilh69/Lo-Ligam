@@ -12,6 +12,7 @@
 	import { LIBRES } from './donadas.js';
 
 	let { version = 'A', etat = $bindable(0) } = $props();
+	let racina = $state(null);
 
 	const UNITAT = 2;
 	const color = $derived(colorUnitat(UNITAT));
@@ -95,7 +96,8 @@
 	{/if}
 {/snippet}
 
-<svelte:window onkeydown={(e) => version === 'B' && carta && e.key === 'Escape' && (etat = 0)} />
+<!-- Échap ne ferme que la carte de cet écran (la page le montre trois fois) -->
+<svelte:window onkeydown={(e) => version === 'B' && carta && e.key === 'Escape' && racina?.contains(document.activeElement) && (etat = 0)} />
 
 {#snippet bocins(t)}{#each t as b, i (i)}{#if i % 2}<span lang="oc">{b}</span>{:else}{b}{/if}{/each}{/snippet}
 
@@ -131,7 +133,7 @@
 		{/if}
 	</div>
 {:else}
-	<div class="ap-ecran">
+	<div class="ap-ecran" bind:this={racina}>
 		<div class="ap-aplat b-cap" style:--ap-color={color} style:--ap-tinta={tinta}>
 			<div class="ap-naut">
 				<button type="button" class="ap-nu" aria-label="Quitter la leçon"><Icona nom="fermer" size="1.4rem" /></button>
@@ -293,6 +295,58 @@
 	@keyframes apareis {
 		from {
 			opacity: 0;
+		}
+	}
+	@keyframes glissa {
+		from {
+			transform: translateX(100%);
+		}
+	}
+
+	/* tablette debout : la tete en couleur reste bord a bord, l exercice et la
+	   carte tiennent dans la colonne de 36 rem */
+	@container ecran (min-width: 600px) {
+		.b-cap {
+			padding-bottom: 1.6rem;
+		}
+		.b-consigna {
+			padding: 1.2rem max(1.5rem, calc((100% - 36rem) / 2)) 0;
+		}
+		.b-num {
+			font-size: 3rem;
+		}
+		.b-temps {
+			font-size: 1.25rem;
+		}
+		.frasa {
+			font-size: 3rem;
+		}
+		.fuelha {
+			right: max(0px, calc((100% - 36rem) / 2));
+			left: max(0px, calc((100% - 36rem) / 2));
+			padding: 1rem 2rem 2rem;
+		}
+	}
+	/* ordinateur : la carte devient une feuille laterale de 24 rem, qui glisse
+	   depuis la droite, avec le meme voile, le meme focus, la meme touche Echap */
+	@container ecran (min-width: 840px) {
+		.fuelha {
+			top: 0;
+			right: 0;
+			bottom: 0;
+			left: auto;
+			width: 24rem;
+			max-height: none;
+			padding: 2.5rem 1.75rem 2rem;
+			border-radius: 0;
+			box-shadow: -3px 0 6px var(--pc-ombre);
+			animation-name: glissa;
+		}
+		.poncha {
+			display: none;
+		}
+		.fuelha .c-tipe {
+			font-size: 2.2rem;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

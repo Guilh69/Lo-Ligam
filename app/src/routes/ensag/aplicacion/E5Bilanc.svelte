@@ -11,6 +11,8 @@
 	import { UNITATS } from './donadas.js';
 
 	let { version = 'A', etat = $bindable(0) } = $props();
+	// un nom de groupe par instance : la page montre plusieurs fois cet ecran
+	const uid = $props.id();
 
 	// la fin de l'unité 1 (le premier lot), avec ses phrases vérifiées
 	const u = UNITATS[0];
@@ -91,7 +93,7 @@
 					<div class="graons">
 						{#each DEFIS as d, i (d.nivèl)}
 							<label class={{ causit: nivèl === i }}>
-								<input type="radio" name="audacia-b" value={i} bind:group={nivèl} />
+								<input type="radio" name="audacia-{uid}" value={i} bind:group={nivèl} />
 								<span class="g-barra" style:--h="{(i + 1) * 0.5}rem" aria-hidden="true"></span>
 								<span>{d.nivèl}</span>
 							</label>
@@ -251,6 +253,65 @@
 	@keyframes apareis {
 		from {
 			opacity: 0;
+		}
+	}
+
+	/* tablette debout : l aplat reste bord a bord, le texte dans une colonne de
+	   32 rem, le titre plus grand */
+	@container ecran (min-width: 600px) {
+		.b-corps {
+			justify-content: safe center;
+			gap: 1.5rem;
+			padding-inline: max(1.5rem, calc((100% - 32rem) / 2));
+		}
+		.b-cap {
+			gap: 1.2rem;
+		}
+		.b-cap > :global(svg) {
+			width: 4.6rem;
+			height: 4.6rem;
+		}
+		.b-num {
+			font-size: 3rem;
+		}
+		.b-titol {
+			margin-top: 1rem;
+			font-size: 2.2rem;
+			line-height: 1.15;
+		}
+		.carta {
+			padding: 1.6rem;
+		}
+		.c-defi {
+			font-size: 1.6rem;
+		}
+		.graons label {
+			font-size: 1rem;
+		}
+	}
+	/* ordinateur : le bilan sur deux colonnes, la carte du defi plus grande ;
+	   toujours le bilan d abord, puis le defi, jamais les deux ensemble */
+	@container ecran (min-width: 840px) {
+		.b-corps {
+			padding-inline: max(2rem, calc((100% - 46rem) / 2));
+		}
+		.sabut {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1rem 2.5rem;
+		}
+		.b-titol {
+			font-size: 2.8rem;
+		}
+		.sabut li {
+			font-size: 1.25rem;
+		}
+		.carta {
+			gap: 1.1rem;
+			padding: 2.2rem;
+		}
+		.c-defi {
+			font-size: 2.1rem;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

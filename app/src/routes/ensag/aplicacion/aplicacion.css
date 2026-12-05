@@ -181,6 +181,27 @@
 	white-space: nowrap;
 }
 
+/* Tablette debout (600 px et plus) : plus d air, le texte dans une colonne
+   lisible de 36 rem, les boutons du pied a 24 rem ; les aplats restent bord a
+   bord. Classes de taille de Material 3 : compact sous 600, moyen de 600 a 839,
+   etendu a partir de 840 (ordinateur, tablette couchee). Les requetes portent
+   sur le cadre de l ecran (container ecran), jamais sur la fenetre. */
+@container ecran (min-width: 600px) {
+	.ap-corps {
+		gap: 1.25rem;
+		padding: 2rem max(1.5rem, calc((100% - 36rem) / 2)) 1.5rem;
+	}
+	.ap-naut {
+		padding: 1.4rem max(1.5rem, calc((100% - 36rem) / 2)) 0.4rem;
+	}
+	.ap-pe {
+		padding: 1rem max(1.5rem, calc((100% - 24rem) / 2)) 2rem;
+	}
+	.ap-titol {
+		font-size: 1.7rem;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.ap-barra > span {
 		transition: none;
