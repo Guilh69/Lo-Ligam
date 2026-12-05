@@ -499,6 +499,9 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 			.bloc.vu>:not(.bloc-fons){opacity:1}
 			.bloc h2 .rev{transition-delay:var(--creis)}
 			@media (max-width:820px){.bloc{--sx:.92;--sy:.84}}
+			/* téléphone : la tuile part à la largeur de la colonne (marges du texte), puis s'élargit jusqu'aux bords ; à .92,
+			   elle touchait presque les bords et sa croissance ne se voyait pas */
+			@media (max-width:40rem){.bloc{--sx:.84}}
 			/* les dessins 02 et 03 : chaque trait part à son --d (inscrit dans le SVG), après le titre, et va au bout */
 			.bloc:not(.vu) :is(.fig-croix :is(.seg,.arc,.but),.fig-reseau .ligam){opacity:0}
 			/* 03 : la carte entre en douceur, puis ses villes, puis les liens par vagues (opacité seulement) */
@@ -551,6 +554,14 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		@media (max-width:560px){
 			.carte-svg{--fs:24px}
 		}
+		/* téléphone, avec la barre d'onglets du site en bas (AppHeader, 40rem et moins) : la scène s'arrête au-dessus
+		   d'elle ; la vue d'ensemble du haut de page se loge entière entre le texte et la barre (taille et place
+		   mesurées par le script : --sc0, --ox0, --oy0, et la hauteur de la barre, --barra ; sans elles, le calcul d'avant) */
+		@media (max-width:40rem){
+			.plateau{height:calc(100svh - var(--barra,calc(4.3rem + env(safe-area-inset-bottom,0px))))}
+			.calque{--ox:var(--ox0,calc((100cqw - var(--ow)) / 2));--oy:var(--oy0,calc(80cqh - var(--ow) * 0.3059))}
+			.carte-svg{--sc:var(--sc0,.4167)}
+		}
 
 		/* Qui revient : la même carte de nuit, sans entrée ; pas d'apparitions dans le reste de la page */
 		html[data-acuelh-visita='revient'] &{
@@ -571,6 +582,23 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.bandeau.filets .bm:not(.debut)::before{left:auto;right:calc(var(--gb) / -2)}
 		/* l'occitan et le français gardent leur sens de lecture, calés comme le texte qui les entoure */
 		:is(span,small,a,cite,i,b)[lang='oc'],:is(span,small,a,cite,i,b)[lang='fr']{direction:ltr;unicode-bidi:isolate;text-align:-webkit-match-parent;text-align:match-parent}
+	}
+
+	/* ——— Téléphone (40rem et moins, la largeur de la barre d'onglets du site ; Romain, 2026-12-05 : « pas bien centrée
+	   ni bien agencée ») : une seule marge, la même à gauche et à droite ; le titre sans retrait ; texte, boutons et
+	   photo sur toute la largeur de la colonne ; la croix centrée ; les mots plus petits, sur deux colonnes. L'ordinateur
+	   ne change pas. ——— */
+	@media (max-width:40rem){
+		.hero-titol .cache:nth-child(2),html[dir='rtl'] & .hero-titol .cache:nth-child(2){margin-inline:0}
+		/* (équilibrées, les lignes restaient courtes : une colonne étroite à gauche) */
+		.hero-sub{text-wrap:pretty}
+		:is(.hero-acts,.crida-acts) .bt{width:100%;justify-content:center;text-align:center}
+		.croix{justify-self:center}
+		.crida figure{max-width:none}
+		/* deux colonnes égales ; le filet entre les deux (le script repère toujours les débuts de ligne) au milieu de l'écart */
+		.bandeau-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;--gb:1.25rem;gap:1.9rem var(--gb)}
+		.bm{font-size:clamp(1.3rem,6.2vw,1.65rem)}
+		.bm small{font-size:.8rem}
 	}
 	/* mode contrasté : la carte garde ses traits (les couleurs des traits SVG ne sont pas forcées) */
 	@media (forced-colors:active){.carte-svg :is(.cote,.lim path){stroke:CanvasText} .carte-svg .rius path{stroke:GrayText} .carte-svg .reg path{stroke:Highlight;fill:none} .carte-svg .villes path{stroke:CanvasText} .carte-svg .relief{display:none}}
