@@ -50,7 +50,8 @@ function verifier({ n, u, mod }, connues) {
 	const e = (chemin, msg) => err.push(`${chemin} : ${msg}`);
 	if (!u) return [`export UNITAT_${n} manquant`];
 	if (u.n !== n) e('n', `vaut ${u.n}, attendu ${n} (nom du fichier)`);
-	for (const k of ['fr', 'oc', 'scena']) if (!chaine(u[k])) e(k, 'texte manquant');
+	for (const k of ['fr', 'scena']) if (!chaine(u[k])) e(k, 'texte manquant');
+	if (u.oc !== null && !chaine(u.oc)) e('oc', 'titre occitan, ou null quand la vue d’ensemble n’en donne pas');
 
 	const frases = u.frases ?? {};
 	const ids = Object.keys(frases);
@@ -222,7 +223,7 @@ function motsDe(u) {
 	const fr = [];
 	const fs = Object.values(u.frases ?? {});
 	fs.forEach((p) => oc.push(p.oc));
-	oc.push(u.oc);
+	if (u.oc) oc.push(u.oc);
 	for (const m of u.defi?.marches ?? []) oc.push(m.oc);
 	for (const l of u.lecons ?? []) {
 		if (l.oc) oc.push(l.oc);
