@@ -97,9 +97,32 @@ ul.l li::before{content:"";position:absolute;left:0;top:15px;width:7px;height:7p
 .lecons h4 em{font-style:normal;color:var(--num);flex:none;font-variant-numeric:tabular-nums;min-width:2.4em}
 .but{color:var(--ink2);margin:0 0 6px}
 .fr{list-style:none;margin:0;padding:0}
-.fr li{display:grid;grid-template-columns:14px minmax(0,1.1fr) minmax(0,1fr);gap:2px 12px;padding:4px 0;align-items:baseline}
-.fr b{font-weight:700}
-.fr li>span:last-child{color:var(--ink2);font-size:15.5px}
+.fr li{padding:0}
+.ph{display:grid;grid-template-columns:14px minmax(0,1.1fr) minmax(0,1fr);gap:2px 12px;padding:4px 0;align-items:baseline;width:100%;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.ph{cursor:pointer}
+button.ph:hover b,button.ph:focus-visible b{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
+button.ph:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ph b{font-weight:700}
+.ph>span:last-child{color:var(--ink2);font-size:15.5px}
+.st.t{background:var(--num);border-color:var(--num);border-radius:50%}
+.retiree s{color:var(--ink2)}
+.avant{margin:0 0 6px 26px;font-size:13.5px;color:var(--ink2)}
+.avant .lien{min-height:24px;padding:0 2px;font-size:13.5px}
+.indice{font-size:14px;color:var(--ink2);margin:0 0 10px}
+.indice[hidden]{display:none}
+.fr li.ed{padding:10px 0 14px;margin:6px 0;border-top:1px solid var(--ink2);border-bottom:1px solid var(--ink2)}
+.ed label{display:block;font:700 13.5px Luciole,system-ui,sans-serif;color:var(--ink2);margin:8px 0 4px}
+.ed input{display:block;width:100%;min-height:44px;padding:8px 10px;font:700 16.5px Luciole,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--ink2);border-radius:2px}
+.ed input.in-fr{font-weight:400}
+.ed input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.ac{min-width:44px;min-height:44px;font:700 17px Luciole,system-ui,sans-serif;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:2px;cursor:pointer}
+.ac:hover{border-color:var(--ink2)}
+.ed .act{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:12px}
+.garder{min-height:44px;padding:0 20px;font:700 16px Luciole,system-ui,sans-serif;background:var(--trail);color:#fff;border:0;border-radius:2px;cursor:pointer}
+.ed-msg{margin:6px 0 0;font-size:14px;color:var(--acc)}
+.ed-msg:empty{display:none}
+.ajout{margin-top:2px}
 .note{font-size:14.5px;color:var(--ink2);margin:6px 0 0}
 .ch::first-line{color:inherit}
 .ch b{color:var(--num)}
@@ -137,8 +160,8 @@ footer p{max-width:90ch}
 .fiche summary{grid-template-columns:2em minmax(0,1fr) 24px}
 .fiche .k{grid-column:2;text-align:left;white-space:normal}
 .fiche summary::after{grid-column:3;grid-row:1}
-.fr li{grid-template-columns:14px minmax(0,1fr)}
-.fr li>span:last-child{grid-column:2}
+.ph{grid-template-columns:14px minmax(0,1fr)}
+.ph>span:last-child{grid-column:2}
 .choix .b{flex:1}
 }
 </style>
@@ -146,14 +169,14 @@ footer p{max-width:90ch}
 <body>
 <header class="band top"><div class="wrap">
 <h1>Le parcours A1 en entier</h1>
-<p class="lead">Douze scènes, de « Adieu ! » à une vraie rencontre : 59 petites leçons de trois à cinq minutes, soit environ quatre heures, et deux heures de révision. Ouvre chaque étape, lis ses leçons, puis dis si tu la valides.</p>
+<p class="lead">Douze scènes, de « Adieu ! » à une vraie rencontre : 59 petites leçons de trois à cinq minutes, soit environ quatre heures, et deux heures de révision. Ouvre chaque étape, lis ses leçons, change une phrase en la touchant, puis dis si tu la valides.</p>
 </div></header>
 
 <section class="band" aria-label="Les douze étapes"><div class="wrap">
 <ol class="camin" id="camin"></ol>
 <div class="now">
 <strong id="bilan">Validées : 0 sur 12.</strong>
-<p class="legende"><span class="st s"></span> phrase tirée de tes livres, d’un dictionnaire ou d’une chronique · <span class="st"></span> phrase faite avec des mots vérifiés par lo Congrès : dis-moi si elle sonne faux</p>
+<p class="legende"><span class="st s"></span> phrase tirée de tes livres, d’un dictionnaire ou d’une chronique · <span class="st"></span> phrase faite avec des mots vérifiés par lo Congrès : dis-moi si elle sonne faux · <span class="st t"></span> phrase changée ou ajoutée par toi</p>
 </div>
 <p id="etat" aria-live="polite"></p>
 </div></section>
@@ -390,14 +413,11 @@ lecons:[
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const oc = (s) => esc(s).replace(/\*([^*]+)\*/g, '<i lang="oc">$1</i>');
 const typo = (s) => s.replace(/ ([;?!»])/g, ' $1').replace(/ :/g, ' :').replace(/« /g, '« ');
-const ST = {s:'tirée de tes livres ou d’une chronique', c:'faite avec des mots vérifiés'};
+const ST = {s:'tirée de tes livres, d’un dictionnaire ou d’une chronique', c:'faite avec des mots vérifiés', t:'changée ou ajoutée par toi'};
 
 function lecon(u, l, i) {
-	const ph = l.f.length
-		? '<ul class="fr">' + l.f.map((p) => `<li><span class="st ${p[2]}" title="${ST[p[2]]}"><span class="vh">${ST[p[2]]}</span></span><b lang="oc">${esc(p[0])}</b><span>${esc(p[1])}</span></li>`).join('') + '</ul>'
-		: '<p class="note">Rien de nouveau : tout ce que tu sais sert.</p>';
 	const aussi = [l.lect ? 'la règle de lecture de l’étape' : '', l.scene ? 'la scène entière, en dialogue' : ''].filter(Boolean);
-	return `<li><h4><em>${u.n}.${i + 1}</em>${esc(l.fr)}</h4><p class="but">${oc(l.but)}</p>${ph}`
+	return `<li><h4><em>${u.n}.${i + 1}</em>${esc(l.fr)}</h4><p class="but">${oc(l.but)}</p><div class="phs" data-l="u${u.n}-${i + 1}"></div>`
 		+ (l.note ? `<p class="note">${oc(l.note)}</p>` : '')
 		+ (l.cherche ? `<p class="note ch"><b>À chercher</b> : ${oc(l.cherche)}</p>` : '')
 		+ (aussi.length ? `<p class="tag">Aussi : ${aussi.join(' ; ')}.</p>` : '')
@@ -420,7 +440,7 @@ function fiche(u) {
 		+ `<dt>Petites cartes</dt><dd><ul class="l">${u.cartes.map((c) => `<li>${oc(c)}</li>`).join('')}</ul></dd>`
 		+ `<dt>Revient d’avant</dt><dd>${oc(u.revient)}</dd>`
 		+ `<dt>Le défi, au choix</dt><dd><p><strong>Un petit mot</strong> : ${oc(u.defi[0])}</p><p><strong>Une expression</strong> : ${oc(u.defi[1])}</p></dd>`
-		+ `</dl></div><ol class="lecons">${u.lecons.map((l, i) => lecon(u, l, i)).join('')}</ol>`
+		+ `</dl></div><div class="cote"><p class="indice"><span>Touche une phrase pour la changer. Tes changements s’enregistrent tout seuls ; je vérifie leur occitan avant de l’écrire dans la leçon.</span> <span class="svp" aria-live="polite"></span></p><ol class="lecons">${u.lecons.map((l, i) => lecon(u, l, i)).join('')}</ol></div>`
 		+ avisHTML('u' + u.n, 'Ton avis sur l’étape ' + u.n, 'Je valide') + '</div></details>';
 }
 
@@ -429,10 +449,13 @@ camin.innerHTML = typo(U.map((u) => `<li id="b${u.n}" class="${u.ecrite ? 'ecrit
 document.getElementById('fichas').innerHTML = typo(U.map(fiche).join(''));
 document.getElementById('avis-tot').innerHTML = typo(avisHTML('tot', 'Ton avis sur l’ensemble', 'Je valide le parcours'));
 
-// espaces insécables de la typographie française dans le texte fixe
-const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: (n) => n.parentElement.closest('script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
-let tn;
-while ((tn = tw.nextNode())) tn.nodeValue = typo(tn.nodeValue);
+// espaces insécables de la typographie française dans le texte
+function typoDans(el) {
+	const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {acceptNode: (n) => n.parentElement.closest('script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+	let tn;
+	while ((tn = tw.nextNode())) tn.nodeValue = typo(tn.nodeValue);
+}
+typoDans(document.body);
 
 // ---- les avis : gardés dans la page (db) quand elle est ouverte depuis Claude, sinon dans ce navigateur
 const IDS = /^(u([1-9]|1[0-2])|tot)$/;
@@ -474,12 +497,15 @@ function peindre(id) {
 function compter() {
 	const v = U.filter((u) => avis['u' + u.n] && avis['u' + u.n].etat === 'valide').length;
 	const r = U.filter((u) => avis['u' + u.n] && avis['u' + u.n].etat === 'revoir').length;
-	bilan.textContent = typo(v === 12 ? 'Les douze étapes sont validées.' : `Validées : ${v} sur 12${r ? ` · à revoir : ${r}` : ''}.`);
+	const p = Object.values(phr).filter((o) => o.etat).length;
+	bilan.textContent = typo((v === 12 ? 'Les douze étapes sont validées' : `Validées : ${v} sur 12${r ? ` · à revoir : ${r}` : ''}`) + (p ? ` · phrases changées : ${p}` : '') + '.');
 }
 
 function lectureSeule(m) {
 	mode = 'lecture';
 	document.querySelectorAll('.avis button, .avis textarea').forEach((el) => { el.disabled = true; });
+	ouvert = null;
+	toutRepeindrePhrases();
 	etat(m);
 }
 
@@ -560,6 +586,206 @@ document.addEventListener('focusout', (e) => {
 	if (minuteurs[id]) { clearTimeout(minuteurs[id]); minuteurs[id] = null; sauver(id); }
 });
 
+// ---- les phrases : Romain en change, en ajoute, en retire ; je vérifie l’occitan avant de l’écrire dans les leçons
+const CLE_PH = 'lo-ligam-parcours-phrases';
+const ETATS = ['changee', 'ajoutee', 'retiree'];
+const ACC = ['à', 'è', 'é', 'í', 'ò', 'ó', 'ú', 'ç'];
+const phr = {};
+const phEnCours = {}, phEncore = {}, rendu = {};
+let ouvert = null, champ = null;
+const net = (s) => String(s).normalize('NFC').replace(/[\s\u00a0\u202f]+/g, ' ').trim().slice(0, 300);
+const propreP = (v) => {
+	const s = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+	return {oc: s(v && v.oc, 300), fr: s(v && v.fr, 300), etat: v && ETATS.includes(v.etat) ? v.etat : '', avant: s(v && v.avant, 300), lecon: s(v && v.lecon, 8), maj: s(v && v.maj, 40), verif: s(v && v.verif, 300)};
+};
+function partie(id) {
+	const m = /^u([1-9]|1[0-2])-(\d{1,2})-(\d{1,2}|a[0-9a-z]{4,12}|\+)$/.exec(id);
+	if (!m) return null;
+	const n = Number(m[1]), li = Number(m[2]) - 1, l = U[n - 1] && U[n - 1].lecons[li];
+	if (!l) return null;
+	const num = /^\d+$/.test(m[3]);
+	if (num && !l.f[Number(m[3]) - 1]) return null;
+	return {n, li, lid: `u${n}-${li + 1}`, p: num ? l.f[Number(m[3]) - 1] : null, ajout: m[3] === '+'};
+}
+const phraseConnue = (id) => { const q = partie(id); return !!q && !q.ajout; };
+function lireLocalP() { try { const o = JSON.parse(localStorage.getItem(CLE_PH)) || {}; for (const k of Object.keys(o)) { const v = propreP(o[k]); if (phraseConnue(k) && v.etat) phr[k] = v; } } catch (e) { /* mémoire indisponible */ } }
+function ecrireLocalP() { try { localStorage.setItem(CLE_PH, JSON.stringify(phr)); } catch (e) { /* mémoire indisponible */ } }
+function etatPh(id, m) { const q = partie(id); const s = q && document.querySelector(`#u${q.n} .svp`); if (s) s.textContent = typo(m); }
+const retour = (o) => (o.verif ? (o.verif === 'ok' ? ', occitan vérifié' : `. Mon retour : ${esc(o.verif)}`) : '');
+const marque = (k) => `<span class="st ${k}" title="${ST[k]}"><span class="vh">${ST[k]}</span></span>`;
+
+function ligne(id, p) {
+	const o = phr[id];
+	if (ouvert === id) return editeur(id, o && o.etat !== 'retiree' ? o : {oc: p[0], fr: p[1]});
+	const edit = mode !== 'lecture';
+	const corps = (k, a, f) => `${marque(k)}<b lang="oc">${esc(a)}</b><span>${esc(f)}</span>`;
+	const bloc = (inner) => (edit ? `<button type="button" class="ph" data-ph="${id}"><span class="vh">Changer : </span>${inner}</button>` : `<div class="ph">${inner}</div>`);
+	if (o && o.etat === 'retiree' && p) return `<li class="retiree"><div class="ph">${marque(p[2])}<b lang="oc"><s>${esc(p[0])}</s></b><span><s>${esc(p[1])}</s></span></div><p class="avant">Retirée par toi${edit ? ` · <button type="button" class="lien" data-remettre="${id}">Remettre</button>` : ''}</p></li>`;
+	if (o && o.etat === 'changee' && p) return `<li>${bloc(corps('t', o.oc, o.fr))}<p class="avant">Changée par toi${retour(o)}. Avant : <i lang="oc">${esc(p[0])}</i>${edit ? ` · <button type="button" class="lien" data-revenir="${id}">Revenir à la mienne</button>` : ''}</p></li>`;
+	if (o && o.etat === 'ajoutee' && !p) return `<li>${bloc(corps('t', o.oc, o.fr))}<p class="avant">Ajoutée par toi${retour(o)}${edit ? ` · <button type="button" class="lien" data-revenir="${id}">Retirer</button>` : ''}</p></li>`;
+	return p ? `<li>${bloc(corps(p[2], p[0], p[1]))}</li>` : '';
+}
+
+function editeur(id, v) {
+	const k = id.replace(/[^a-z0-9]/gi, '_');
+	const q = partie(id);
+	const acc = ACC.map((a) => `<button type="button" class="ac" data-c="${a}" aria-label="Écrire ${a}">${a}</button>`).join('');
+	return `<li class="ed" data-ed="${id}" data-oc0="${esc(v.oc)}" data-fr0="${esc(v.fr)}"><label for="oc-${k}">Occitan</label><input id="oc-${k}" class="in-oc" lang="oc" autocomplete="off" spellcheck="false" maxlength="300" value="${esc(v.oc)}">`
+		+ `<div class="acc" role="group" aria-label="Lettres accentuées">${acc}</div>`
+		+ `<label for="fr-${k}">Français</label><input id="fr-${k}" class="in-fr" autocomplete="off" maxlength="300" value="${esc(v.fr)}">`
+		+ `<p class="ed-msg" aria-live="polite"></p>`
+		+ `<div class="act"><button type="button" class="garder">Garder</button><button type="button" class="lien annuler">Annuler</button>${q.ajout ? '' : `<button type="button" class="lien retirer">${q.p ? 'Retirer la phrase' : 'Retirer'}</button>`}</div></li>`;
+}
+
+function phsHTML(n, li) {
+	const l = U[n - 1].lecons[li], base = `u${n}-${li + 1}-`;
+	const lignes = l.f.map((p, j) => ligne(base + (j + 1), p)).join('')
+		+ Object.keys(phr).filter((k) => k.startsWith(base + 'a') && phr[k].etat === 'ajoutee').sort().map((k) => ligne(k, null)).join('')
+		+ (ouvert === base + '+' ? editeur(base + '+', {oc: '', fr: ''}) : '');
+	return (lignes ? `<ul class="fr">${lignes}</ul>` : '<p class="note">Rien de nouveau : tout ce que tu sais sert.</p>')
+		+ (mode !== 'lecture' && ouvert !== base + '+' ? `<button type="button" class="lien ajout" data-ajout="${base}">Ajouter une phrase</button>` : '');
+}
+
+function repeindreLecon(lid) {
+	const box = document.querySelector(`.phs[data-l="${lid}"]`);
+	if (!box) return;
+	const [n, l] = lid.slice(1).split('-').map(Number);
+	const h = phsHTML(n, l - 1);
+	if (rendu[lid] === h) return;
+	const a = document.activeElement;
+	const garde = a && box.contains(a) ? (a.dataset.ph || a.dataset.ajout) : null;
+	rendu[lid] = h;
+	box.innerHTML = h;
+	typoDans(box);
+	if (garde) { const el = box.querySelector(`[data-ph="${garde}"],[data-ajout="${garde}"]`); if (el) el.focus(); }
+}
+
+function toutRepeindrePhrases() {
+	document.querySelectorAll('.indice').forEach((p) => { p.hidden = mode === 'lecture'; });
+	U.forEach((u) => u.lecons.forEach((l, i) => {
+		const lid = `u${u.n}-${i + 1}`;
+		if (ouvert && ouvert.startsWith(lid + '-')) return;
+		repeindreLecon(lid);
+	}));
+}
+
+function viser(id) {
+	const q = partie(id);
+	const el = document.querySelector(`[data-ph="${id}"],[data-remettre="${id}"]`) || (q && document.querySelector(`[data-ajout="u${q.n}-${q.li + 1}-"]`));
+	if (el) el.focus();
+}
+
+const change = (ed) => net(ed.querySelector('.in-oc').value) !== net(ed.dataset.oc0) || net(ed.querySelector('.in-fr').value) !== net(ed.dataset.fr0);
+
+function ouvrir(id) {
+	if (mode === 'lecture' || ouvert === id || !partie(id)) return;
+	if (ouvert) { const ed = document.querySelector('.ed'); if (!ed || !change(ed) || !garder(ed)) fermer(true); }
+	ouvert = id;
+	repeindreLecon(partie(id).lid);
+	const i = document.querySelector('.ed .in-oc');
+	if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+function fermer(sansFocus) {
+	const id = ouvert;
+	if (!id) return;
+	ouvert = null;
+	repeindreLecon(partie(id).lid);
+	if (!sansFocus) viser(id);
+}
+
+function garder(ed) {
+	const id = ed.dataset.ed, q = partie(id);
+	const oc = net(ed.querySelector('.in-oc').value), fr = net(ed.querySelector('.in-fr').value);
+	if (!oc) { ed.querySelector('.ed-msg').textContent = 'Écris la phrase en occitan, ou retire-la.'; ed.querySelector('.in-oc').focus(); return false; }
+	const cible = q.ajout ? id.slice(0, -1) + 'a' + Date.now().toString(36) : id;
+	const avant = phr[cible];
+	ouvert = null;
+	if (q.p && oc === q.p[0] && fr === q.p[1]) { if (avant) { delete phr[cible]; persister(cible); } }
+	else if (!(avant && avant.etat !== 'retiree' && avant.oc === oc && avant.fr === fr)) {
+		phr[cible] = {oc, fr, etat: q.p ? 'changee' : 'ajoutee', avant: q.p ? q.p[0] : '', lecon: `${q.n}.${q.li + 1}`, maj: new Date().toISOString(), verif: ''};
+		persister(cible);
+	}
+	repeindreLecon(q.lid);
+	compter();
+	viser(cible);
+	return true;
+}
+
+function retirer(id) {
+	const q = partie(id);
+	ouvert = null;
+	if (q.p) phr[id] = {oc: '', fr: '', etat: 'retiree', avant: q.p[0], lecon: `${q.n}.${q.li + 1}`, maj: new Date().toISOString(), verif: ''};
+	else delete phr[id];
+	persister(id);
+	repeindreLecon(q.lid);
+	compter();
+	viser(id);
+}
+
+function revenir(id) {
+	const q = partie(id);
+	if (!q || !phr[id]) return;
+	delete phr[id];
+	persister(id);
+	repeindreLecon(q.lid);
+	compter();
+	viser(id);
+}
+
+async function persister(id) {
+	if (mode === 'local') { ecrireLocalP(); etatPh(id, 'Gardé dans ce navigateur.'); return; }
+	if (mode !== 'db') return;
+	if (phEnCours[id]) { phEncore[id] = true; return; }
+	phEnCours[id] = true;
+	etatPh(id, 'Enregistrement…');
+	try {
+		const o = phr[id];
+		if (o) await db.doc('phrases/' + id).set(o);
+		else await db.doc('phrases/' + id).delete();
+		etatPh(id, 'Enregistré à ' + heure() + '.');
+	} catch (e) {
+		const code = e && e.code;
+		if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked') lectureSeule('Tes changements ne peuvent pas être enregistrés ici.');
+		else etatPh(id, 'Pas enregistré : réessaie dans un instant.');
+	} finally {
+		phEnCours[id] = false;
+		if (phEncore[id]) { phEncore[id] = false; persister(id); }
+	}
+}
+
+function inserer(btn) {
+	const ed = btn.closest('.ed');
+	const i = champ && ed.contains(champ) ? champ : ed.querySelector('.in-oc');
+	const a = i.selectionStart ?? i.value.length, z = i.selectionEnd ?? a;
+	let c = btn.dataset.c;
+	if (a === 0 || /[.!?…]\s+$/.test(i.value.slice(0, a))) c = c.toUpperCase();
+	i.setRangeText(c, a, z, 'end');
+	i.focus();
+	ed.querySelector('.ed-msg').textContent = '';
+}
+
+document.addEventListener('click', (e) => {
+	const t = e.target.closest('button');
+	if (!t || t.disabled) return;
+	if (t.matches('button.ph')) { ouvrir(t.dataset.ph); return; }
+	if (t.matches('.ac')) { inserer(t); return; }
+	const ed = t.closest('.ed');
+	if (ed && t.matches('.garder')) { garder(ed); return; }
+	if (ed && t.matches('.annuler')) { fermer(); return; }
+	if (ed && t.matches('.retirer')) { retirer(ed.dataset.ed); return; }
+	if (t.dataset.revenir || t.dataset.remettre) { revenir(t.dataset.revenir || t.dataset.remettre); return; }
+	if (t.dataset.ajout) ouvrir(t.dataset.ajout + '+');
+});
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.ac')) e.preventDefault(); });
+document.addEventListener('focusin', (e) => { const i = e.target.closest && e.target.closest('.ed input'); if (i) champ = i; });
+document.addEventListener('keydown', (e) => {
+	const i = e.target.closest && e.target.closest('.ed input');
+	if (!i) return;
+	if (e.key === 'Enter') { e.preventDefault(); garder(i.closest('.ed')); }
+	else if (e.key === 'Escape') { e.preventDefault(); fermer(); }
+});
+
 function suivre() {
 	const m = /^#u(\d{1,2})$/.exec(location.hash);
 	const d = m && document.getElementById('u' + m[1]);
@@ -572,7 +798,7 @@ function toutPeindre() { U.forEach((u) => peindre('u' + u.n)); peindre('tot'); c
 
 async function demarrer() {
 	const c = window.claude;
-	if (!c || typeof c.use !== 'function') { lireLocal(); toutPeindre(); etat('Ici, tes choix restent dans ce navigateur.'); return; }
+	if (!c || typeof c.use !== 'function') { lireLocal(); lireLocalP(); toutPeindre(); toutRepeindrePhrases(); etat('Ici, tes choix restent dans ce navigateur.'); return; }
 	const [d, qui, di] = await Promise.all([c.use('db'), c.use('user'), c.use('dictation')].map((p) => Promise.resolve(p).catch(() => null)));
 	if (di) {
 		dict = di;
@@ -586,7 +812,7 @@ async function demarrer() {
 		dict.onState(({state}) => { if (state !== 'listening') ecoute = null; majMic(); });
 		document.querySelectorAll('.avis .mic').forEach((m) => { m.hidden = false; });
 	}
-	if (!d) { lireLocal(); toutPeindre(); etat('Ici, tes choix restent dans ce navigateur : ouvre la page depuis Claude pour qu’ils me parviennent.'); return; }
+	if (!d) { lireLocal(); lireLocalP(); toutPeindre(); toutRepeindrePhrases(); etat('Ici, tes choix restent dans ce navigateur : ouvre la page depuis Claude pour qu’ils me parviennent.'); return; }
 	db = d;
 	mode = 'db';
 	let proprio = null;
@@ -602,9 +828,23 @@ async function demarrer() {
 		});
 		compter();
 	}, () => { clearTimeout(attente); etat('Tes choix ne peuvent pas être lus ici pour l’instant.'); });
+	db.collection('phrases').onSnapshot((snap) => {
+		const vus = new Set();
+		snap.docs.forEach((doc) => {
+			if (!phraseConnue(doc.id)) return;
+			vus.add(doc.id);
+			if (phEnCours[doc.id] || ouvert === doc.id) return;
+			const o = propreP(doc.data());
+			if (o.etat) phr[doc.id] = o; else delete phr[doc.id];
+		});
+		Object.keys(phr).forEach((k) => { if (!vus.has(k) && !phEnCours[k] && ouvert !== k) delete phr[k]; });
+		toutRepeindrePhrases();
+		compter();
+	}, () => etat('Tes changements de phrases ne peuvent pas être lus ici pour l’instant.'));
 }
 
 toutPeindre();
+toutRepeindrePhrases();
 demarrer();
 }
 </script>
