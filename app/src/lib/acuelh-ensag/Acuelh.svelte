@@ -92,6 +92,9 @@
 		const p = PORTAS_PLAN.find((x) => x.oc === po.oc || (po.href && x.href === po.href && !/^Anem/.test(x.oc)));
 		return p ? { v: tr(p), l: lgDe(p) } : { v: po.oc, l: 'oc' };
 	};
+	// les deux portes de la fin (choix C de Romain, 2026-12-05) : leurs noms, ceux du plan du site
+	let pVisio = $derived(nomPorta({ oc: 'Corses en visio', href: VISIO }));
+	let pParcors = $derived(nomPorta({ oc: 'Lo parcors', href: '/aprene' }));
 	// le bandeau : la liste choisie par Romain (francitan ou Max Roqueta), comme l'ancien accueil
 	let bandelCausida = $derived(/roquet|rouquet/i.test(String(txt('acuelh.bandel.causida').oc || txt('acuelh.bandel.causida').fr || '')) ? 'roqueta' : 'francitan');
 	// la forme française d'usage d'où part l'apparition : entre parenthèses, sinon le mot sans son article
@@ -1408,21 +1411,31 @@
 			<blockquote><p lang="oc"><span class="vers" use:editar={'acuelh.trobador.vers.1'}>{txt('acuelh.trobador.vers.1').oc}</span><span class="vers" use:editar={'acuelh.trobador.vers.2'}>{txt('acuelh.trobador.vers.2').oc}</span></p><cite class="vers-cite" lang={tl('acuelh.trobador.cita')} use:editar={'acuelh.trobador.cita'}>{@render marcat(t('acuelh.trobador.cita'))}</cite></blockquote>
 		</section>
 
-		<!-- VII. Appel : le visage du professeur arrive ici, au moment de réserver -->
+		<!-- VII. Appel : deux portes à égalité (choix C de Romain, 2026-12-05) : en visio avec Romain, ou seul·e avec le
+		     parcours ; chacune dit ce qu'elle donne (textes des portes de S'apren) et mène à son action -->
 		<section class="crida" data-id="fin" id="crida" aria-labelledby="t-crida" lang={tl('acuelh.crida.titol.1')}>
-			<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
-			<div>
-				<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
-				<div class="crida-acts">
-					{#if complet && !edicion.actiu}
-						{@const e = ligam('acuelh.crida.espera')}
-						<a class="bt" href={e.href} lang={lgDe(e)}>{tr(e)}{' '}<span class="places complet" lang={lgDe(T.corsComplet)}>{tr(T.corsComplet)}</span></a>
-					{:else}
-						<a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}{#if nbPlaces !== null || edicion.actiu}{' '}<span class="places" class:buit={nbPlaces === null} class:complet use:editar={'acuelh.crida.places'}>{#if nbPlaces === null}plaças ?{:else if complet}{tr(T.corsComplet)}{:else}{tr(T.places(nbPlaces))}{/if}</span>{/if}</a>
-					{/if}
-					{#if edicion.actiu}{@render lien('acuelh.crida.espera', 'lk')}{/if}
-					{@render lien('acuelh.crida.sol', 'lk')}
-				</div>
+			<h2 id="t-crida" class="lime monta"><span use:editar={'acuelh.crida.titol.1'}>{@render monta(t('acuelh.crida.titol.1'))}</span> <span use:editar={'acuelh.crida.titol.2'}>{@render monta(t('acuelh.crida.titol.2'))}</span></h2>
+			<div class="portas2">
+				<article class="porta2">
+					<figure><img src="/acuelh/romain.webp" alt={tr(T.altRomain)} lang={lgDe(T.altRomain)} width="480" height="600" loading="lazy" decoding="async" /><figcaption use:editar={'acuelh.manifest.legenda'}>{t('acuelh.manifest.legenda')}</figcaption></figure>
+					<h3 class="lime" lang={pVisio.l}>{pVisio.v}</h3>
+					<p class="porta2-desc" use:editar={'acuelh.nou.porta.visio'}>{t('acuelh.nou.porta.visio')}</p>
+					<div class="crida-acts">
+						{#if complet && !edicion.actiu}
+							{@const e = ligam('acuelh.crida.espera')}
+							<a class="bt" href={e.href} lang={lgDe(e)}>{tr(e)}{' '}<span class="places complet" lang={lgDe(T.corsComplet)}>{tr(T.corsComplet)}</span></a>
+						{:else}
+							<a class="bt" href={VISIO} use:editar={'acuelh.crida.reservar'}>{t('acuelh.crida.reservar')}{#if nbPlaces !== null || edicion.actiu}{' '}<span class="places" class:buit={nbPlaces === null} class:complet use:editar={'acuelh.crida.places'}>{#if nbPlaces === null}plaças ?{:else if complet}{tr(T.corsComplet)}{:else}{tr(T.places(nbPlaces))}{/if}</span>{/if}</a>
+						{/if}
+						{#if edicion.actiu}{@render lien('acuelh.crida.espera', 'lk')}{/if}
+					</div>
+				</article>
+				<article class="porta2">
+					<div class="porta2-fig" aria-hidden="true">{@html figApren}</div>
+					<h3 class="lime" lang={pParcors.l}>{pParcors.v}</h3>
+					<p class="porta2-desc" use:editar={'acuelh.nou.porta.parcors'}>{t('acuelh.nou.porta.parcors')}</p>
+					<div class="crida-acts">{@render lien('acuelh.crida.sol', 'bt bt-2')}</div>
+				</article>
 			</div>
 		</section>
 	</main>

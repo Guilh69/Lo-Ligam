@@ -343,10 +343,20 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.foto .vers-cite{color:var(--p-creme);opacity:.85}
 
 	/* ——— VII. Appel, avec le portrait de Romain ——— */
-	.crida{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,1fr);gap:clamp(2rem,6vw,7rem);align-items:center;padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
-	.crida img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px}
-	.crida figcaption{margin-top:.6rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.15rem;color:var(--mot)}
-	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:2rem;text-wrap:balance}
+	/* la fin : deux portes à égalité (choix C de Romain, 2026-12-05), même cadre, même hauteur, chacune son action */
+	.crida{padding:clamp(3rem,8vw,7rem) var(--marge);background:var(--fons2)}
+	.crida h2{font-size:clamp(2.4rem,5.6vw,5.8rem);line-height:1.04;margin-bottom:clamp(2rem,4vw,3.5rem);text-wrap:balance}
+	.portas2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.25rem,3vw,2.5rem)}
+	.porta2{display:flex;flex-direction:column;gap:.9rem;padding:clamp(1.25rem,2.5vw,2rem);border:1px solid var(--filet);border-radius:6px;min-width:0}
+	.porta2 figure,.porta2-fig{height:clamp(11rem,20vw,16rem);margin:0 0 .4rem;position:relative}
+	.porta2 img{display:block;width:100%;height:100%;object-fit:cover;object-position:70% 50%;border-radius:4px}
+	.porta2 figcaption{position:absolute;left:.8rem;bottom:.5rem;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:1.1rem;color:var(--p-creme);text-shadow:0 1px .6rem rgb(0 0 0/.5)}
+	/* le dessin du parcours (celui de la tuile S'apren), à l'encre du thème : en clair, le blanc de la tuile disparaissait */
+	.porta2 .porta2-fig .bloc-fig{position:absolute;inset:0;width:100%;height:100%;max-width:none;--cx-trait:var(--encre)}
+	.porta2 h3{font-size:clamp(1.6rem,2.4vw,2.2rem)}
+	.porta2-desc{margin:0;color:var(--encre2)}
+	.porta2 .crida-acts{margin-top:auto;padding-top:.6rem}
+	.bt-2{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 	.crida-acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 2rem}
 	/* les places du premier cours : une pastille crème dans le bouton (brique sur crème 5,76 : 1) ; « cours complet » :
 	   un contour crème sans fond, moins lourd ; au téléphone, la pastille passe sous le texte du bouton */
@@ -354,7 +364,7 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 	.places.buit{opacity:.65}
 	.places.complet{background:transparent;color:var(--action-t);box-shadow:inset 0 0 0 1.5px var(--action-t)}
 	@media (max-width:30em){.crida-acts .bt:has(>.places){flex-wrap:wrap;justify-content:center;row-gap:.5rem;padding-block:1rem}}
-	@media (max-width:760px){.crida{grid-template-columns:1fr}.crida figure{max-width:15rem}}
+	@media (max-width:760px){.portas2{grid-template-columns:1fr}.porta2 figure{height:10rem}.porta2-fig{height:7rem}}
 
 	/* « Qui revient » : la même carte de nuit, une seule action en tête (Contunhar) ; « Reservar un cors » devient un lien */
 	html[data-acuelh-visita='revient'] & .pe-nou{display:none}
@@ -632,7 +642,6 @@ html.acn-vt::view-transition-new(root){animation:acn-fond-in .35s linear both}
 		.hero-sub{text-wrap:pretty}
 		:is(.hero-acts,.crida-acts) .bt{width:100%;justify-content:center;text-align:center}
 		.croix{justify-self:center}
-		.crida figure{max-width:none}
 		/* deux colonnes égales ; le filet entre les deux (le script repère toujours les débuts de ligne) au milieu de l'écart */
 		.bandeau-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;--gb:1.25rem;gap:1.9rem var(--gb)}
 		.bm{font-size:clamp(1.3rem,6.2vw,1.65rem)}
