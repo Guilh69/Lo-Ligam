@@ -17,7 +17,9 @@ describe('la bibliothèque lit le carnet sans y écrire', () => {
 		expect(biblio).not.toContain('carnet.svelte.js');
 	});
 	it("n'écrit nulle part (ni mémoire du navigateur, ni base)", () => {
-		expect(biblio).not.toMatch(/setItem|removeItem|upsert|supabase/);
+		expect(biblio).not.toMatch(/setItem|removeItem|\.clear\(|upsert|supabase|localStorage\s*(\[|\.\w+\s*=[^=])/);
+		// la seule lecture permise : getItem
+		expect((biblio.match(/localStorage\.\w+/g) ?? []).every((m) => m === 'localStorage.getItem')).toBe(true);
 	});
 	it("passe l'identifiant du mot (pas le mot entier) à etatCarte", () => {
 		expect(biblio).toMatch(/etatReel\(carnetReel, c\.id,/);

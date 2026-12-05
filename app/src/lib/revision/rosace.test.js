@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ecartMinimal, rosace } from './rosace.js';
+import { ecartMinimal, plusProche, rosace } from './rosace.js';
 
 describe('rosace', () => {
 	it('rend n points, tous dans le disque', () => {
@@ -14,6 +14,13 @@ describe('rosace', () => {
 		const pts = rosace(260, 100);
 		const pas = 100 / Math.sqrt(260);
 		expect(ecartMinimal(pts)).toBeGreaterThan(pas * 0.7);
+	});
+	it('plusProche rend le point visé, ou -1 hors de portée', () => {
+		const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+		expect(plusProche(pts, 1, 1)).toBe(0);
+		expect(plusProche(pts, 9, -1)).toBe(1);
+		expect(plusProche(pts, 50, 50, 5)).toBe(-1);
+		expect(plusProche([], 0, 0)).toBe(-1);
 	});
 	it('accepte zéro et un point', () => {
 		expect(rosace(0)).toEqual([]);

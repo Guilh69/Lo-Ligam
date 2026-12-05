@@ -10,7 +10,10 @@
 	import Cadre from './Cadre.svelte';
 	import { chercher, surligner } from './recherche.js';
 	import { compter, enrichir, ETATS, etatSimule, filtrer, LIBELLES, meilleurEtat, PREFIXE_PARCOURS, voisins } from './bibliotheque.js';
-	import { ecartMinimal, rosace } from './rosace.js';
+	import { ecartMinimal, plusProche, rosace } from './rosace.js';
+	import { colorUnitat } from '#lib/parcors/colors.js';
+	import ApercuCongres from './ApercuCongres.svelte';
+	import { cleDe, compagnons, enrichirMots, formesDe, indexerMots, phrasesDuMot, surlignerMot } from './mots.js';
 	import { chargerChoses } from './donnees.js';
 	import { jouer } from './sons.svelte.js';
 
@@ -21,6 +24,8 @@
 	let choses = $state.raw([]);
 	let intitule = $state.raw((cle) => `Module ${cle}`);
 	let source = $state('simule');
+	/** 'mots' : les formes écrites (≈ 440) ; 'phrases' : les 260 phrases et mots seuls des modules */
+	let niveau = $state('mots');
 	let frontiere = $state(3);
 	let requete = $state('');
 	let etat = $state('tout');
@@ -45,18 +50,30 @@
 	const maxUnite = $derived(Math.max(1, ...choses.map((c) => Number(c.modul.split('-')[0]))));
 	const unites = $derived(Array.from({ length: maxUnite }, (_, i) => i + 1));
 
-	const mots = $derived.by(() => {
+	// les phrases : ce que les modules font apprendre, avec l'état de chacune
+	const phrases = $derived.by(() => {
 		if (source === 'reel' && carnetReel && etatReel) return enrichir(choses, (c) => meilleurEtat(etatReel(carnetReel, c.id, 'reconnais'), etatReel(carnetReel, PREFIXE_PARCOURS + c.id, 'reconnais')));
 		return enrichir(choses, (c) => etatSimule(c, frontiere));
 	});
-	const compte = $derived(compter(mots));
-	const resultats = $derived(chercher(filtrer(mots, { etat, unitat }), requete));
-	const visibles = $derived(resultats.slice(0, limite));
-	const fiche = $derived(mots.find((m) => m.id === choisi) ?? null);
-	const proches = $derived(fiche ? voisins(mots, fiche, 6) : []);
+	// les mots : chaque forme écrite dans ces phrases, avec le plus avancé de ses phrases pour état
+	const index = $derived(indexerMots(choses));
+	const etatParId = $derived(new Map(phrases.map((p) => [p.id, p.etat])));
+	const lesMots = $derived(enrichirMots(index, (id) => etatParId.get(id) ?? 'nouvelle').map((m) => ({ ...m, unitat: m.premiere, modul: m.modules[0] })));
+	const parCle = $derived(new Map(lesMots.map((m) => [m.cle, m])));
+	const liste = $derived(niveau === 'mots' ? lesMots : phrases);
 
-	// la rosace : un point par mot ; ceux qui ne répondent pas à la recherche s'effacent
-	const points = $derived(rosace(mots.length, 100));
+	const compte = $derived(compter(liste));
+	const resultats = $derived(chercher(filtrer(liste, { etat, unitat }), requete));
+	const visibles = $derived(resultats.slice(0, limite));
+	const fiche = $derived(liste.find((m) => m.id === choisi) ?? null);
+	const proches = $derived(fiche && niveau === 'phrases' ? voisins(phrases, fiche, 6) : []);
+	const mesCompagnons = $derived(fiche && niveau === 'mots' ? compagnons(fiche, lesMots, choses, 8) : []);
+	const motsDePhrase = $derived(fiche && niveau === 'phrases' ? [...new Set(formesDe(fiche.oc).map(cleDe))].map((k) => parCle.get(k)).filter(Boolean) : []);
+
+	// la rosace : un point par mot, du plus ancien (au centre) au plus récent (au bord), à la couleur de son unité ;
+	// ceux qui ne répondent pas à la recherche s'effacent
+	const rangee = $derived([...liste].sort((a, b) => a.unitat - b.unitat));
+	const points = $derived(rosace(rangee.length, 100));
 	const taille = $derived(Math.min(3.2, (ecartMinimal(points.slice(0, 220)) || 6) * 0.42));
 	const trouves = $derived(new Set(resultats.map((m) => m.id)));
 
@@ -94,7 +111,35 @@
 	function fermer() {
 		const id = choisi;
 		choisi = null;
-		tick().then(() => document.querySelector(`[data-id="${id}"]`)?.focus());
+		// la ligne n'est pas toujours affichée (vue rosace, mot au-delà de la première page) : on retombe sur la recherche
+		tick().then(() => (document.querySelector(`[data-id="${CSS.escape(id)}"]`) ?? document.getElementById('chercher-mot'))?.focus());
+	}
+	function changerNiveau(n) {
+		niveau = n;
+		choisi = null;
+		remettreEnHaut();
+	}
+	/** Passer d'une fiche à l'autre : on remet les filtres à zéro pour que la cible soit dans la liste. */
+	function aller(n, id) {
+		niveau = n;
+		requete = '';
+		etat = 'tout';
+		unitat = 0;
+		remettreEnHaut();
+		choisi = id;
+		jouer('toucher');
+		tick().then(() => ficheEl?.focus());
+	}
+	const versMot = (cle) => aller('mots', cle);
+	const versPhrase = (id) => aller('phrases', id);
+	/** Toucher la rosace : le point le plus proche de l'endroit touché s'ouvre (la liste dit la même chose, pour le clavier). */
+	function toucherRosace(e) {
+		const b = e.currentTarget.getBoundingClientRect();
+		if (!b.width || !b.height) return;
+		const x = ((e.clientX - b.left) / b.width) * 224 - 112;
+		const y = ((e.clientY - b.top) / b.height) * 224 - 112;
+		const i = plusProche(points, x, y, taille * 3 + 4);
+		if (i >= 0 && trouves.has(rangee[i].id)) ouvrir(rangee[i]);
 	}
 	const effacer = () => {
 		requete = '';
@@ -107,7 +152,7 @@
 <Cadre numero="02" titre="Bibliothèque des mots" sous="Tout ce qu'on a vu, retrouvable en deux touches" unitat={3} large>
 	<div class="entete">
 		<dl class="chiffres">
-			<div><dt>Mots</dt><dd>{compte.total}</dd></div>
+			<div><dt>{niveau === 'mots' ? 'Mots' : 'Phrases'}</dt><dd>{compte.total}</dd></div>
 			<div><dt>Su</dt><dd>{compte.acquise}</dd></div>
 			<div><dt>En cours</dt><dd>{compte['en-cours']}</dd></div>
 			<div><dt>Pas vu</dt><dd>{compte.nouvelle}</dd></div>
@@ -138,6 +183,11 @@
 		<input id="chercher-mot" type="search" placeholder="Chercher : « cossi », « maison », « fenestra »…" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={requete} oninput={remettreEnHaut} />
 		<div class="filtres">
 			<fieldset>
+				<legend>Afficher</legend>
+				<button type="button" class="pc pc-chip" aria-pressed={niveau === 'mots'} onclick={() => changerNiveau('mots')}>Mots ({lesMots.length})</button>
+				<button type="button" class="pc pc-chip" aria-pressed={niveau === 'phrases'} onclick={() => changerNiveau('phrases')}>Phrases ({phrases.length})</button>
+			</fieldset>
+			<fieldset>
 				<legend>État</legend>
 				<button type="button" class="pc pc-chip" aria-pressed={etat === 'tout'} onclick={() => ((etat = 'tout'), remettreEnHaut())}>Tous</button>
 				{#each ETATS as e (e)}
@@ -158,7 +208,7 @@
 			</fieldset>
 		</div>
 		<p class="nombre" role="status" aria-live="polite">
-			{resultats.length} mot{resultats.length > 1 ? 's' : ''}
+			{resultats.length} {niveau === 'mots' ? 'mot' : 'phrase'}{resultats.length > 1 ? 's' : ''}
 			{#if requete || etat !== 'tout' || unitat}· <button type="button" class="lien" onclick={effacer}>Tout afficher</button>{/if}
 		</p>
 	</div>
@@ -170,7 +220,7 @@
 			<div class="principal">
 				{#if vue === 'liste'}
 					{#if !resultats.length}
-						<p class="vide">Aucun mot ne répond à « {requete} ». On cherche sans tenir compte des accents ni des majuscules, en occitan comme en français.</p>
+						<p class="vide">{niveau === 'mots' ? 'Aucun mot' : 'Aucune phrase'} ne répond à « {requete} ». On cherche sans tenir compte des accents ni des majuscules, en occitan comme en français.{#if niveau === 'mots'} Un mot que le cours ne traduit pas seul se cherche en occitan.{/if}</p>
 					{:else}
 						<ul class="liste">
 							{#each visibles as m (m.id)}
@@ -179,7 +229,11 @@
 										<span class="repere {m.etat}" aria-hidden="true"></span>
 										<span class="textes">
 											<span class="oc" lang="oc">{#each surligner(m.oc, requete) as s, i (i)}{#if s.ok}<mark>{s.texte}</mark>{:else}{s.texte}{/if}{/each}</span>
-											<span class="fr">{#each surligner(m.fr, requete) as s, i (i)}{#if s.ok}<mark>{s.texte}</mark>{:else}{s.texte}{/if}{/each}</span>
+											{#if m.fr}
+												<span class="fr">{#each surligner(m.fr, requete) as s, i (i)}{#if s.ok}<mark>{s.texte}</mark>{:else}{s.texte}{/if}{/each}</span>
+											{:else}
+												<span class="fr">vu dans {m.nb} phrase{m.nb > 1 ? 's' : ''}</span>
+											{/if}
 										</span>
 										<span class="etat">{LIBELLES[m.etat]}</span>
 									</button>
@@ -187,45 +241,89 @@
 							{/each}
 						</ul>
 						{#if resultats.length > visibles.length}
-							<button type="button" class="pc pc-2 suite" onclick={() => (limite += PAGE)}>Voir {Math.min(PAGE, resultats.length - visibles.length)} mots de plus</button>
+							<button type="button" class="pc pc-2 suite" onclick={() => (limite += PAGE)}>Voir {Math.min(PAGE, resultats.length - visibles.length)} {niveau === 'mots' ? 'mots' : 'phrases'} de plus</button>
 						{/if}
 					{/if}
 				{:else}
 					<figure class="rosace">
-						<svg viewBox="-112 -112 224 224" aria-hidden="true">
-							{#each mots as m, i (m.id)}
-								<circle cx={points[i].x} cy={points[i].y} r={taille} class="pt {m.etat}" class:eteint={!trouves.has(m.id)} class:choisi={choisi === m.id} />
+						<!-- la liste dit la même chose : la rosace est un coup d'œil, pas un outil de lecture -->
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<svg viewBox="-112 -112 224 224" aria-hidden="true" class="cliquable" onclick={toucherRosace}>
+							{#each rangee as m, i (m.id)}
+								<circle cx={points[i].x} cy={points[i].y} r={taille} class="pt {m.etat}" class:eteint={!trouves.has(m.id)} class:choisi={choisi === m.id} style:--c={colorUnitat(m.unitat)} style:--i={Math.min(i, 260)} />
 							{/each}
 						</svg>
 						<figcaption>
-							Un point par mot, rangés comme les graines d'un tournesol : le dessin reste rond, et un mot garde sa place tant que la liste ne change pas.
+							Un point par {niveau === 'mots' ? 'mot' : 'phrase'}, du plus ancien (au centre) au plus récent (au bord), rangés comme les graines d'un tournesol. Chaque unité a sa couleur. Touche un point pour ouvrir sa fiche.
 							<span class="legende"><i class="repere acquise"></i> su <i class="repere en-cours"></i> en cours <i class="repere nouvelle"></i> pas vu</span>
-							La liste dit la même chose avec des mots : la rosace est un coup d'œil, pas un outil de lecture.
+							<span class="legende">
+								{#each unites as u (u)}<i class="unite-pastille" style:background={colorUnitat(u)}></i>{u}{/each} : les unités
+							</span>
+							La liste (bouton « Liste » de la rubrique « Vue ») dit la même chose avec des mots : la rosace est un coup d'œil, pas un outil de lecture.
 						</figcaption>
 					</figure>
 				{/if}
 			</div>
 
 			{#if fiche}
-				<aside class="fiche" aria-label="Fiche du mot" tabindex="-1" bind:this={ficheEl}>
+				<aside class="fiche" aria-label={niveau === 'mots' ? 'Fiche du mot' : 'Fiche de la phrase'} tabindex="-1" bind:this={ficheEl}>
 					<button type="button" class="ferme" onclick={fermer} aria-label="Fermer la fiche">Fermer</button>
-					<p class="etiquette">{intitule(fiche.modul)} · module {fiche.modul}</p>
-					<p class="grand" lang="oc">{fiche.oc}</p>
-					<p class="trad">{fiche.fr}</p>
-					<p class="statut"><span class="repere {fiche.etat}" aria-hidden="true"></span> {LIBELLES[fiche.etat]}</p>
-					{#if proches.length}
-						<p class="etiquette">Appris dans le même module</p>
-						<ul class="proches">
-							{#each proches as p (p.id)}
-								<li><button type="button" class="lien" onclick={() => ouvrir(p)}><span lang="oc">{p.oc}</span> · {p.fr}</button></li>
+					{#if niveau === 'mots'}
+						<p class="etiquette">Mot · unité{fiche.unitats.length > 1 ? 's' : ''} {fiche.unitats.join(', ')}</p>
+						<p class="grand" lang="oc">{fiche.oc}</p>
+						{#if fiche.fr}
+							<p class="trad">{fiche.fr}</p>
+						{:else}
+							<p class="trad discret">Le cours ne le traduit pas seul : son sens se lit dans ses phrases.</p>
+						{/if}
+						<p class="statut"><span class="repere {fiche.etat}" aria-hidden="true"></span> {LIBELLES[fiche.etat]}</p>
+						<p class="etiquette">Vu dans {fiche.nb} phrase{fiche.nb > 1 ? 's' : ''}</p>
+						<ul class="phrases">
+							{#each phrasesDuMot(fiche, phrases) as p (p.id)}
+								<li>
+									<button type="button" class="lien phrase" onclick={() => versPhrase(p.id)}>
+										<span class="repere {p.etat}" aria-hidden="true"></span>
+										<span class="textes">
+											<span lang="oc">{#each surlignerMot(p.oc, fiche.cle) as s, i (i)}{#if s.ok}<mark>{s.texte}</mark>{:else}{s.texte}{/if}{/each}</span>
+											<span class="fr">{p.fr}</span>
+										</span>
+									</button>
+								</li>
 							{/each}
 						</ul>
+						{#if mesCompagnons.length}
+							<p class="etiquette">Mots qu'on croise avec lui</p>
+							<ul class="chips">
+								{#each mesCompagnons as c (c.cle)}<li><button type="button" class="lien" lang="oc" onclick={() => versMot(c.cle)}>{c.forme}</button></li>{/each}
+							</ul>
+						{/if}
+						<ApercuCongres terme={fiche.cle} />
+					{:else}
+						<p class="etiquette">{intitule(fiche.modul)} · module {fiche.modul}</p>
+						<p class="grand" lang="oc">{fiche.oc}</p>
+						<p class="trad">{fiche.fr}</p>
+						<p class="statut"><span class="repere {fiche.etat}" aria-hidden="true"></span> {LIBELLES[fiche.etat]}</p>
+						{#if motsDePhrase.length}
+							<p class="etiquette">Les mots de cette phrase</p>
+							<ul class="chips">
+								{#each motsDePhrase as w (w.cle)}<li><button type="button" class="lien" lang="oc" onclick={() => versMot(w.cle)}>{w.forme}</button></li>{/each}
+							</ul>
+						{/if}
+						{#if proches.length}
+							<p class="etiquette">Appris dans le même module</p>
+							<ul class="proches">
+								{#each proches as p (p.id)}
+									<li><button type="button" class="lien" onclick={() => ouvrir(p)}><span lang="oc">{p.oc}</span> · {p.fr}</button></li>
+								{/each}
+							</ul>
+						{/if}
 					{/if}
-					<p class="suite-fiche">Dans le vrai site : le son du mot, les phrases où il apparaît, un bouton « Réviser ce mot ».</p>
+					<p class="suite-fiche">À venir dans la fiche : le son du mot et un bouton « Réviser ce mot ».</p>
 				</aside>
 			{/if}
 		</div>
 	{/if}
+	<p class="merci">Merci à lo Congrès : ses dictionnaires et ses outils servent à contrôler l'occitan du cours.</p>
 </Cadre>
 
 <style>
@@ -415,6 +513,10 @@
 		font-size: 0.88rem;
 		color: var(--t-tinta-2);
 	}
+	/* le surlignage garde le texte plein : sur le gris, il passerait sous 4,5:1 */
+	.fr mark {
+		color: var(--t-tinta);
+	}
 	.etat {
 		flex: none;
 		font-size: 0.8rem;
@@ -458,26 +560,49 @@
 		width: min(100%, 26rem);
 		height: auto;
 	}
+	.cliquable {
+		cursor: pointer;
+	}
+	/* un point = un mot, à la couleur de son unité ; plein = su, demi = en cours, vide = pas vu */
 	.pt {
 		fill: none;
-		stroke: var(--t-tinta-2);
-		stroke-width: 0.5;
+		stroke: var(--c, var(--t-tinta-2));
+		stroke-width: 0.7;
 		transition: opacity 0.2s;
+		/* la rosace pousse du centre vers le bord, calmement (animation retirée si on le demande) */
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: pousse 0.6s ease-out backwards;
+		animation-delay: calc(var(--i, 0) * 5ms);
 	}
 	.pt.acquise {
-		fill: var(--t-tinta);
-		stroke: var(--t-tinta);
+		fill: var(--c, var(--t-tinta));
 	}
 	.pt.en-cours {
-		fill: var(--t-aur, #9c5611);
-		stroke: var(--t-aur, #9c5611);
+		fill: color-mix(in srgb, var(--c, var(--t-tinta)) 38%, transparent);
 	}
 	.pt.eteint {
 		opacity: 0.12;
 	}
 	.pt.choisi {
 		stroke: var(--t-tinta);
-		stroke-width: 1.6;
+		stroke-width: 1.8;
+	}
+	@keyframes pousse {
+		from {
+			transform: scale(0);
+		}
+	}
+	.unite-pastille {
+		display: inline-block;
+		width: 0.8rem;
+		height: 0.8rem;
+		margin: 0 0.15rem 0 0.5rem;
+		border-radius: 3px;
+		vertical-align: -0.1em;
+	}
+	.unite-pastille:first-child {
+		margin-left: 0;
 	}
 	.rosace figcaption {
 		max-width: 34rem;
@@ -549,9 +674,56 @@
 		font-style: italic;
 		color: var(--t-tinta-2);
 	}
+	.trad.discret {
+		font-weight: 400;
+		font-size: 0.92rem;
+		color: var(--t-tinta-2);
+	}
+	.phrases,
+	.chips {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.1rem 0.9rem;
+	}
+	.lien.phrase {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		width: 100%;
+		min-height: 44px;
+		padding: 0.4rem 0;
+		border-bottom: 1px solid var(--t-linha);
+		text-align: left;
+		text-decoration: none;
+	}
+	.lien.phrase .repere {
+		margin-top: 0.3rem;
+	}
+	.merci {
+		margin: 1.2rem 0 0;
+		font-size: 0.85rem;
+		color: var(--t-tinta-2);
+	}
+	/* au doigt : cibles de 44 px, comme la charte le demande sur téléphone */
+	@media (pointer: coarse) {
+		.lien,
+		.ferme {
+			min-height: 44px;
+		}
+		.chips .lien {
+			display: inline-flex;
+			align-items: center;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.pt {
 			transition: none;
+			animation: none;
 		}
 	}
 </style>

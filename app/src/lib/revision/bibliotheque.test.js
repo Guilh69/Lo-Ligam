@@ -62,6 +62,10 @@ describe('compter et filtrer', () => {
 		expect(filtrer(mots)).toHaveLength(400);
 		expect(filtrer(mots, { etat: 'acquise' }).every((m) => m.etat === 'acquise')).toBe(true);
 		expect(filtrer(mots, { unitat: 2 }).every((m) => m.unitat === 2)).toBe(true);
+		// un mot vu dans plusieurs unités répond à chacune
+		const vus = [{ unitat: 1, unitats: [1, 3], etat: 'nouvelle' }, { unitat: 2, unitats: [2], etat: 'nouvelle' }];
+		expect(filtrer(vus, { unitat: 3 })).toHaveLength(1);
+		expect(filtrer(vus, { unitat: 2 })).toHaveLength(1);
 		const les2 = filtrer(mots, { etat: 'en-cours', unitat: 2 });
 		expect(les2.every((m) => m.etat === 'en-cours' && m.unitat === 2)).toBe(true);
 	});
