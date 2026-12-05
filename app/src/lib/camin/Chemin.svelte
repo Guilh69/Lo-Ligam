@@ -328,14 +328,20 @@
 		.gran .r-barra {
 			align-self: stretch;
 		}
+		/* le bouton suit la barre, sans etre pousse en bas de la colonne : la page
+		   defile avec le site, et la colonne est aussi haute que la grille ; en bas,
+		   il passait sous le bord de l ecran (verifie en ligne a 1280 x 800) */
 		.gran .r-bouton {
 			width: 100%;
-			margin-top: auto;
+			margin-top: 1rem;
 		}
+		/* sur grand ecran, la grille garde la taille de l ordinateur portable
+		   (sinon les cases grandissent avec la largeur et la page s allonge) */
 		.b-corps > h2,
 		.graela,
 		.suite {
 			grid-column: 2;
+			max-width: 52rem;
 			margin-inline: var(--pad);
 		}
 		.b-corps > h2 {

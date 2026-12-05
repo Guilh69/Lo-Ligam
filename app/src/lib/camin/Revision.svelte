@@ -94,9 +94,14 @@
 		{#if liste === null}
 			<p class="ap-petit">Je regarde ton carnet.</p>
 		{:else if aucune}
-			<p class="vide">Rien à revoir aujourd’hui. Les phrases que tu apprendras reviendront ici, espacées, au moment où il faut.</p>
+			<!-- « pour l'instant » : des phrases peuvent revenir plus tard dans la journée (liste ci-dessous) -->
+			<p class="vide">
+				Rien à revoir pour l’instant. {reviendront.length ? 'Les phrases ci-dessous' : 'Les phrases que tu apprendras'} reviendront ici, espacées, au moment où il faut.
+			</p>
 		{:else if reste.length}
-			<p>{pluriel(reste.length)}. Prends-les dans l’ordre que tu veux, ou laisse-les pour demain.</p>
+			<p>
+				{pluriel(reste.length)}. {reste.length > 1 ? 'Prends-les dans l’ordre que tu veux, ou laisse-les pour demain.' : 'Revois-la maintenant, ou laisse-la pour demain.'}
+			</p>
 		{:else}
 			<p role="status">Tout est vu pour aujourd’hui. Chaque phrase dit quand elle reviendra.</p>
 		{/if}
