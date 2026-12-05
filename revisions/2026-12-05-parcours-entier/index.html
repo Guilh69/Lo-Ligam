@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le parcours A1 en entier</title>
+<style>
+/* VOICE  plan de travail pour une personne, calme, charte de Lo Ligam
+   IDEA   un topo-guide de randonnée : douze bornes sur un sentier, chaque borne s'ouvre sur sa fiche d'étape
+   PICTURE la frise des douze étapes en grand, pleine largeur, verticale au téléphone ; l'état de chaque borne se lit d'un coup d'œil
+   COLOUR plâtre #f7f3ee, encre #2a1a10, brique #b53d17 pour le sentier, ocre #9c5611 pour les numéros ; nuit brun-rouge #22100a, crème #fbf1e1, or #eeaf34
+   TYPE   Limelight pour les titres, Luciole pour le texte
+   LAYOUT ordinateur : titre, frise, puis les fiches en deux colonnes (le cadre à gauche, les leçons à droite) ; téléphone : une colonne */
+@font-face{font-family:Limelight;src:url(fonts/limelight.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Luciole;src:url(fonts/luciole-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Luciole;src:url(fonts/luciole-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Luciole;src:url(fonts/luciole-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ee,#22100a);--ink:light-dark(#2a1a10,#fbf1e1);--ink2:light-dark(#5b4a3e,#e3d6c4);--line:light-dark(#ddd3c8,#4a2f22);--trail:light-dark(#b53d17,#c8481c);--acc:light-dark(#b53d17,#eeaf34);--num:light-dark(#9c5611,#eeaf34);--on:light-dark(#fff,#22100a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Luciole,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5.2vw,52px)}
+h2{font-size:clamp(26px,3vw,32px);margin-bottom:16px}
+p{margin:0 0 10px}
+i[lang=oc]{font-style:italic}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:62ch;color:var(--ink2);margin-top:16px}
+.top{padding-bottom:8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* la frise */
+.camin{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:30px;position:relative}
+.camin li{position:relative}
+.camin li::before{content:"";position:absolute;left:36px;right:0;top:17px;border-top:2px solid var(--trail)}
+.camin li:nth-child(6n)::before{display:none}
+.camin a{display:block;padding:50px 10px 4px 0;color:inherit;text-decoration:none;min-height:44px}
+.camin .m{position:absolute;top:0;left:0;width:36px;height:36px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--trail);font:700 15px Luciole,system-ui,sans-serif;color:var(--ink)}
+.camin b{display:block;font:400 17px/1.15 Limelight,Georgia,serif;margin-bottom:4px}
+.camin a:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.camin .o,.camin .k{display:block;font-size:13.5px;color:var(--ink2);line-height:1.35}
+.camin .k{margin-top:4px}
+.camin .e{display:block;font-size:13.5px;color:var(--ink2);margin-top:2px}
+.camin li.ecrite .e,.camin li.valide .e,.camin li.revoir .e{font-weight:700}
+.camin li.ecrite .e{color:var(--num)}
+.camin li.valide .m{background:var(--trail);color:#fff}
+.camin li.valide .e{color:var(--acc)}
+.camin li.revoir .m{background:var(--num);border-color:var(--num);color:var(--on)}
+.camin li.revoir .e{color:var(--num)}
+.now{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;justify-content:space-between}
+.now strong{font-size:18px}
+.legende{font-size:14.5px;color:var(--ink2);margin:0}
+.st{display:inline-block;width:9px;height:9px;border:1.5px solid var(--trail);vertical-align:1px;flex:none}
+.st.s{background:var(--trail)}
+#etat{font-size:14.5px;color:var(--ink2);margin:6px 0 0}
+/* deux colonnes de cadre */
+section+section{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+.cols p{max-width:62ch}
+ul.l{margin:0;padding:0;list-style:none}
+ul.l li{padding:6px 0 6px 18px;position:relative;border-bottom:1px solid var(--line)}
+ul.l li:last-child{border-bottom:0}
+ul.l li::before{content:"";position:absolute;left:0;top:15px;width:7px;height:7px;background:var(--trail)}
+.portes li::before{background:var(--num)}
+/* les fiches */
+.tete{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.tete h2{margin:0}
+.lien{min-height:44px;padding:0 4px;background:none;border:0;color:var(--acc);font:700 15.5px Luciole,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fiche{border-top:1px solid var(--line)}
+.fiche:last-child{border-bottom:1px solid var(--line)}
+.fiche summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:2.6em minmax(0,1fr) auto 28px;gap:4px 16px;align-items:baseline;padding:16px 0;min-height:44px}
+.fiche summary::-webkit-details-marker{display:none}
+.fiche summary::after{content:"+";font:400 26px/1 Luciole,system-ui,sans-serif;color:var(--ink2);text-align:right}
+.fiche[open] summary::after{content:"−"}
+.fiche summary:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.no{font:700 18px Luciole,system-ui,sans-serif;color:var(--num);font-variant-numeric:tabular-nums}
+.t b{display:block;font:400 clamp(22px,2.4vw,28px)/1.1 Limelight,Georgia,serif}
+.t span{display:block;font-size:16px;color:var(--ink2);margin-top:4px}
+.fiche .k{font-size:14.5px;color:var(--ink2);text-align:right;white-space:nowrap}
+.fiche .k .e{font-weight:700}
+.fiche .k .e.valide{color:var(--acc)}
+.fiche .k .e.revoir{color:var(--num)}
+.corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:8px 56px;padding:2px 0 30px 3.6em}
+.scena{font-size:17.5px;margin-bottom:14px}
+.cadre dl{margin:0}
+.cadre dt{font-weight:700;font-size:14.5px;margin-top:12px}
+.cadre dd{margin:2px 0 0;color:var(--ink2);font-size:15.5px}
+.cadre dd p{margin:0 0 6px}
+.cadre dd strong{color:var(--ink)}
+.lecons{list-style:none;margin:0;padding:0}
+.lecons>li{padding:12px 0 14px;border-top:1px solid var(--line)}
+.lecons>li:first-child{border-top:2px solid var(--ink)}
+.lecons h4{display:flex;gap:12px;align-items:baseline;margin:0 0 2px;font:700 17px/1.3 Luciole,system-ui,sans-serif}
+.lecons h4 em{font-style:normal;color:var(--num);flex:none;font-variant-numeric:tabular-nums;min-width:2.4em}
+.but{color:var(--ink2);margin:0 0 6px}
+.fr{list-style:none;margin:0;padding:0}
+.fr li{display:grid;grid-template-columns:14px minmax(0,1.1fr) minmax(0,1fr);gap:2px 12px;padding:4px 0;align-items:baseline}
+.fr b{font-weight:700}
+.fr li>span:last-child{color:var(--ink2);font-size:15.5px}
+.note{font-size:14.5px;color:var(--ink2);margin:6px 0 0}
+.ch::first-line{color:inherit}
+.ch b{color:var(--num)}
+.tag{font-size:14.5px;color:var(--num);margin:6px 0 0}
+/* l'avis */
+.avis{grid-column:1/-1;border-top:2px solid var(--ink);padding-top:16px;margin-top:6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 28px;align-items:start}
+.choix{display:flex;gap:10px;flex-wrap:wrap}
+.b{min-height:44px;padding:0 18px;font:700 16px Luciole,system-ui,sans-serif;border:2px solid var(--trail);background:transparent;color:var(--ink);cursor:pointer;border-radius:2px}
+.b.rv{border-color:var(--num)}
+.b.ok[aria-pressed=true]{background:var(--trail);color:#fff}
+.b.rv[aria-pressed=true]{background:var(--num);color:var(--on)}
+.b:disabled,.mic:disabled,textarea:disabled{opacity:.55;cursor:default}
+.nota label{display:block;font-weight:700;font-size:14.5px;margin-bottom:4px}
+textarea{display:block;width:100%;min-height:84px;padding:10px 12px;font:16px/1.5 Luciole,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2px;resize:vertical}
+.outils{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px}
+.mic{min-height:44px;padding:0 14px;font:700 15px Luciole,system-ui,sans-serif;background:transparent;color:var(--ink);border:1px solid var(--ink2);border-radius:2px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.mic::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}
+.mic.on{border-color:var(--trail);color:var(--acc)}
+.mic.on::before{background:currentColor}
+.mic[hidden]{display:none}
+.sv{font-size:14.5px;color:var(--ink2)}
+.ensemble .avis{grid-template-columns:minmax(0,1fr);border-top:0;padding-top:0;margin-top:0}
+footer{font-size:14px;color:var(--ink2)}
+footer p{max-width:90ch}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(max-width:900px){.camin{grid-template-columns:repeat(4,minmax(0,1fr))}.camin li:nth-child(6n)::before{display:block}.camin li:nth-child(4n)::before{display:none}.cols{grid-template-columns:minmax(0,1fr)}.corps{grid-template-columns:minmax(0,1fr);padding-left:0}.avis{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+.camin{grid-template-columns:minmax(0,1fr);row-gap:0}
+.camin li::before,.camin li:nth-child(6n)::before{display:none}
+.camin::before{content:"";position:absolute;left:17px;top:18px;bottom:18px;border-left:2px solid var(--trail)}
+.camin a{padding:6px 0 14px 52px}
+.camin b{font-size:20px}
+.camin .o,.camin .k,.camin .e{display:inline;margin:0}
+.camin .o+.k::before,.camin .k+.e::before{content:" · "}
+.fiche summary{grid-template-columns:2em minmax(0,1fr) 24px}
+.fiche .k{grid-column:2;text-align:left;white-space:normal}
+.fiche summary::after{grid-column:3;grid-row:1}
+.fr li{grid-template-columns:14px minmax(0,1fr)}
+.fr li>span:last-child{grid-column:2}
+.choix .b{flex:1}
+}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Le parcours A1 en entier</h1>
+<p class="lead">Douze scènes, de « Adieu ! » à une vraie rencontre : 59 petites leçons de trois à cinq minutes, soit environ quatre heures, et deux heures de révision. Ouvre chaque étape, lis ses leçons, puis dis si tu la valides.</p>
+</div></header>
+
+<section class="band" aria-label="Les douze étapes"><div class="wrap">
+<ol class="camin" id="camin"></ol>
+<div class="now">
+<strong id="bilan">Validées : 0 sur 12.</strong>
+<p class="legende"><span class="st s"></span> phrase tirée de tes livres ou d’une chronique · <span class="st"></span> phrase faite avec des mots vérifiés par lo Congrès : dis-moi si elle sonne faux</p>
+</div>
+<p id="etat" aria-live="polite"></p>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Une leçon, une étape</h2>
+<p>Chaque leçon suit le même geste : écouter, répéter, voir écrit, puis jouer (choisir, vrai ou faux, paires, trous, dialogue). Cinq nouveautés au plus par leçon.</p>
+<p>La dernière leçon d’une étape joue la scène entière. Viennent ensuite « Tu sais dire maintenant », puis un défi pour la vraie vie, au choix et jamais obligatoire : placer un petit mot ou une expression, sans avoir besoin d’un locuteur.</p>
+<p>Chaque jour, le carnet fait revenir les phrases d’avant. À dix ou quinze minutes par jour, quatre à six jours par semaine, l’A1 de l’appli tient en six à neuf semaines ; la visio et les vrais textes font le reste.</p>
+</div>
+<div>
+<h2>Avant le chemin</h2>
+<p>L’accueil propose cinq portes. Toutes mènent au même chemin : la porte change le mot d’accueil et quelques cartes, comme les mots des grands-parents à l’étape 3.</p>
+<ul class="l portes">
+<li>Je parle déjà</li>
+<li>Ma famille le parlait</li>
+<li>Je viens d’arriver dans la région</li>
+<li>Je viens d’un autre pays</li>
+<li>Curieux ou curieuse, sans lien</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" aria-label="Les étapes une par une"><div class="wrap">
+<div class="tete"><h2>Les étapes une par une</h2><button type="button" class="lien" id="tout">Tout ouvrir</button></div>
+<div id="fichas"></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Ce que je cherche encore</h2>
+<p class="note">Rien à faire pour toi : c’est mon travail avant d’écrire chaque étape.</p>
+<ul class="l">
+<li>Formules absentes de tes livres, à chercher dans le dicodòc : « excusez-moi », « répétez », « plus lentement ».</li>
+<li>Mots que lo Congrès ne confirme pas encore : « zéro », « cent », « octobre », « sœur », « mère », les nombres de 17 à 19, les nombres comme 21 ou 35, le pluriel d’<i lang="oc">euro</i>.</li>
+<li>Pages à revoir sur l’image avant d’enregistrer : <i lang="oc">Sabi pas</i>, <i lang="oc">Ai talent</i>. <i lang="oc">Cossí vas ?</i>, en tutoyant, attend aussi sa page : c’est pourquoi l’étape 1 le laisse de côté.</li>
+<li>À lire avant d’écrire : la chronique sur le salut gascon (étape 1), l’unité des métiers d’Òc-ben (étape 7), une source sur l’Euskaraldia (étape 12).</li>
+</ul>
+</div>
+<div class="ensemble">
+<h2>Ton avis sur l’ensemble</h2>
+<div id="avis-tot"></div>
+<p class="note">Un vrai choix t’attend plus tard, à l’étape 9 : « froid » se dit <i lang="oc">fred</i> ou <i lang="oc">freg</i> selon les endroits. Je te poserai la question à ce moment-là.</p>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Bâti sur l’ordre des douze scènes que tu as validé le 4 décembre, tes six livres et la recherche revérifiée. Les défis suivent ta règle : optionnels, une expression ou un petit mot, sans locuteur exigé ; pas de passé à l’A1. L’occitan de cette page est passé par lo Congrès le 5 décembre : un mot connu du dictionnaire ne garantit pas l’usage, d’où les phrases à relire. Seule l’étape 1 est écrite et en ligne ; les autres s’écriront dans cet ordre, une fois validées.</p>
+</div></footer>
+
+<script>
+{
+const U = [
+{n:1,fr:'Saluer',oc:'Adieu !',ecrite:true,
+scena:'Dans la rue ou au marché, tu croises quelqu’un que tu connais, puis une voisine âgée que tu vouvoies.',
+sais:'saluer, demander comment ça va et répondre, remercier et répondre au merci, dire au revoir ; choisir entre tu et vous.',
+lecture:'Où appuyer la voix : sur l’avant-dernière syllabe quand le mot finit par une voyelle, sur la dernière quand il finit par une consonne (*plaser*, *deman*). L’accent écrit montre l’exception (*cossí*, *mercé*).',
+mots:'Neuf formules, aucun nom.',
+cartes:['Ton accent est bienvenu, tu as le droit de mélanger avec le français : la *vergonha* est nommée dès le début.','*Adieu* ne veut pas dire adieu : c’est le salut de tous les jours.'],
+revient:'C’est le départ. *Adieu*, *Mercé* et *Amb plaser* reviennent à la fin de chaque leçon, puis aux étapes 4, 8 et 12.',
+defi:['Dis *Mercé* à quelqu’un aujourd’hui, en payant ou quand on te rend service.','Quand on te dit merci, réponds *Amb plaser*.'],
+lecons:[
+{fr:'Saluer',but:'Dire bonjour et au revoir, en tutoyant ou en vouvoyant.',f:[['Adieu !','Salut ! (à qui tu tutoies)','s'],['Adieu-siatz !','Bonjour ! Au revoir ! (en vouvoyant, ou à plusieurs)','s']]},
+{fr:'Demander des nouvelles',but:'Demander comment ça va, répondre que ça va bien.',f:[['Cossí anatz ?','Comment allez-vous ?','s'],['Aquò va plan !','Ça va bien !','s']]},
+{fr:'Remercier',but:'Remercier, et répondre au merci.',f:[['Mercé','Merci','s'],['Amb plaser','Avec plaisir','s']],lect:1},
+{fr:'Dire au revoir',but:'Dire au revoir de trois façons, puis jouer la scène entière avec la voisine.',f:[['A lèu !','À bientôt !','s'],['A deman !','À demain !','s'],['Al còp que ven !','À la prochaine !','s']],scene:1}
+]},
+{n:2,fr:'Se présenter',oc:'M’apèli…',
+scena:'Une première rencontre : une fête de village, une association, un premier cours. Tu te présentes et tu retournes la question.',
+sais:'dire ton nom, d’où tu es, où tu habites ; poser les mêmes questions ; répondre oui ou non, dire que tu ne sais pas, que tu ne comprends pas ; dire que tu parles un peu occitan.',
+lecture:'Le *o* se dit « ou », le *ò* se dit « o » (*soi*, *non*, *demòri*).',
+mots:'*ostal* (la maison, le foyer), et le nom occitan de ta commune.',
+cartes:['Pas de « je » devant le verbe : sa fin suffit. *Tu* en fin de phrase, c’est pour insister : *Qui siès, tu ?*','Une langue, des parlers : en gascon, « je m’appelle » ne se dit pas tout à fait pareil.'],
+revient:'*Adieu*, *Adieu-siatz* (étape 1). Ensuite, *soi*, *siès*, *es* reviennent aux étapes 3, 7, 10 et 11.',
+defi:['Réponds *Òc* au lieu de « oui », une fois dans la journée.','Présente-toi en occitan, à quelqu’un ou en t’enregistrant : *M’apèli…*, *Soi de…*, *Demòri a…*'],
+lecons:[
+{fr:'Dire son nom',but:'Dire comment tu t’appelles, et le demander à l’autre.',f:[['M’apèli…','Je m’appelle…','s'],['Qui siès, tu ?','Qui es-tu, toi ?','s'],['E tu ?','Et toi ?','c']]},
+{fr:'Dire d’où l’on est',but:'Dire d’où tu es, et le demander.',f:[['Soi de…','Je suis de…','c'],['D’ont siès, tu ?','D’où es-tu, toi ?','s'],['D’ont venes ?','D’où viens-tu ?','s']],note:'Premier petit tableau : *soi*, *siès*, *es*, et *sètz* pour vouvoyer.'},
+{fr:'Dire où l’on habite',but:'Dire où tu habites, avec le nom occitan de ta commune.',f:[['Demòri a…','J’habite à…','s']],lect:1},
+{fr:'Oui, non, je ne sais pas',but:'Répondre oui, non, si ; dire que tu ne sais pas, que tu ne comprends pas.',f:[['Òc. Non. Si.','Oui. Non. Si.','s'],['Sabi pas.','Je ne sais pas.','s'],['Compreni pas.','Je ne comprends pas.','c']],note:'La négation *pas* se met après le verbe.',cherche:'« répétez » et « plus lentement ».'},
+{fr:'La scène : une première rencontre',but:'Te présenter en entier, retourner la question, dire que tu parles un peu occitan.',f:[['Parli un pauc occitan.','Je parle un peu occitan.','c']],scene:1}
+]},
+{n:3,fr:'La famille',oc:'La familha',
+scena:'On montre des photos de famille, ou c’est un repas de famille.',
+sais:'présenter tes proches, demander « c’est ton frère ? », compter jusqu’à dix, dire l’âge d’un enfant.',
+lecture:'Le *a* final se dit « o » (*familha*, *filha*, *mameta*, *amiga*, *cosina*).',
+mots:'*paire*, *fraire*, *filh*, *filha*, *mameta*, *papet*, *menina*, *pepin*, *amic*, *amiga*, *cosin*, *cosina* ; les nombres de un à dix.',
+cartes:['Proverbe : *Raça raceja.* (bon sang ne saurait mentir)','Pour la porte « Ma famille le parlait » : les mots des grands-parents, *mameta* et *papet*.','*uèch* ou *uèit* : huit ne se dit pas pareil partout.'],
+revient:'*soi*, *siès*, *es* (étape 2), la question au ton (étape 1). Ensuite, *ai*, *as*, *a* reviennent aux étapes 8 et 9, les nombres aux étapes 4, 5 et 9.',
+defi:['Parle de ta grand-mère ou de ton grand-père en disant *mameta* ou *papet*.','Quand un enfant ressemble à ses parents, dis *Raça raceja.*'],
+lecons:[
+{fr:'Présenter un proche',but:'Présenter quelqu’un : mon frère, ma fille, mon amie.',f:[['Es mon fraire.','C’est mon frère.','c'],['Es ma filha.','C’est ma fille.','c'],['Es mon amiga.','C’est mon amie.','c']],note:'*mon*, *ma*, *ton*, *ta* ; devant une voyelle, *mon amiga* garde *mon*.',cherche:'« sœur » et « mère ».'},
+{fr:'Les grands-parents',but:'Nommer les grands-parents, avec les mots de plusieurs endroits.',f:[['Es ma mameta.','C’est ma grand-mère.','c'],['lo papet','le grand-père','s'],['la menina, lo pepin','la grand-mère, le grand-père, ailleurs','s']],lect:1},
+{fr:'Compter jusqu’à dix',but:'Compter de un à dix.',f:[['un, dos, tres, quatre, cinc','1, 2, 3, 4, 5','s'],['sièis, sèt, uèch, nòu, dètz','6, 7, 8, 9, 10','s']],note:'*un*, *una* et *dos*, *doas* : un et deux changent au féminin.',cherche:'« zéro ».'},
+{fr:'Combien, et quel âge',but:'Dire combien de frères ou d’enfants tu as ; demander et dire l’âge d’un enfant.',f:[['Ai un fraire.','J’ai un frère.','c'],['Quant as d’ans ?','Quel âge as-tu ?','s'],['Ai … ans.','J’ai … ans.','s']],note:'*ai*, *as*, *a* : j’ai, tu as, il ou elle a. Le pluriel prend un *s*.'},
+{fr:'La scène : les photos de famille',but:'Montrer tes photos, présenter tes proches, poser des questions sur ceux de l’autre.',f:[['Es ton fraire ?','C’est ton frère ?','c']],scene:1}
+]},
+{n:4,fr:'Au marché',oc:'Al mercat',
+scena:'Au marché ou à la boulangerie, on achète du pain et des fruits.',
+sais:'demander poliment ce que tu veux, demander ce qu’est une chose, demander et comprendre un prix, compter jusqu’à vingt.',
+lecture:'Le *n* final ne se dit pas, et jamais de son nasal (*pan*, *vin*, *un*, *bon*).',
+mots:'*pan*, *aiga*, *vin*, *poma*, *uòu*, *fruch*, *carn*, *peis*, *mercat*, *crompar*, *pagar*, *car*, *euro* ; les nombres de onze à vingt.',
+cartes:['Proverbe : *Aquò manja pas de pan.* (ça ne mange pas de pain)','« Avé plaisir », dans le français du Midi, vient de *amb plaser*.'],
+revient:'*Mercé*, *Amb plaser* (étape 1), les nombres de un à dix (étape 3). Ensuite, *vòli* et *de* reviennent à l’étape 8.',
+defi:['Chez un commerçant, dis *Se vos plai* ; le reste en français, c’est permis.','Quand quelqu’un hésite à essayer, place le proverbe : *Aquò manja pas de pan.*'],
+lecons:[
+{fr:'Demander poliment',but:'Dire s’il vous plaît et s’il te plaît ; les premiers mots du marché.',f:[['Se vos plai.','S’il vous plaît.','s'],['Se te plai.','S’il te plaît.','s']],note:'Mots : *pan*, *aiga*, *vin*.'},
+{fr:'Dire ce que l’on veut',but:'Dire ce que tu veux : du pain, du vin.',f:[['Vòli de pan, se vos plai.','Je veux du pain, s’il vous plaît.','c'],['Vòli de vin.','Je veux du vin.','c']],note:'*de* devant le nom, jamais « du » ni « des ».',lect:1},
+{fr:'Qu’est-ce que c’est ?',but:'Demander ce qu’est une chose, et répondre.',f:[['Qu’es aquò ?','Qu’est-ce que c’est ?','s'],['Es una poma.','C’est une pomme.','c'],['Es un fruch.','C’est un fruit.','c']]},
+{fr:'Les prix, jusqu’à vingt',but:'Demander un prix, le comprendre ; compter de onze à vingt.',f:[['Quant còsta ?','Combien ça coûte ?','c'],['Es tròp car !','C’est trop cher !','c'],['onze, dotze, tretze, catòrze, quinze, setze… vint','11, 12, 13, 14, 15, 16… 20','s']],note:'*fòrça*, *pauc*, *pro*, *tròp* : beaucoup, peu, assez, trop.',cherche:'17, 18, 19 et le pluriel d’*euro*.'},
+{fr:'La scène : au marché',but:'Saluer, demander, payer, remercier, partir.',f:[],scene:1}
+]},
+{n:5,fr:'L’heure, un rendez-vous',oc:'Quina ora es ?',
+scena:'Au téléphone ou par message, tu fixes un rendez-vous avec un ami.',
+sais:'demander et dire l’heure, dire quel jour on est, proposer un jour (aujourd’hui, demain, mardi), le matin ou le soir.',
+lecture:'Tous les *e* se disent ; le *e* est fermé, le *è* est ouvert (*sèt*, *dètz*, *sèm* contre *setmana*, *deman*).',
+mots:'*ora*, *minuta*, *jorn*, *setmana*, *mièja*, *quart* ; les sept jours ; *uèi*, *ièr*, *deman*, *matin*, *vèspre*, *miègjorn*.',
+cartes:['Proverbe, en français pour l’instant : « la mère des jours n’est pas morte » (on a bien le temps).','Tous les jours commencent par *di* (Louis Pastre).'],
+revient:'*A deman !* (étape 1), *es* et *son* (étape 2), les nombres jusqu’à douze (étapes 3 et 4).',
+defi:['En quittant quelqu’un que tu revois demain, dis *A deman !*','Demande l’heure en occitan, même si on te répond en français : *Quina ora es ?*'],
+lecons:[
+{fr:'Demander l’heure',but:'Demander l’heure, dire une heure ronde et midi.',f:[['Quina ora es ?','Quelle heure est-il ?','s'],['Es miègjorn.','Il est midi.','s'],['Son onze oras.','Il est onze heures.','s']]},
+{fr:'Les demies et les quarts',but:'Dire une heure et demie, une heure et quart.',f:[['Son onze oras e mièja.','Il est onze heures et demie.','s'],['… e quart','… et quart','c']]},
+{fr:'Les jours de la semaine',but:'Nommer les sept jours.',f:[['diluns, dimars, dimècres, dijòus','lundi, mardi, mercredi, jeudi','s'],['divendres, dissabte, dimenge','vendredi, samedi, dimanche','s']],lect:1},
+{fr:'Aujourd’hui, demain, matin ou soir',but:'Dire quel jour on est ; hier, aujourd’hui, demain ; le matin, le soir.',f:[['Quin jorn sèm ?','Quel jour sommes-nous ?','s'],['Uèi sèm lo 3 de decembre.','Aujourd’hui, nous sommes le 3 décembre.','s'],['ièr, uèi, deman','hier, aujourd’hui, demain','s'],['lo matin, lo vèspre','le matin, le soir','s']]},
+{fr:'La scène : fixer un rendez-vous',but:'Proposer un jour et une heure à un ami, par message ou au téléphone.',f:[['A quina ora ?','À quelle heure ?','c']],scene:1}
+]},
+{n:6,fr:'Demander son chemin',oc:null,
+scena:'Dans une ville ou un village que tu ne connais pas, tu cherches la gare, la place, la pharmacie.',
+sais:'demander où est un lieu, comprendre une indication simple (ici, là, tout droit), dire où tu vas et ce que tu vas faire.',
+lecture:'Le *v* se dit « b » (*vau*, *vas*, *va*, *vila*, *venes*).',
+mots:'*vila*, *vilatge*, *carrièra*, *camin*, *plaça*, *gara*, *glèisa*, *escòla*, *farmacia*, *tren*, *luòc* ; *aicí*, *aquí*.',
+cartes:['Proverbe : *Tot camin mena a la vila.* (tous les chemins mènent à la ville)','Les noms occitans des lieux, sur les panneaux bilingues.'],
+revient:'*va*, *anatz* (étape 1) avant le tableau entier ; *crompar*, *pan*, *mercat* (étape 4) ; *Mercé*.',
+defi:['Montre quelque chose en disant *Aquí !*','En sortant, dis où tu vas : *Vau a…*'],
+lecons:[
+{fr:'Demander où est un lieu',but:'Demander où se trouvent la gare, la place, la pharmacie.',f:[['Ont es la gara ?','Où est la gare ?','c'],['Ont es la plaça ?','Où est la place ?','c'],['Ont es la farmacia ?','Où est la pharmacie ?','c']],cherche:'« excusez-moi ».'},
+{fr:'Comprendre la réponse',but:'Comprendre ici, là, tout droit, à droite, à gauche.',f:[['Aquí !','Là !','s'],['Aicí.','Ici.','s'],['Tot drech.','Tout droit.','c'],['A drecha, a esquèrra.','À droite, à gauche.','c']]},
+{fr:'Aller, au présent',but:'Dire où tu vas, le demander : le verbe aller en entier.',f:[['Ont vas ?','Où vas-tu ?','s'],['Vau a la gara.','Je vais à la gare.','c']],note:'Premier tableau complet : *vau*, *vas*, *va*, *anam*, *anatz*, *van*.',lect:1},
+{fr:'Ce que je vais faire',but:'Dire ce que tu vas faire ; *al* pour « au ».',f:[['Vau crompar de pan.','Je vais acheter du pain.','c'],['Vau al mercat.','Je vais au marché.','c'],['I a una farmacia ?','Il y a une pharmacie ?','c']]},
+{fr:'La scène : perdu dans un village',but:'Demander ton chemin, comprendre la réponse, remercier.',f:[['Tot camin mena a la vila.','Tous les chemins mènent à la ville.','s']],scene:1}
+]},
+{n:7,fr:'Sa journée',oc:'Qué fas ?',
+scena:'Tu racontes ta journée et ton travail à quelqu’un que tu viens de rencontrer.',
+sais:'dire ce que tu fais d’habitude, le matin, le soir ; dire ton métier ; dire toujours, souvent, jamais ; demander ce que fait l’autre.',
+lecture:'Le *r* final des verbes ne se dit pas (*parlar*, *trabalhar*, *manjar*, *dormir*, *far*).',
+mots:'*trabalh*, *mestièr*, *mètge*, *professor* ; *parlar*, *escotar*, *legir*, *escriure*, *dormir*, *levar*, *trabalhar*, *aprene*.',
+cartes:['On écrit *m*, on dit *n* : *anam*.','Des métiers sont devenus des noms de famille.'],
+revient:'*Parli un pauc occitan* (étape 2), cette fois avec le tableau ; *soi* (étape 2) ; *matin*, *vèspre* (étape 5).',
+defi:['Demande *Qué fas ?* à quelqu’un de chez toi.','Dis à quelqu’un qui ne le sait pas encore : *Parli un pauc occitan.*'],
+lecons:[
+{fr:'Demander ce que fait l’autre',but:'Demander ce que fait quelqu’un ; dire ton métier.',f:[['Qué fas ?','Qu’est-ce que tu fais ?','s'],['Soi mètge.','Je suis médecin.','c'],['Soi professor.','Je suis professeur.','c']],note:'*far* : *fau*, *fas*, *fa*.'},
+{fr:'Parler, au présent',but:'Les verbes en *-ar* : je parle, tu parles, vous parlez.',f:[['Parli un pauc occitan.','Je parle un peu occitan.','c'],['Parlas occitan ?','Tu parles occitan ?','c'],['Parlatz occitan ?','Vous parlez occitan ?','c']],note:'« Je » finit en *-i*, et la fin du verbe suffit.'},
+{fr:'Ma journée',but:'Dire ce que tu fais le matin et le soir.',f:[['Lo matin, trabalhi.','Le matin, je travaille.','c'],['Lo vèspre, parli occitan.','Le soir, je parle occitan.','c']],note:'Une dizaine de verbes : *parlar*, *escotar*, *legir*, *escriure*, *dormir*…',lect:1},
+{fr:'Toujours, souvent, jamais',but:'Dire si tu le fais toujours, souvent ou jamais.',f:[['Parli sovent occitan.','Je parle souvent occitan.','c'],['Trabalhi totjorn.','Je travaille toujours.','c'],['Jamai !','Jamais !','s'],['Val res.','Ça ne vaut rien.','s']],note:'*jamai* et *res* se passent de *pas*.'},
+{fr:'La scène : raconter sa journée',but:'Raconter ta journée en cinq phrases, demander celle de l’autre.',f:[['E tu, qué fas ?','Et toi, qu’est-ce que tu fais ?','c']],scene:1}
+]},
+{n:8,fr:'Un repas',oc:'A taula',
+scena:'Un repas chez des amis ou en famille.',
+sais:'dire ce que tu aimes, ce que tu n’aimes pas, ce que tu préfères ; dire que tu as faim ou soif ; demander qu’on te passe quelque chose ; accepter, refuser, remercier.',
+lecture:'Dans *ai*, *au*, *eu*, les deux lettres s’entendent (*aiga*, *pauc*, *beure*, *paire*).',
+mots:'*carn*, *peis*, *sal*, *òli*, *lach*, *sucre*, *cafè* ; *manjar*, *beure* ; *talent*, *set*.',
+cartes:['Proverbe : *Lo melhor medecin es lo topin.* (le meilleur médecin, c’est la marmite)','Le lait et la nuit ne se disent pas pareil partout en Languedoc.'],
+revient:'*ai* (étape 3) ; *vòli*, *de pan*, *pro*, *tròp* (étape 4) ; *Se te plai*, *Mercé*.',
+defi:['Appelle ta maison à table en occitan : *A taula !*','À table, dis le proverbe et explique-le : *Lo melhor medecin es lo topin.*'],
+lecons:[
+{fr:'J’ai faim, j’ai soif',but:'Dire que tu as faim ou soif ; appeler à table.',f:[['Ai talent.','J’ai faim.','s'],['Ai set.','J’ai soif.','c'],['A taula !','À table !','c']]},
+{fr:'Ce que j’aime',but:'Dire ce que tu aimes, ce que tu n’aimes pas ; le demander.',f:[['Aimi lo peis.','J’aime le poisson.','c'],['Aimi pas lo cafè.','Je n’aime pas le café.','c'],['Aimas la carn ?','Tu aimes la viande ?','c']]},
+{fr:'Ce que je préfère',but:'Dire ce que tu préfères ; manger, boire.',f:[['Estimi mai l’aiga.','Je préfère l’eau.','c']],note:'*manjar*, *beure* : manger, boire.',lect:1},
+{fr:'Passer le sel',but:'Demander qu’on te passe quelque chose ; les mots qui changent de genre.',f:[['Passa-me la sal, se te plai.','Passe-moi le sel, s’il te plaît.','c'],['Passa-me lo pan.','Passe-moi le pain.','c']],note:'*la sal*, *la lach*, *l’òli* : pas le même genre qu’en français.'},
+{fr:'La scène : un repas chez des amis',but:'Accepter, refuser, remercier à table ; dire le proverbe.',f:[['Lo melhor medecin es lo topin.','Le meilleur médecin, c’est la marmite.','s']],scene:1}
+]},
+{n:9,fr:'Le temps qu’il fait',oc:'Lo temps',
+scena:'Avec un voisin, devant la porte ou au café, on parle de la pluie et du beau temps, puis des fêtes de l’année.',
+sais:'dire le temps qu’il fait, nommer les saisons et les mois, dire une date, souhaiter une bonne année et une bonne fête, dire l’âge d’un adulte.',
+lecture:'Le *nh* se dit « gn », le *lh* est un seul son (*montanha*, *campanha*, *julhet*).',
+mots:'*solelh*, *vent*, *nèu*, *nèbla*, *caud* ; les saisons et les mois ; les dizaines jusqu’à *nonanta*.',
+cartes:['Un vrai texte : le vœu *A l’an que ven, e se sèm pas mai, que siam pas mens*, lu et expliqué.','Les images du temps : *Tomba de pèiras de molin* (il tombe des meules de moulin).'],
+revient:'*fa* (étape 7), la date et *sèm* (étape 5), *Ai … ans* (étape 3).',
+defi:['Dis le temps du jour en occitan : *Plòu*, *Fa solelh*…','Le jour où il pleut très fort, dis *Tomba de pèiras de molin.*'],
+lecons:[
+{fr:'Le temps qu’il fait',but:'Dire le temps qu’il fait.',f:[['Fa solelh.','Il y a du soleil.','s'],['Plòu.','Il pleut.','s'],['Fa vent.','Il y a du vent.','s'],['Fa nèbla.','Il y a du brouillard.','s'],['Fa caud.','Il fait chaud.','c']]},
+{fr:'Les saisons',but:'Nommer les saisons ; une image du temps.',f:[['la prima','le printemps','c'],['l’estiu, l’auton, l’ivèrn','l’été, l’automne, l’hiver','s'],['Tomba de pèiras de molin.','Il pleut à verse.','s']]},
+{fr:'Les mois et la date',but:'Nommer les mois, dire une date.',f:[['genièr, febrièr, març, abril, mai, junh','de janvier à juin','s'],['julhet, agost, setembre, novembre, decembre','de juillet à décembre, sauf octobre','s']],lect:1,cherche:'« octobre ».'},
+{fr:'Les nombres jusqu’à cent',but:'Compter par dizaines ; dire l’âge d’un adulte.',f:[['vint, trenta, quaranta, cinquanta','20, 30, 40, 50','s'],['seissanta, setanta, ochanta, nonanta','60, 70, 80, 90','s']],note:'*setanta*, *ochanta*, *nonanta* : pas de « soixante-dix ».',cherche:'« cent », et les nombres comme 21 ou 35.'},
+{fr:'La scène : la pluie, le beau temps et les vœux',but:'Parler du temps avec un voisin ; souhaiter une bonne année, une bonne fête.',f:[['Bona annada !','Bonne année !','s'],['Bona fèsta !','Bonne fête !','s'],['A l’an que ven, e se sèm pas mai, que siam pas mens.','À l’an qui vient, et si nous ne sommes pas plus, que nous ne soyons pas moins.','s']],scene:1}
+]},
+{n:10,fr:'Avoir mal',oc:'Lo cap me dòl',
+scena:'Un proche voit que tu ne vas pas bien ; tu passes à la pharmacie.',
+sais:'dire où tu as mal, que tu es fatigué ou malade, nommer les parties du corps, demander à quelqu’un comment il va vraiment.',
+lecture:'Les consonnes finales s’entendent (*cap*, *nas*, *còs*, *braç*), et le *s* du pluriel aussi.',
+mots:'*lo cap*, *la cara*, *lo còs*, *lo braç*, *l’esquina*, *la camba*, *lo pè*, *la man*, *lo nas*, *lo ventre* ; *malaut*, *fatigat*.',
+cartes:['*lo còs* (le corps) n’est pas *lo còr* (le cœur).','Le corps en gascon ne se dit pas tout à fait pareil.','« Avoir le ventre derrière le dos » : avoir très faim.'],
+revient:'*Cossí anatz ?*, *Aquò va plan* (étape 1) ; *soi* (étape 2) ; *mon*, *ma* (étape 3), contre *lo* devant le corps.',
+defi:['Le soir, dis *Soi fatigat* au lieu du français.','Le jour où ça t’arrive (on ne te le souhaite pas), dis *Lo cap me dòl.*'],
+lecons:[
+{fr:'Le corps',but:'Nommer les parties du corps.',f:[['lo cap, la cara, lo nas','la tête, le visage, le nez','s'],['lo braç, la man, la camba, lo pè','le bras, la main, la jambe, le pied','s'],['lo còs, l’esquina, lo ventre','le corps, le dos, le ventre','s']],lect:1},
+{fr:'Dire où l’on a mal',but:'Dire où tu as mal.',f:[['Lo cap me dòl.','J’ai mal à la tête.','s'],['La camba me dòl.','J’ai mal à la jambe.','c'],['Lo ventre me dòl.','J’ai mal au ventre.','c']],note:'On dit « la tête me fait mal », avec *lo*, pas « ma tête ».'},
+{fr:'Fatigué, malade',but:'Dire que tu es fatigué ou malade ; demander comment va l’autre, vraiment.',f:[['Soi fatigat.','Je suis fatigué.','c'],['Soi malaut.','Je suis malade.','c'],['Aquò va pas plan.','Ça ne va pas bien.','c']]},
+{fr:'La scène : à la pharmacie',but:'Expliquer à un proche, puis au pharmacien, ce qui ne va pas.',f:[],scene:1}
+]},
+{n:11,fr:'Décrire',oc:'Cossí es ?',
+scena:'À une fête, tu cherches quelqu’un dans la foule ; tu décris un objet perdu.',
+sais:'décrire une personne ou une chose (couleur, taille, caractère), comparer deux choses, dire ce que tu ressens.',
+lecture:'Le *ch* se dit « tch » ; le *j*, et le *g* devant *e* ou *i*, se disent « dj » (*jaune*, *roge*, *irange*).',
+mots:'*blau*, *blanc*, *jaune*, *negre*, *roge*, *verd*, *irange*, *castanh* ; *petit*, *polit*, *polida*, *bèl*, *bèla* ; *content*, *trist*, *paur*.',
+cartes:['*Brave* veut dire gentil, et parfois un peu naïf.','« Comme un… » : les images d’animaux, *testut coma una muòla*.'],
+revient:'*es* (étape 2) ; *mon*, *ma* et *ai* (étape 3) ; *lo vin* (étape 4).',
+defi:['Dis la couleur d’une chose en occitan, à quelqu’un : *roge*, *blau*…','Dis-le de quelqu’un, en le pensant : *Es bona pasta.*'],
+lecons:[
+{fr:'Les couleurs',but:'Nommer les couleurs.',f:[['roge, blau, verd, jaune','rouge, bleu, vert, jaune','s'],['blanc, negre, irange, castanh','blanc, noir, orange, marron','s']],lect:1},
+{fr:'Décrire une chose',but:'Dire la couleur et la taille d’une chose ; l’adjectif après le nom.',f:[['un vin blanc, un vin roge','un vin blanc, un vin rouge','c'],['Es petit. Es polit.','C’est petit. C’est joli.','c']],note:'Au féminin, *-a* : *polit*, *polida* ; *bèl*, *bèla*.'},
+{fr:'Décrire une personne',but:'Dire le caractère de quelqu’un, avec des images.',f:[['Es bona pasta.','C’est une bonne pâte.','s'],['Es brave.','Il est gentil (et un peu naïf).','s'],['Es testut coma una muòla.','Il est têtu comme une mule.','s']]},
+{fr:'Comparer',but:'Comparer deux choses ou deux personnes.',f:[['Aqueste es mai petit.','Celui-ci est plus petit.','c'],['Lo vin roge es melhor.','Le vin rouge est meilleur.','c'],['Es tan polit coma…','Il est aussi joli que…','c']]},
+{fr:'La scène : retrouver quelqu’un dans la foule',but:'Décrire la personne que tu cherches, répondre aux questions ; dire ce que tu ressens.',f:[['Cossí es ?','Comment est-il ?','c'],['Soi content.','Je suis content.','c'],['Ai paur.','J’ai peur.','c']],scene:1}
+]},
+{n:12,fr:'Une vraie rencontre',oc:null,
+scena:'Une vraie rencontre en occitan : une fête, un café occitan, un cercle. Tu te présentes, tu parles de toi et des tiens, de ce que tu fais, tu proposes de se revoir, vous vous quittez.',
+sais:'tenir une petite conversation complète ; proposer quelque chose à plusieurs ; relier tes phrases ; écouter et comprendre un conte très court.',
+lecture:'*uè*, *iè*, *uò* se lisent d’un seul souffle (*uèi*, *ièr*, *siès*, *nuèch*, *fuòc*, *luòc*, *uòu*), tous déjà entendus.',
+mots:'Peu de neuf : *fuòc*, et les mots que tu choisis pour la rencontre.',
+cartes:['Un vrai texte : un conte très court, lu avec toi, qui prépare la visio.','Rester en occitan quand l’autre passe au français.','Une autre langue minorisée qui ose, au Pays basque (source à trouver).'],
+revient:'Tout : chaque phrase des étapes 1 à 11 peut revenir dans la scène.',
+defi:['En quittant quelqu’un, dis *Al còp que ven !*','Va à une rencontre en occitan (café, cercle, fête, ou la visio) et présente-toi.'],
+lecons:[
+{fr:'Relier ses phrases',but:'Relier deux phrases : et, mais, parce que.',f:[['Soi de…, e demòri a…','Je suis de…, et j’habite à…','c'],['Parli un pauc occitan, mas compreni.','Je parle un peu occitan, mais je comprends.','c'],['Apreni l’occitan perque…','J’apprends l’occitan parce que…','c']]},
+{fr:'Proposer à plusieurs',but:'Proposer quelque chose à plusieurs ; le futur proche à plusieurs.',f:[['Qué fasèm, ara ?','Qu’est-ce qu’on fait, maintenant ?','s'],['Anam manjar ?','On va manger ?','c']]},
+{fr:'Rester en occitan',but:'Quand l’autre passe au français, continuer en occitan ; dire ce que tu ne comprends pas.',f:[['Compreni pas.','Je ne comprends pas.','c'],['Parlatz occitan ?','Vous parlez occitan ?','c']],lect:1,cherche:'« répétez » et « plus lentement », comme à l’étape 2.'},
+{fr:'Un conte très court',but:'Écouter et comprendre un conte très court, lu avec toi.',f:[['Un còp èra…','Il était une fois…','s'],['E cric e crac, mon conte es acabat.','Et cric et crac, mon conte est fini.','s']]},
+{fr:'Tout ce que tu sais dire',but:'La grande révision : les phrases des onze étapes reviennent dans les jeux.',f:[]},
+{fr:'La scène : une vraie rencontre',but:'La conversation entière : saluer, te présenter, parler des tiens et de ta journée, proposer de se revoir, partir.',f:[['Al còp que ven !','À la prochaine !','s']],scene:1}
+]}
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const oc = (s) => esc(s).replace(/\*([^*]+)\*/g, '<i lang="oc">$1</i>');
+const typo = (s) => s.replace(/ ([;?!»])/g, ' $1').replace(/ :/g, ' :').replace(/« /g, '« ');
+const ST = {s:'tirée de tes livres ou d’une chronique', c:'faite avec des mots vérifiés'};
+
+function lecon(u, l, i) {
+	const ph = l.f.length
+		? '<ul class="fr">' + l.f.map((p) => `<li><span class="st ${p[2]}" title="${ST[p[2]]}"><span class="vh">${ST[p[2]]}</span></span><b lang="oc">${esc(p[0])}</b><span>${esc(p[1])}</span></li>`).join('') + '</ul>'
+		: '<p class="note">Rien de nouveau : tout ce que tu sais sert.</p>';
+	const aussi = [l.lect ? 'la règle de lecture de l’étape' : '', l.scene ? 'la scène entière, en dialogue' : ''].filter(Boolean);
+	return `<li><h4><em>${u.n}.${i + 1}</em>${esc(l.fr)}</h4><p class="but">${oc(l.but)}</p>${ph}`
+		+ (l.note ? `<p class="note">${oc(l.note)}</p>` : '')
+		+ (l.cherche ? `<p class="note ch"><b>À chercher</b> : ${oc(l.cherche)}</p>` : '')
+		+ (aussi.length ? `<p class="tag">Aussi : ${aussi.join(' ; ')}.</p>` : '')
+		+ '</li>';
+}
+
+function avisHTML(id, question, oui) {
+	return `<div class="avis" data-id="${id}"><div class="choix" role="group" aria-label="${question}"><button type="button" class="b ok" data-v="valide" aria-pressed="false">${oui}</button><button type="button" class="b rv" data-v="revoir" aria-pressed="false">À revoir</button></div>`
+		+ `<div class="nota"><label for="n-${id}">Ce que tu changerais, si tu veux</label><textarea id="n-${id}" rows="3"></textarea>`
+		+ `<div class="outils"><button type="button" class="mic" aria-pressed="false" hidden>Dicter</button><span class="sv" aria-live="polite"></span></div></div></div>`;
+}
+
+function fiche(u) {
+	const k = `${u.lecons.length} leçons · ${u.ecrite ? 'écrite, en ligne' : 'à écrire'}`;
+	return `<details class="fiche" id="u${u.n}"><summary><span class="no">${u.n}</span><span class="t"><b>${esc(u.fr)}</b>${u.oc ? `<span lang="oc">${esc(u.oc)}</span>` : ''}</span><span class="k">${k}<span class="e"></span></span></summary>`
+		+ `<div class="corps"><div class="cadre"><p class="scena">${oc(u.scena)}</p><dl>`
+		+ `<dt>À la fin, tu sais</dt><dd>${oc(u.sais)}</dd>`
+		+ `<dt>Règle de lecture</dt><dd>${oc(u.lecture)}</dd>`
+		+ `<dt>Mots nouveaux</dt><dd>${oc(u.mots)}</dd>`
+		+ `<dt>Petites cartes</dt><dd><ul class="l">${u.cartes.map((c) => `<li>${oc(c)}</li>`).join('')}</ul></dd>`
+		+ `<dt>Revient d’avant</dt><dd>${oc(u.revient)}</dd>`
+		+ `<dt>Le défi, au choix</dt><dd><p><strong>Un petit mot</strong> : ${oc(u.defi[0])}</p><p><strong>Une expression</strong> : ${oc(u.defi[1])}</p></dd>`
+		+ `</dl></div><ol class="lecons">${u.lecons.map((l, i) => lecon(u, l, i)).join('')}</ol>`
+		+ avisHTML('u' + u.n, 'Ton avis sur l’étape ' + u.n, 'Je valide') + '</div></details>';
+}
+
+const camin = document.getElementById('camin');
+camin.innerHTML = typo(U.map((u) => `<li id="b${u.n}" class="${u.ecrite ? 'ecrite' : ''}"><a href="#u${u.n}"><span class="m">${u.n}</span><b>${esc(u.fr)}</b>${u.oc ? `<span class="o" lang="oc">${esc(u.oc)}</span>` : ''}<span class="k">${u.lecons.length} leçons</span><span class="e">${u.ecrite ? 'écrite' : 'à écrire'}</span></a></li>`).join(''));
+document.getElementById('fichas').innerHTML = typo(U.map(fiche).join(''));
+document.getElementById('avis-tot').innerHTML = typo(avisHTML('tot', 'Ton avis sur l’ensemble', 'Je valide le parcours'));
+
+// espaces insécables de la typographie française dans le texte fixe
+const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: (n) => n.parentElement.closest('script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+let tn;
+while ((tn = tw.nextNode())) tn.nodeValue = typo(tn.nodeValue);
+
+// ---- les avis : gardés dans la page (db) quand elle est ouverte depuis Claude, sinon dans ce navigateur
+const IDS = /^(u([1-9]|1[0-2])|tot)$/;
+const CLE = 'lo-ligam-parcours-avis';
+const avis = {};
+const enCours = {}, encore = {}, minuteurs = {};
+let mode = 'local', db = null, dict = null, ecoute = null;
+const bilan = document.getElementById('bilan');
+const etatEl = document.getElementById('etat');
+const etat = (m) => { etatEl.textContent = typo(m); };
+const propre = (v) => ({etat: v && (v.etat === 'valide' || v.etat === 'revoir') ? v.etat : '', nota: v && typeof v.nota === 'string' ? v.nota.slice(0, 4000) : '', maj: v && typeof v.maj === 'string' ? v.maj : ''});
+
+function lireLocal() { try { const o = JSON.parse(localStorage.getItem(CLE)) || {}; for (const k of Object.keys(o)) if (IDS.test(k)) avis[k] = propre(o[k]); } catch (e) { /* mémoire indisponible */ } }
+function ecrireLocal() { try { localStorage.setItem(CLE, JSON.stringify(avis)); } catch (e) { /* mémoire indisponible */ } }
+function dire(id, m) { const s = document.querySelector(`.avis[data-id="${id}"] .sv`); if (s) s.textContent = typo(m); }
+function heure() { const d = new Date(); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); }
+
+function peindre(id) {
+	const a = avis[id] || propre(null);
+	const box = document.querySelector(`.avis[data-id="${id}"]`);
+	if (box) {
+		box.querySelectorAll('.b').forEach((b) => b.setAttribute('aria-pressed', String(a.etat === b.dataset.v)));
+		const t = box.querySelector('textarea');
+		if (document.activeElement !== t && t.value !== a.nota) t.value = a.nota;
+	}
+	if (id === 'tot') return;
+	const n = Number(id.slice(1));
+	const mot = a.etat === 'valide' ? 'validée' : a.etat === 'revoir' ? 'à revoir' : '';
+	const li = document.getElementById('b' + n);
+	if (li) {
+		li.classList.toggle('valide', a.etat === 'valide');
+		li.classList.toggle('revoir', a.etat === 'revoir');
+		li.querySelector('.e').textContent = mot || (U[n - 1].ecrite ? 'écrite' : 'à écrire');
+	}
+	const se = document.querySelector(`#u${n} summary .e`);
+	if (se) { se.textContent = mot ? ' · ' + mot : ''; se.className = 'e ' + a.etat; }
+}
+
+function compter() {
+	const v = U.filter((u) => avis['u' + u.n] && avis['u' + u.n].etat === 'valide').length;
+	const r = U.filter((u) => avis['u' + u.n] && avis['u' + u.n].etat === 'revoir').length;
+	bilan.textContent = typo(v === 12 ? 'Les douze étapes sont validées.' : `Validées : ${v} sur 12${r ? ` · à revoir : ${r}` : ''}.`);
+}
+
+function lectureSeule(m) {
+	mode = 'lecture';
+	document.querySelectorAll('.avis button, .avis textarea').forEach((el) => { el.disabled = true; });
+	etat(m);
+}
+
+async function sauver(id) {
+	const a = avis[id] = Object.assign(propre(avis[id]), {maj: new Date().toISOString()});
+	if (mode === 'local') { ecrireLocal(); dire(id, 'Gardé dans ce navigateur.'); return; }
+	if (mode !== 'db') return;
+	if (enCours[id]) { encore[id] = true; return; }
+	enCours[id] = true;
+	dire(id, 'Enregistrement…');
+	try {
+		await db.doc('avis/' + id).set({etat: a.etat, nota: a.nota, maj: a.maj});
+		dire(id, 'Enregistré à ' + heure() + '.');
+	} catch (e) {
+		const code = e && e.code;
+		if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked') lectureSeule('Tes choix ne peuvent pas être enregistrés ici.');
+		else dire(id, 'Pas enregistré : réessaie dans un instant.');
+	} finally {
+		enCours[id] = false;
+		if (encore[id]) { encore[id] = false; sauver(id); }
+	}
+}
+
+function majMic() {
+	document.querySelectorAll('.avis .mic').forEach((m) => {
+		const on = !!(ecoute && ecoute.btn === m);
+		m.textContent = on ? 'Arrêter la dictée' : 'Dicter';
+		m.classList.toggle('on', on);
+		m.setAttribute('aria-pressed', String(on));
+	});
+}
+
+function micro(btn) {
+	if (!dict || mode === 'lecture') return;
+	if (ecoute) { dict.stop().catch(() => {}); return; }
+	ecoute = {btn, ta: btn.closest('.avis').querySelector('textarea')};
+	majMic();
+	dict.start().catch((err) => {
+		if (String((err && (err.code || err.reason || err.message)) || err).includes('not_granted')) document.querySelectorAll('.avis .mic').forEach((m) => { m.hidden = true; });
+		ecoute = null;
+		majMic();
+	});
+}
+
+document.addEventListener('click', (e) => {
+	const b = e.target.closest('.avis .b');
+	if (b && !b.disabled) {
+		const id = b.closest('.avis').dataset.id;
+		const a = avis[id] = propre(avis[id]);
+		a.etat = a.etat === b.dataset.v ? '' : b.dataset.v;
+		peindre(id); compter(); sauver(id);
+		return;
+	}
+	const m = e.target.closest('.avis .mic');
+	if (m) { micro(m); return; }
+	const lien = e.target.closest('.camin a');
+	if (lien) { const d = document.querySelector(lien.getAttribute('href')); if (d) d.open = true; return; }
+	if (e.target.closest('#tout')) {
+		const toutes = [...document.querySelectorAll('.fiche')];
+		const ouvrir = toutes.some((d) => !d.open);
+		toutes.forEach((d) => { d.open = ouvrir; });
+		e.target.closest('#tout').textContent = ouvrir ? 'Tout fermer' : 'Tout ouvrir';
+	}
+});
+
+document.addEventListener('input', (e) => {
+	const t = e.target.closest('.avis textarea');
+	if (!t) return;
+	const id = t.closest('.avis').dataset.id;
+	avis[id] = Object.assign(propre(avis[id]), {nota: t.value.slice(0, 4000)});
+	clearTimeout(minuteurs[id]);
+	minuteurs[id] = setTimeout(() => { minuteurs[id] = null; sauver(id); }, 1500);
+});
+document.addEventListener('focusout', (e) => {
+	const t = e.target.closest && e.target.closest('.avis textarea');
+	if (!t) return;
+	const id = t.closest('.avis').dataset.id;
+	if (minuteurs[id]) { clearTimeout(minuteurs[id]); minuteurs[id] = null; sauver(id); }
+});
+
+function suivre() {
+	const m = /^#u(\d{1,2})$/.exec(location.hash);
+	const d = m && document.getElementById('u' + m[1]);
+	if (d) { d.open = true; d.scrollIntoView({block: 'start'}); }
+}
+window.addEventListener('hashchange', suivre);
+suivre();
+
+function toutPeindre() { U.forEach((u) => peindre('u' + u.n)); peindre('tot'); compter(); }
+
+async function demarrer() {
+	const c = window.claude;
+	if (!c || typeof c.use !== 'function') { lireLocal(); toutPeindre(); etat('Ici, tes choix restent dans ce navigateur.'); return; }
+	const [d, qui, di] = await Promise.all([c.use('db'), c.use('user'), c.use('dictation')].map((p) => Promise.resolve(p).catch(() => null)));
+	if (di) {
+		dict = di;
+		dict.onFinal(({text}) => {
+			if (!ecoute || !text) return;
+			const ta = ecoute.ta;
+			ta.value = (ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value) + text;
+			ta.dispatchEvent(new Event('input', {bubbles: true}));
+		});
+		dict.onPartial(({text}) => { if (ecoute) dire(ecoute.btn.closest('.avis').dataset.id, text ? '… ' + text : ''); });
+		dict.onState(({state}) => { if (state !== 'listening') ecoute = null; majMic(); });
+		document.querySelectorAll('.avis .mic').forEach((m) => { m.hidden = false; });
+	}
+	if (!d) { lireLocal(); toutPeindre(); etat('Ici, tes choix restent dans ce navigateur : ouvre la page depuis Claude pour qu’ils me parviennent.'); return; }
+	db = d;
+	mode = 'db';
+	let proprio = null;
+	try { proprio = qui ? await qui.isOwner() : null; } catch (e) { proprio = null; }
+	if (proprio === false) lectureSeule('Seul Romain peut valider ces étapes.');
+	const attente = setTimeout(() => etat('Tes choix ne sont pas encore joignables : ils s’afficheront dès que possible.'), 10000);
+	db.collection('avis').onSnapshot((snap) => {
+		if (!snap.metadata.fromCache) { clearTimeout(attente); etat(''); }
+		snap.docs.forEach((doc) => {
+			if (!IDS.test(doc.id) || enCours[doc.id] || minuteurs[doc.id]) return;
+			avis[doc.id] = propre(doc.data());
+			peindre(doc.id);
+		});
+		compter();
+	}, () => { clearTimeout(attente); etat('Tes choix ne peuvent pas être lus ici pour l’instant.'); });
+}
+
+toutPeindre();
+demarrer();
+}
+</script>
+</body>
+</html>
