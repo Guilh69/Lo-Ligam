@@ -23,7 +23,7 @@
 				// l'ouverture de la première visite commence, puis bascule). Adresse ?v=revient|premiere pour les essais ;
 				// sinon « revient » = une leçon du parcours est commencée sur cet appareil (lib/camin/progression.js,
 				// clé lo-ligam-camin, lue seulement ; même règle que Acuelh.svelte).
-				if (location.pathname === '/') {
+				if (location.pathname === '/' || location.pathname === '/ensag/acuelh') {
 					var v = new URLSearchParams(location.search).get('v');
 					var cm = null;
 					try { cm = JSON.parse(localStorage.getItem('lo-ligam-camin') || 'null'); } catch (e) {}
